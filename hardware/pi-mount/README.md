@@ -59,7 +59,7 @@ The tray also has slots for 5 V (pin 4) and ground (pin 6), for later. The best 
 **Never connect USB power and the internal 5 V at the same time.** One supply would feed the other.
 
 ## Good to know
-- The Pi's top ends up about 27 mm above the board. Our 3D model puts the rear cover about 59 mm above it, so it should close. Check before fitting the screws of the cover.
+- The top of the Pi's connectors ends up about 25 mm above the board. Our 3D model puts the rear cover about 59 mm above it, so it should close. Check before fitting the screws of the cover.
 - PLA softens at about 60 °C. The mount stays off the motor driver chips, but feel it after the first long run. Use PETG if it gets warm.
 - Positions come from a photo, scaled from known part sizes, so allow for about 0.5 mm of error. The dry fit in step 4 is what proves them.
 - To take the riser off, cut the tape with fishing line. Don't lever against the board.
