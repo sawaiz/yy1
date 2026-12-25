@@ -251,6 +251,9 @@ class Panel:
                 1 if job.problem == "vision" and self._holding() else 0
             out["detail1"] = sentence(job.reason)
             out["detail2"] = "%d of %d placed" % (d["placed"], total) + (", about %s left" % duration(left) if left is not None else "")
+            if job.problem == "unsure":           # the full sentence is too long for this display
+                out["detail1"] = "The Pi restarted while %s was going down." % job.file.placements[job.index].designator
+                out["detail2"] = "If it is on the board, tap Skip part. If not, Try again."
             out["expected"] = size(vision and vision["expected"])
             out["measured"] = size(vision and vision.get("size"))
         return out

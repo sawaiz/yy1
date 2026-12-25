@@ -96,6 +96,7 @@ def test_short_reel_and_unsure_part(ui):
     assert ui.shown("load_value") == "0603, 2 needed, 1 left"
     job.state, job.problem, job.reason = "paused", "unsure", "the controller restarted while C1 was being placed"
     assert ui.shown("problem") == 6 and ui.page() == "problem"
+    assert "C1" in ui.shown("detail1") and "Skip part" in ui.shown("detail2")
     ui.press("skip")
     assert wait_for(lambda: job.placed == ["C1"])
 

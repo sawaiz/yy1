@@ -128,7 +128,7 @@ function draw(){const p=job&&job.state=='paused'&&job.problem,busy=S.busy||job&&
  $('state').textContent=text;$('state').className=c;$('arm').textContent=S.armed?'Disarm':'Arm';$('arm').className=S.armed?'on':'';
  const next=!S.armed?'Arm first':!S.homed?'Home first':'';
  $('problem').hidden=!(p||S.stopped);for(const i of['retry','skip2','end'])$(i).hidden=!p||!!S.stopped;$('discard').hidden=!h||!!S.stopped;$('putback').hidden=!h||!h.tray||!!S.stopped;$('sizes').hidden=p!='vision'||!!S.stopped;
- $('retry').textContent=next||(p=='nozzle'?'Continue':p=='vision'&&h?'Look again':'Try again');$('expected').textContent=size(l&&l.expected);$('measured').textContent=size(l&&l.size);$('holding').textContent=h?n+', has a part':'Empty';
+ $('retry').textContent=next||(p=='nozzle'?'Continue':p=='vision'&&h?'Look again':'Try again');$('skip2').textContent=p=='unsure'?"It's on the board":'Skip part';$('expected').textContent=size(l&&l.expected);$('measured').textContent=size(l&&l.size);$('holding').textContent=h?n+', has a part':'Empty';
  $('why').className='name '+(S.stopped?'bad':'warn');$('why').textContent=S.stopped?'The YY1 has stopped':PROBLEM[p]||'';$('detail').textContent=S.stopped?S.stopped[0].toUpperCase()+S.stopped.slice(1)+'. Clear the bed, arm the machine, then home it. The motors may still be powered.':job&&job.reason?job.reason[0].toUpperCase()+job.reason.slice(1):'';
  spots();$('skip2').hidden=$('skip2').hidden||p=='mark';
  $('nojob').hidden=!!job;$('hasjob').hidden=!job;

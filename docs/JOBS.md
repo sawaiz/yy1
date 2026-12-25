@@ -34,8 +34,8 @@ The job is saved before a part goes down and again after it, so at most one part
 
 | When the service died | What you see |
 |---|---|
-| Between parts, or while picking or looking | The job is paused at the same part. Arm, home, and press Resume |
-| While a part was going down | **"Check the last part"**. If it is on the board, press Skip and it counts as placed. If not, press Try again |
+| Between parts, or while picking or looking | The job is paused at the same part. Arm, home, and press Continue |
+| While a part was going down | **"Check the last part"**. If it is there, press "It's on the board" (on the touchscreen: Skip part) and it counts as placed. If not, press Try again |
 
 - The machine always needs arming and homing again, and the board marks are measured again.
 - A small part still held from before is thrown away. A part over 5 mm is never thrown away: the job stops and asks you to take it off.
