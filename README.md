@@ -304,6 +304,7 @@ build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 | [IDEAS.md](docs/IDEAS.md) | What could come next: turning looks, calibration, work for the Pi |
 | [NOZZLE_CHANGE.md](docs/NOZZLE_CHANGE.md) | NeoDen's automatic nozzle change step by step, and ours |
 | [STOCK_PROTOCOL.md](docs/STOCK_PROTOCOL.md) | Camera and touchscreen messages |
+| [DOWN_CAMERA.md](docs/DOWN_CAMERA.md) | How NeoDen finds board marks and loose parts |
 | [SCREENS.md](docs/SCREENS.md) | NeoDen's touchscreen pages and their fields |
 | [CAMERA_IMAGES.md](docs/CAMERA_IMAGES.md) | Getting whole pictures from the up-camera |
 | [ELECTRONICS.md](docs/ELECTRONICS.md) | Every part on the main board, compared with both firmwares |

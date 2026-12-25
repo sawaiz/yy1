@@ -69,7 +69,7 @@ at 100 %, so **0.7 still has to show that it loses no steps** at our own speeds.
 
 | Feature | State |
 |---|---|
-| Board marks with the down-camera | Not started. The biggest gap |
+| Board marks with the down-camera | Not started. The biggest gap. [How NeoDen does it](DOWN_CAMERA.md) |
 | Calibration pages | Partly: ideas in [IDEAS.md](IDEAS.md) |
 | Current that follows the speed | Fixed values for now |
 | Jobs from the SD card, settings kept in the chip | Replaced by the Pi |

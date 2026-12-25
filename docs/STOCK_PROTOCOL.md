@@ -31,13 +31,15 @@ Main board to camera: `55`, number of bytes that follow, command, data. No check
 | `55 06 01 00 ss tt kk 00` | Down | Find one mark. `tt` is the threshold. `ss` is `08`, `09`, `0A`, `11` or `17` and `kk` is `45` or `70`: unknown, perhaps shape or size limits |
 | `55 02 03 tt` | Down | Find loose parts. `tt` is the threshold **[code]** |
 | `55 02 32 vv` | Both | View: `00` wide, `01` close **[guess, see below]** |
-| `55 03 37 nn 00` | Both | `C8` (200) with the wide view, `64` (100) with the close one. Unknown, perhaps exposure |
+| `55 03 37 nn 00` | Both | `C8` (200) with the wide view, `64` (100) with the close one. The same 1 : 2 ratio as the scale, so perhaps a zoom or crosshair scale **[guess]** |
 | `55 02 35 vv` | Both | Light on (`01`) or off (`00`) **[guess]**. Toggled by the `UP-LOOKING` (`1247`) and `DOWN-LOOKING` (`1248`) buttons on page 5 **[screen files]** |
 | `55 02 34 vv` | Up | `00` on going to the home page, `01` on entering manual test (page 5) or settings and calibration (page 11) **[code]**. Perhaps a live view or crosshair for lining up by eye **[guess]** |
 | `55 02 36 00` | Down | Sent once at start-up. Unknown |
 
 **Why `32` looks like a view size:** results taken after `32 00` are scaled by exactly twice as much as results
 taken after `32 01`, on both cameras.
+
+The down-camera has [its own page](DOWN_CAMERA.md), with every routine that uses it.
 
 ## Camera replies [run]
 

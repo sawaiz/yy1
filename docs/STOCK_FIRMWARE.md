@@ -80,6 +80,8 @@ Addresses and test output come from `tools/stock/bugs.py`.
 
 ### Can place the wrong part, or in the wrong place
 
+The down-camera ones (22 to 25) are explained in [DOWN_CAMERA.md](DOWN_CAMERA.md).
+
 | # | Bug | Evidence |
 |---|---|---|
 | 8 | **Minus signs on X and Y are ignored.** `-1.50` becomes `1.50`, in NeoDen files and CAD files. The manual (page 8) says coordinates cannot be negative, but the machine gives no warning | [run] |
@@ -90,6 +92,10 @@ Addresses and test output come from `tools/stock/bugs.py`.
 | 13 | **Coordinates are cut, not rounded,** to 0.01 mm: `1.999` becomes `1.99` | [run] |
 | 20 | A nozzle change is lost without a message if the part it is attached to is skipped | [run] |
 | 21 | Of two nozzle changes before the same part, only the first is done | [run] |
+| 22 | **Any 8 bytes count as a board mark,** even with size zero. Eight zeros shift the whole board by 4.8 mm | [run] |
+| 23 | **Only one mark is used,** so a board lying slightly turned is never corrected | [code] |
+| 24 | A loose part's angle is only used to choose 0 or 90 degrees | [run] |
+| 25 | Setting up a mark ignores how far off-centre the camera saw it | [code] |
 
 ### Less serious
 
