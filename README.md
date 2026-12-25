@@ -135,7 +135,7 @@ so there may be more. Evidence for each is in [STOCK_FIRMWARE.md](docs/STOCK_FIR
 
 | # | Bug | Shown by |
 |---|---|---|
-| 8 | Minus signs on X and Y are ignored: `-1.50` becomes `1.50` | Test |
+| 8 | Minus signs on X and Y are ignored without warning: `-1.50` becomes `1.50` | Test |
 | 9 | Names are cut to 10 characters, so different parts can share feeder settings | Test and code |
 | 10 | With over 255 different parts, some share a group | Test |
 | 11 | Feeder numbers wrap at 256: 300 becomes 44 | Test |
@@ -174,8 +174,12 @@ Pinouts are in [CONNECTORS.md](docs/CONNECTORS.md) and [HARDWARE.md](docs/HARDWA
 
 ## Touchscreen
 
-The display stores its own pages. The board only fills in values, changes page and hears touches. These are **mock-ups**:
-nothing here has been loaded on the screen.
+![Our text on the real job list](docs/images/photo-live-text.jpg)
+
+*Our text on NeoDen's own job list page, on the real machine. [All of NeoDen's pages](docs/SCREENS.md) are mapped.*
+
+The display stores its own pages. The board only fills in values, changes page and hears touches. The pictures below are **mock-ups**:
+none of them has been loaded on the screen.
 
 ![Job page mock-up](docs/images/screen-job.svg)
 
@@ -231,6 +235,7 @@ build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 | [DESIGN.md](docs/DESIGN.md) | The design and the order of work |
 | [STOCK_FIRMWARE.md](docs/STOCK_FIRMWARE.md) | How NeoDen's firmware works, and evidence for the bugs |
 | [STOCK_PROTOCOL.md](docs/STOCK_PROTOCOL.md) | Camera and touchscreen messages |
+| [SCREENS.md](docs/SCREENS.md) | NeoDen's touchscreen pages and their fields |
 | [CAMERA_IMAGES.md](docs/CAMERA_IMAGES.md) | Getting whole pictures from the up-camera |
 | [PI_SETUP.md](docs/PI_SETUP.md) | Setting up the Raspberry Pi |
 | [MODEL.md](docs/MODEL.md) | The 3D model and its accuracy |

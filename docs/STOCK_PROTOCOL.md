@@ -107,7 +107,7 @@ Text fields take 32 bytes: `1010`, `11C0`, `11F0`, `1340`. `1340` is the status 
 The firmware reacts to about 200 touch addresses, between `1140` and `16D4`, and writes about 130. Most aren't
 matched to a button yet. `tools/stock` lists them.
 
-NeoDen's page layout lives in the display, not in this image, so page contents can't be recovered from it.
+NeoDen's page layout lives in the display, not in this image. [SCREENS.md](SCREENS.md) matches page numbers to the pictures in the manual.
 
 ## Still unknown
 

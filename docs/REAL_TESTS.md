@@ -51,8 +51,8 @@ Done on NeoDen's own job list (page 2), with the main board held still and its m
 | 200 quick updates to one field | 200 acknowledged, about 15 a second through the Debug Probe |
 | Put the old values back | Addresses `1000` to `17FF` identical to the copy taken first |
 
-The fields start at `1050`, 16 words apart, plain ASCII. Fill the unused part with zeros. Read-back proves what the display
-stored; how it looks still needs a person or a photo. Repeat it with
+The fields start at `1050`, 16 words apart, plain ASCII. Fill the unused part with zeros. A photo shows all eight lines
+complete and readable, including one of 20 characters ([SCREENS.md](SCREENS.md)). Repeat it with
 [`tools/bench/screen_text.py`](../tools/bench/screen_text.py).
 
 **Do not read the display while the stock firmware is running:** answers to a read have the same form as a touch, so it could take one for a button press.

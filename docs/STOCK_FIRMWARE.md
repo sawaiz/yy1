@@ -81,7 +81,7 @@ Addresses and test output come from `tools/stock/bugs.py`.
 
 | # | Bug | Evidence |
 |---|---|---|
-| 8 | **Minus signs on X and Y are ignored.** `-1.50` becomes `1.50`, in NeoDen files and CAD files | [run] |
+| 8 | **Minus signs on X and Y are ignored.** `-1.50` becomes `1.50`, in NeoDen files and CAD files. The manual (page 8) says coordinates cannot be negative, but the machine gives no warning | [run] |
 | 9 | **Long names are cut to 10 characters before parts are grouped.** `GRM155R71C104KA88D` and `GRM155R71C105KA12D` became the same part. Feeder, speed and height edits are copied to the whole group, so one could get the other's feeder | Grouping [run], copying [code] |
 | 10 | **Group numbers run out at 255.** With 300 different parts, the 257th shares a group with the 1st | [run] |
 | 11 | **Feeder numbers wrap at 256,** so 300 becomes 44 | [run] |
