@@ -46,7 +46,7 @@ class Page:
                   '<text x="274" y="628" font-size="17" fill="#111827">Touch area</text>'
                   '<text x="400" y="628" font-size="17" fill="#111827">Everything else is a fixed background. Mock-up, not on the screen yet.</text>') % (LIVE, TOUCH)
         with open(path, "w") as handle:
-            handle.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 644" font-family="Helvetica, Arial, sans-serif">'
+            handle.write('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="644" viewBox="0 0 1024 644" font-family="Helvetica, Arial, sans-serif">'
                          + "".join(self.o) + legend + "</svg>\n")
 
 

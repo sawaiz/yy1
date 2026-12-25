@@ -32,7 +32,7 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 ## How it fits together
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["AI agent"] -->|MCP| S
     B["Browser or phone"] -->|HTTP| S
     subgraph pi ["Raspberry Pi"]
