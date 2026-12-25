@@ -52,6 +52,7 @@ power switch is the only cut that does not depend on software. Keep it within re
 - **Tuning order:** switches and directions, home repeatability, shaper, then raise acceleration until steps are lost
   and set 60 % of that. Slow down only for the last approach and for heavy parts. Pick and place gently.
 - **0402:** check with the camera at 0 and 180 degrees to cancel nozzle run-out, and use board marks on every board.
+- **More ideas,** with turning looks, camera calibration and a phone film: [IDEAS.md](IDEAS.md).
 - **Planned:** backlash measurement, a camera-measured X/Y correction map, warm-up before calibration.
 
 ## Extra sensors

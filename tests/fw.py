@@ -75,6 +75,9 @@ class Firmware:
         (reply,) = self(line)
         return {k: float(v) for k, v in (w.split(":") for w in reply.split()[1:])}
 
+    def values_of_health(self):
+        return dict(w.split(":", 1) for w in self("M122")[0].split()[1:])
+
     def replay(self):
         """Every step as (seconds, positions), positions being true motor steps."""
         data = self.trace_path.read_bytes()

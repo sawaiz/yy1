@@ -20,6 +20,8 @@ protocol the Pi service uses.
 - Stop on the touchscreen is handled here, so it works even if the Pi has frozen.
 - After 15 minutes without the Pi, everything is switched off.
 - If the firmware itself hangs for about two seconds, the chip resets with everything off.
+- Homing after a stop goes straight back to level, so it never pushes a lowered nozzle further down. After power-on it still has to search.
+- A home switch counts only after three equal readings in a row.
 - The last events survive a crash, and `M122` lists them.
 - Both Y motors get every pulse.
 - Nothing moves at power-up. The first `G28` has to be asked for.
@@ -43,7 +45,7 @@ A line may end in `*HH`, the exclusive-or of all characters before it. A wrong o
 | `M800 E` | 1 holds the nozzle angle, 0 parks at zero and powers down |
 | `M105 N1` / `N2` | Is a part on the nozzle? |
 | `M114`, `M115`, `M119` | Position, version, raw switch inputs |
-| `M122` | Health: time since start, last reset, screen, and the last 16 events |
+| `M122` | Health: time since start, last reset, screen, pump, valves, nozzle motors, and the last 16 events |
 | `M203`, `M204` | Show or set top speed (mm/min) and acceleration (mm/s²). Lost at reset |
 | `M593 X Y D` | Input shaping: frequency per axis in Hz (5 to 200, 0 = off) and damping (0 to 0.5). Lost at reset |
 | `M810 A S` | Turn one motor by up to 160 steps. A: 0 X, 1 Y left, 2 Y right, 3 Z, 4 and 5 nozzles |

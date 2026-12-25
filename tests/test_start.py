@@ -129,7 +129,7 @@ def test_start_page_comes_up_by_itself(fw):
     assert f.screen.fast                                      # it also raised the display's speed
     for name, text in (("boot_headline", "Starting the controller"), ("boot_board", "Ready"), ("boot_needle", "Up"), ("boot_part", "None held"),
                        ("boot_camera", "Not heard yet"), ("boot_controller", "Waiting for the Pi"),
-                       ("boot_version", "Firmware 0.5, last start: host"),
+                       ("boot_version", "Firmware 0.6, last start: host"),
                        ("boot_advice", "This usually takes a minute or two. Nothing moves until it's ready.")):
         assert says(f, name, text), name
     assert (lamp(f, "headline"), lamp(f, "board"), lamp(f, "controller")) == (0, 1, 0)
@@ -288,3 +288,60 @@ def test_board_restart_is_noticed(fw, pi, monkeypatch):
     monkeypatch.setattr(machine.link, "command", lambda line, timeout=60: ["ok UP:0 RESET:watchdog HOMED:0"] if line == "M122" else real(line, timeout))
     assert wait_for(lambda: not machine.armed and not machine.homed, 3)
     assert "restarted (watchdog)" in machine.stopped
+
+
+def test_the_pi_follows_what_the_board_switched_off(fw, pi):
+    """Otherwise it never switches the pump on again, and goes on holding a part that has dropped."""
+    f = fw(speed=4, start="400,400,20")
+    _, machine, _ = pi(f)
+    machine.arm_by_person("in a test")
+    machine.home()
+    machine.actuate("pump", True)
+    machine.actuate("vacuum1", True)
+    machine.held[1] = {"feeder": 1, "feeder_angle": 0, "measured": None, "check_vacuum": False, "big": False, "tray": None}
+    machine._health()
+    assert machine.held[1] and machine.actuators["pump"]
+    real = machine.link.command
+
+    def off(line, timeout=60):
+        return [r.replace("PUMP:1", "PUMP:0").replace("VAC1:1", "VAC1:0") for r in real(line, timeout)]
+    machine.link.command = off
+    machine._health()
+    assert machine.held[1] is None and not machine.actuators["pump"] and not machine.actuators["vacuum1"]
+
+
+def test_a_rested_nozzle_needs_a_new_look(fw, pi):
+    f = fw(speed=4, start="400,400,20")
+    _, machine, _ = pi(f)
+    machine.arm_by_person("in a test")
+    machine.home()
+    machine.actuate("vacuum1", True)
+    machine.held[1] = {"feeder": 1, "feeder_angle": 0, "measured": {"x": 0}, "check_vacuum": False, "big": False, "tray": None}
+    real = machine.link.command
+    machine.link.command = lambda line, timeout=60: [r.replace("TURN:1", "TURN:0") for r in real(line, timeout)]
+    machine._health()
+    assert machine.held[1]["measured"] is None
+    with pytest.raises(MachineError, match="may have turned"):
+        machine.place(1, 5, 5)
+
+
+def test_a_slow_health_check_does_not_stop_the_heartbeat(fw, pi, monkeypatch):
+    import yy1.machine as m
+    monkeypatch.setattr(m, "HEALTH_S", .3)
+    f = fw(speed=4, start="400,400,20")
+    _, machine, _ = pi(f)
+    real, beats = machine.link.realtime, []
+    machine.link.realtime = lambda byte: (beats.append(time.monotonic()), real(byte))
+    machine._health = lambda: time.sleep(3)
+    began = time.monotonic()
+    while time.monotonic() - began < 4:
+        time.sleep(.1)
+    assert max(b - a for a, b in zip(beats, beats[1:])) < .8
+
+
+def test_nobody_can_arm_a_board_that_is_not_there(fw, pi):
+    f = fw(speed=4, start="400,400,20")
+    _, machine, _ = pi(f)
+    machine._link_down("in a test")
+    with pytest.raises(MachineError, match="isn't answering"):
+        machine.arm_by_person("in a test")

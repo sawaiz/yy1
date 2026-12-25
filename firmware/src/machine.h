@@ -30,6 +30,9 @@ const char *machine_jog(int motor, int32_t steps);
 void machine_motors_off(void);
 void machine_all_off(void);             /* motors, pump, valves and the rest */
 bool machine_anything_on(void);
+bool machine_pump_on(void);
+bool machine_valve_on(int nozzle);              /* 0 or 1 */
+bool machine_turn_powered(void);
 bool machine_part_held(void);
 void machine_idle(uint32_t idle_ms);    /* time since the last command */
 #endif

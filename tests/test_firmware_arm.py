@@ -160,6 +160,36 @@ def test_flash_image_through_the_debug_pads(board):
     assert box.ask(b"M850 S1") == ["error: display not answering"]
 
 
+@pytest.mark.parametrize("board", ["yy1fw.elf"], indirect=True)
+def test_answers_nobody_reads_do_not_hold_it_up(board):
+    """It used to wait 20 ms for every letter, long enough for the watchdog to reset it with a part in the air."""
+    _, _, port = board
+    box = Mailbox(Debugger(port))
+
+    def answered():
+        """Has it finished with every line? The queue is empty again."""
+        names = subprocess.check_output(["arm-none-eabi-nm", str(FIRMWARE / "build/yy1fw.elf")], text=True)
+        at = {w[2]: int(w[0], 16) for w in map(str.split, names.splitlines()) if len(w) == 3}
+        box.d.halt()
+        head, tail = (box.d.read(at[n], 1)[0] for n in ("q_head", "q_tail"))
+        _, (_, _, _, write, read, _) = box.ring(False, 0)
+        box.d.go()
+        return head == tail and write == read
+
+    slowest = 0
+    for _ in range(30):                          # about 100 letters each; the mailbox holds 2047
+        box.send(0, b"M122\n")
+        began = time.monotonic()
+        time.sleep(.02)
+        while not answered():
+            assert time.monotonic() - began < 6
+            time.sleep(.02)
+        slowest = max(slowest, time.monotonic() - began)
+    assert slowest < 1
+    box.receive(0)
+    assert box.ask(b"M115")[-1] == "COMPLETE"    # and it speaks again once somebody reads
+
+
 @pytest.mark.parametrize("board", ["yy1emu.elf"], indirect=True)
 def test_long_moves_and_stop_on_arm(board):
     ask, wire, _ = board

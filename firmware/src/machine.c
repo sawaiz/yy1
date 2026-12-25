@@ -31,7 +31,8 @@ volatile bool machine_homed;
 /* Why the nozzle rotation drivers are on. Left on they overheat the head. */
 enum { HOLD_VAC1 = 1, HOLD_VAC2 = 2, HOLD_MOVED = 4, HOLD_FORCED = 8 };
 static unsigned holds;
-static bool powered, pump;
+static bool powered, jogged, pump, valve[2];
+static bool z_known;                            /* axis_steps[A_Z] can be trusted, even after a stop */
 
 /*
  * Where the nozzle holder is, and whether a nozzle may be inside it. While it
@@ -98,7 +99,7 @@ home_y(void)
         return ABORTED;
     if (!motion_hit())
         return motion_skewed() ? "Y sides disagree by over 3 mm" : missing;
-    if (!travel(A_Y, -1 * STEPS_PER_MM, SLOW_RATE, -1, false))
+    if (!travel(A_Y, SWITCH_EXTRA - STEPS_PER_MM, SLOW_RATE, -1, false))
         return ABORTED;
     axis_steps[A_Y] = 0;
     return NULL;
@@ -123,7 +124,7 @@ home_linear(int axis, int sw, const char *missing, const char *stuck)
         return ABORTED;
     if (!hal_in(sw))
         return missing;
-    if (!travel(axis, -1 * STEPS_PER_MM, SLOW_RATE, -1, false))
+    if (!travel(axis, SWITCH_EXTRA - STEPS_PER_MM, SLOW_RATE, -1, false))
         return ABORTED;
     axis_steps[axis] = 0;
     return NULL;
@@ -132,7 +133,16 @@ home_linear(int axis, int sw, const char *missing, const char *stuck)
 static const char *
 home_z(void)
 {
-    /* The switch is at mid travel and does not say which side we are on. */
+    /*
+     * The switch is at mid travel and does not say which side we are on. After
+     * a stop we still know, and must use it: searching both ways would push a
+     * lowered nozzle further into the board.
+     */
+    if (!hal_in(IN_HOME_Z) && z_known) {
+        int32_t back = -axis_steps[A_Z];
+        if (!travel(A_Z, back + (back < 0 ? -400 : 400), Z_HOME_RATE, IN_HOME_Z, true))
+            return ABORTED;
+    }
     if (!hal_in(IN_HOME_Z)) {
         int32_t sweep = 100;
         int i;
@@ -156,9 +166,10 @@ home_z(void)
         return ABORTED;
     if (!hal_in(IN_HOME_Z))
         return "Z home switch not found";
-    if (!travel(A_Z, -50, Z_HOME_RATE, -1, false))
+    if (!travel(A_Z, SWITCH_EXTRA - 50, Z_HOME_RATE, -1, false))
         return ABORTED;
     axis_steps[A_Z] = 0;
+    z_known = true;
     return NULL;
 }
 
@@ -436,6 +447,8 @@ switch_output(int output, bool on)
         hal_out(output, on);
         if (output == OUT_PUMP)
             pump = on;
+        if (output == OUT_VAC1 || output == OUT_VAC2)
+            valve[output == OUT_VAC2] = on;
     }
     hal_unlock(lock);
     return allowed;
@@ -537,6 +550,9 @@ machine_jog(int motor, int32_t steps)
     if (steps < -160 || steps > 160)
         return "at most 160 steps";
     machine_homed = false;
+    jogged = true;
+    if (motor == M_Z)
+        z_known = false;
     group_power(group[motor], true);
     if (group[motor] == PWR_H)
         holds |= HOLD_MOVED;
@@ -552,7 +568,7 @@ machine_motors_off(void)
         hal_vref(g, false);
     }
     holds = 0;
-    powered = false;
+    powered = jogged = z_known = false;
 }
 
 void
@@ -561,7 +577,7 @@ machine_all_off(void)
     machine_motors_off();
     for (int i = 0; i < OUTPUTS; i++)
         hal_out(i, false);
-    pump = false;
+    pump = valve[0] = valve[1] = false;
 }
 
 bool
@@ -573,5 +589,9 @@ machine_part_held(void)
 bool
 machine_anything_on(void)
 {
-    return machine_homed || powered || holds || pump;
+    return machine_homed || powered || jogged || holds || pump || valve[0] || valve[1];
 }
+
+bool machine_pump_on(void) { return pump; }
+bool machine_valve_on(int nozzle) { return valve[nozzle]; }
+bool machine_turn_powered(void) { return holds != 0; }

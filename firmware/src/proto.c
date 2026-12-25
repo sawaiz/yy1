@@ -22,6 +22,7 @@ static char queue[QUEUE][LINE_MAX_LEN + 1];
 static volatile uint8_t q_head, q_tail;         /* head: being written by proto_rx */
 static uint16_t fill;
 static bool too_long;
+static bool only_asked;                         /* a question, not a use of the machine */
 static volatile bool overrun, busy, watchdog;
 static volatile bool deserted;                  /* host went quiet: pause, but stay homed */
 static volatile uint32_t last_heard;
@@ -462,6 +463,14 @@ do_health(void)
     put(screen_lent() ? "lent" : screen_ready() ? "ready" : "none");
     put(" UPCAM:");
     put_int(camera_heard());
+    put(" PUMP:");
+    put_int(machine_pump_on());
+    put(" VAC1:");
+    put_int(machine_valve_on(0));
+    put(" VAC2:");
+    put_int(machine_valve_on(1));
+    put(" TURN:");
+    put_int(machine_turn_powered());
     put("\n");
     for (unsigned i = 0; (e = journal_entry(i)) != NULL; i++) {
         put("log ");
@@ -520,6 +529,7 @@ execute(char *line)
     if (code == 0)
         return NULL;                            /* blank line or comment */
     journal_doing(code, n);
+    only_asked = code == 'M' && (n == 105 || n == 114 || n == 115 || n == 119 || n == 122 || n == 850 || n == 851);
     if (code == 'G' && (n == 0 || n == 1))
         return do_move(&w, n == 1);
     if (code == 'G' && n == 28)
@@ -616,6 +626,7 @@ proto_poll(void)
         hal_idle();
         return;
     }
+    only_asked = false;
     error = motion_aborted ? "stopped" : execute(queue[q_tail]);
     journal_doing(0, 0);
 
@@ -636,5 +647,6 @@ proto_poll(void)
     } else {
         put("COMPLETE\n");
     }
-    last_command = hal_ms();
+    if (!only_asked)                            /* or asking for health would keep the nozzle motors hot */
+        last_command = hal_ms();
 }

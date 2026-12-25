@@ -291,9 +291,14 @@ void
 hal_tx(char c)
 {
 #ifndef SERIAL_HOST
+    static bool unread;                         /* nobody is reading: wait once, not for every letter */
+
     for (uint32_t begin = milliseconds; !mailbox_put(CH_COMMANDS, (uint8_t)c);)
-        if (milliseconds - begin > 20)          /* full, so nobody is reading: drop it */
+        if (unread || milliseconds - begin > 20) {
+            unread = true;
             return;
+        }
+    unread = false;
     return;
 #endif
     while (!(USART1(0x00) & 1u << 7))

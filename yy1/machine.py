@@ -136,6 +136,7 @@ class Machine:
         self._event_id = 0
         self._closing = threading.Event()
         self._new_code()
+        threading.Thread(target=self._heart, daemon=True).start()
         threading.Thread(target=self._housekeeping, daemon=True).start()
 
     # -- arming, stopping, reporting
@@ -164,6 +165,8 @@ class Machine:
 
     def arm_by_person(self, where):
         """Only for a control that a person used. Callers must make sure an agent cannot reach it."""
+        if not self.connected:
+            raise MachineError("the main board isn't answering")
         self._last_used = time.monotonic()
         self.stopped = None
         self.armed = True
@@ -204,14 +207,18 @@ class Machine:
         return {"stopped": not self._in_flight,
                 "can_interrupt_moves": "stop" in self.caps}
 
-    def _housekeeping(self):
-        look, retry = time.monotonic() + HEALTH_S, 0.0
+    def _heart(self):
+        """Nothing else may run here: a second without a beat pauses the machine."""
         while not self._closing.wait(0.25):
             try:
                 if "watchdog" in self.caps and not self.link.lost:
                     self.link.realtime(HEARTBEAT)
             except Exception as error:
                 self._link_down("link lost: %s" % error)
+
+    def _housekeeping(self):
+        look, retry = time.monotonic() + HEALTH_S, 0.0
+        while not self._closing.wait(0.25):
             now = time.monotonic()
             if self.link.lost:
                 self._link_down("the main board isn't answering")
@@ -249,11 +256,14 @@ class Machine:
         if not self._lock.acquire(blocking=False):
             return                            # busy: its commands will tell
         try:
-            lines = self.link.command("M122", timeout=3)
+            self._compare(self.link.command("M122", timeout=3))
         except LinkError:
             return
         finally:
             self._lock.release()
+
+    def _compare(self, lines):
+        """The board knows best what is switched on. It can have switched things off by itself."""
         words = dict(w.split(":", 1) for line in lines if line.startswith("ok ") for w in line.split()[1:] if ":" in w)
         log = [line[4:] for line in lines if line.startswith("log ")]
         before, self.board = self.board, {**{k.lower(): v for k, v in words.items()}, "log": log}
@@ -268,6 +278,16 @@ class Machine:
             self.log("link", self.stopped)
         elif self.homed and self.board.get("homed") == "0":
             self.homed = False                # for example Stop on the start page
+        for name, key in (("pump", "pump"), ("vacuum1", "vac1"), ("vacuum2", "vac2")):
+            if key in self.board:
+                self.actuators[name] = self.board[key] == "1"
+        for nozzle, part in self.held.items():
+            if part and self.board.get("vac%d" % nozzle) == "0":
+                self.held[nozzle] = None
+                self.log("error", "the vacuum went off, so nozzle %d dropped its part" % nozzle)
+            elif part and self.board.get("turn") == "0" and not part.get("angle_lost"):
+                part["measured"], part["angle_lost"] = None, True
+                self.log("vision", "nozzle %d rested, so the angle of its part is no longer certain" % nozzle)
 
     def lend_screen(self, on):
         """Ask the main board for its touchscreen, or give it back. Moves nothing, so it needs no arming."""
@@ -459,6 +479,8 @@ class Machine:
             raise NozzleError(self.rack.check)
         if self.rack and self.rack.confirmed and self.rack.fitted[nozzle] == "":
             raise NozzleError("head %d has no nozzle" % nozzle)
+        if check_vacuum and self.actuators["vacuum%d" % nozzle] and self._has_part(nozzle):
+            raise MachineError("something is already on nozzle %d: throw it away first" % nozzle)
         f = self._feeder(slot)
         for attempt in range(1, self.cfg.pick_attempts + 1):
             x, y, index = f.x, f.y, None
@@ -547,6 +569,7 @@ class Machine:
                 # Offset from the nozzle axis, at the nozzle angle it was seen at.
                 part["measured"] = {"x": seen["x"], "y": seen["y"], "angle": wrap(seen["angle"]),
                                     "nozzle_angle": turn, "confidence": seen["confidence"]}
+                part.pop("angle_lost", None)
                 if "size" in seen:
                     part["measured"].update(size=seen["size"], looks=seen["looks"])
                 self.log("vision", "measured part on nozzle %d: x %.3f, y %.3f, off by %.2f deg"
@@ -568,6 +591,8 @@ class Machine:
             raise MachineError("x, y is outside the board area")
         if not 0 <= height <= 12:
             raise MachineError("height must be 0 to 12 mm")
+        if part.get("angle_lost"):
+            raise MachineError("the nozzle motors rested, so the part may have turned: check it with the camera or throw it away")
         dx = dy = 0.0
         turn = wrap(rotation - part["feeder_angle"])
         seen = part["measured"]

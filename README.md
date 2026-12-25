@@ -35,7 +35,7 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Pi mount | [Designed](#3d-models-and-printed-parts) and sliced; not fitted yet |
 | Down-camera (board marks), Wi-Fi inside the display | Not built |
 
-274 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
+286 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
 
 ## How it fits together
 
@@ -301,6 +301,7 @@ build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 | [REAL_TESTS.md](docs/REAL_TESTS.md) | What has been tried on a real machine |
 | [DESIGN.md](docs/DESIGN.md) | The design and the order of work |
 | [STOCK_FIRMWARE.md](docs/STOCK_FIRMWARE.md) | How NeoDen's firmware works, and evidence for the bugs |
+| [IDEAS.md](docs/IDEAS.md) | What could come next: turning looks, calibration, work for the Pi |
 | [NOZZLE_CHANGE.md](docs/NOZZLE_CHANGE.md) | NeoDen's automatic nozzle change step by step, and ours |
 | [STOCK_PROTOCOL.md](docs/STOCK_PROTOCOL.md) | Camera and touchscreen messages |
 | [SCREENS.md](docs/SCREENS.md) | NeoDen's touchscreen pages and their fields |

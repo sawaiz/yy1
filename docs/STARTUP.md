@@ -1,6 +1,6 @@
 # Start-up, and when the Pi is not there
 
-Firmware 0.5. Works in simulation and in a chip emulator; **not run on a real YY1 yet**. Nothing here is written to the main board.
+Firmware 0.6. Works in simulation and in a chip emulator; **not run on a real YY1 yet**. Nothing here is written to the main board.
 
 ![Start page](images/own-start.svg)
 
@@ -37,7 +37,9 @@ main board itself, so it works even if the Pi has frozen. It is still software: 
 The main board keeps its last 16 events in memory that survives a crash or a watchdog reset, but not a power cut: starts, stops, lost
 connections, and the command or code address at a crash. `M122` lists them, and the Pi shows them as `board` in `/api/status`.
 
-The Pi asks for this every five seconds. If the board restarted in the meantime, it disarms and says why.
+The Pi asks for this every five seconds. If the board restarted in the meantime, it disarms and says why. The answer also says whether the
+pump, both vacuum valves and the nozzle motors are on, and the Pi corrects its own idea to match: a part whose vacuum went off counts as
+dropped, and one whose nozzle motor rested (five minutes) has to be looked at again before it is placed.
 
 ## How the Pi and the board talk
 

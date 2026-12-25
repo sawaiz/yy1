@@ -34,6 +34,10 @@ void motion_quiesce(void);                          /* any context: end pulses, 
  * axis with the most steps. With until >= 0 the move ends as soon as that
  * input reads `level`. Returns false if it was aborted.
  */
+/* A switch is believed after this many looks in a row, one step apart. Homing takes the extra steps back out. */
+#define SWITCH_LOOKS    3
+#define SWITCH_EXTRA    (SWITCH_LOOKS - 1)
+
 bool motion_run(const int32_t delta[AXES], float rate, int until, bool level);
 bool motion_hit(void);                              /* did `until` end the last move? */
 bool motion_skewed(void);                           /* did the Y sides disagree too far? */

@@ -288,7 +288,10 @@ class JobRunner:
         big = machine.needs_vacuum(part.footprint)
         for attempt in range(1, machine.cfg.pick_attempts + 1):
             held = machine.held[nozzle]
-            if held and held.get("for") == (job.id, job.index):
+            mine = held and held.get("for") == (job.id, job.index)
+            if mine and held.get("angle_lost") and not big and not part.uses_camera:
+                machine.discard(nozzle)       # it may have turned during a long pause
+            elif mine:
                 pass                          # kept from before the pause: look at it again
             elif held and held["big"]:
                 raise MachineError("nozzle %d still holds a big part: put it back or throw it away first" % nozzle)

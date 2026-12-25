@@ -61,6 +61,12 @@ class Panel:
 
     # -- buttons
     def handle(self, address, data):
+        try:
+            return self._handle(address, data)
+        except MachineError as error:         # for example arming while the main board is away
+            self._say(str(error))
+
+    def _handle(self, address, data):
         key = self.screen.event(address, data)
         if key == "stop":
             threading.Thread(target=self.machine.stop, args=("stopped from the touchscreen",), daemon=True).start()

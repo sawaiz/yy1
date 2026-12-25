@@ -6,7 +6,8 @@
  *
  * --start is where the machine really is at power-up, in steps from home.
  * --start takes a fourth number for the right Y side; left out, it equals the left.
- * --fault: x-dead, y-dead (left side), y-none (both sides), z-dead, x-stuck, needle-stuck, needle-dead
+ * --fault: x-dead, y-dead (left side), y-none (both sides), z-dead, x-stuck, needle-stuck, needle-dead,
+ * noise (now and then a home switch reads wrong for one look)
  * --camera: good, silent, short, extra, restart. A stand-in for the stock up-camera, which like
  * the real one ignores an exposure command that comes too soon after a view command.
  * --screen FILE: a stand-in for the touchscreen. FILE holds its memory (128 KB) and then control words, shared
@@ -113,8 +114,20 @@ is_fault(const char *name)
     return strcmp(fault, name) == 0;
 }
 
+static bool switch_at(int input);
+
 bool
 hal_in(int input)
+{
+    static unsigned looks;
+
+    if (is_fault("noise") && input <= IN_HOME_Z && ++looks % 1013 == 0)
+        return !switch_at(input);
+    return switch_at(input);
+}
+
+static bool
+switch_at(int input)
 {
     switch (input) {                            /* switches close 1 mm before zero */
     case IN_HOME_X: return is_fault("x-stuck") || (!is_fault("x-dead") && at[M_X] <= 160);

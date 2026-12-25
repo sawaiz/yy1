@@ -175,6 +175,21 @@ shape(float rate, float accel, float start, bool x, bool y)
     last_step = 0;
 }
 
+/* Motor wires run beside the switch wires, so one odd reading proves nothing. */
+static bool
+steady(int input, bool level)
+{
+    static uint8_t looks[INPUTS];
+
+    bool same = hal_in(input) == level;
+
+    if (mv.done == 0 || !same)
+        looks[input] = 0;
+    if (same && looks[input] < SWITCH_LOOKS)
+        looks[input]++;
+    return looks[input] >= SWITCH_LOOKS;
+}
+
 /* When does the shaped move cross the middle of the next step? */
 static uint32_t
 shaped_ticks(void)
@@ -216,28 +231,33 @@ void
 motion_isr(void)
 {
     unsigned mask = 0;
+    bool any = false;
 
     if (!mv.running || motion_aborted) {
         hal_timer_stop();
         mv.running = false;
         return;
     }
-    if (mv.until >= 0 && hal_in(mv.until) == mv.level) {
+    if (mv.until >= 0 && steady(mv.until, mv.level)) {
         hal_timer_stop();
         mv.hit = true;
         mv.running = false;
         return;
     }
-    if (mv.until == UNTIL_ANY_Y && (hal_in(IN_HOME_YL) || hal_in(IN_HOME_YR))) {
+    if (mv.until == UNTIL_ANY_Y) {              /* look at both every time, or the counts go wrong */
+        bool left = steady(IN_HOME_YL, true), right = steady(IN_HOME_YR, true);
+        any = left || right;
+    }
+    if (any) {
         hal_timer_stop();
         mv.hit = true;
         mv.running = false;
         return;
     }
     if (mv.until == UNTIL_BOTH_Y) {
-        if (hal_in(IN_HOME_YL))
+        if (steady(IN_HOME_YL, true))
             mv.held |= 1u << M_YL;
-        if (hal_in(IN_HOME_YR))
+        if (steady(IN_HOME_YR, true))
             mv.held |= 1u << M_YR;
         mv.hit = mv.held == motors_of[A_Y];
         if (mv.hit || (mv.held && ++mv.skew > MAX_SKEW_STEPS)) {

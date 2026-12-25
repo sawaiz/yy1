@@ -1,6 +1,7 @@
 """The real firmware core, compiled for this computer, driven over its serial protocol."""
 import math
 import subprocess
+import sys
 import threading
 import time
 
@@ -416,3 +417,67 @@ def test_reports(fw):
     f("M203 Y5000")
     assert f.values("M203")["Y"] == pytest.approx(5000, abs=0.1)
     assert set(f.values("M119")) == {"X", "YL", "YR", "Z", "NEEDLE", "S1", "S2"}
+
+
+@pytest.mark.parametrize("depth", [-10, 10])
+def test_homing_after_a_stop_lifts_the_nozzle_first(fw, depth):
+    """Not knowing which side it was on, it used to push a lowered nozzle further down."""
+    f = fw(speed=50)
+    f("G28", 120)
+    f("G0 Z%d F6000" % depth)
+    before = f.replay()[0]
+    low = before[-1][1][Z]
+    f.link.realtime(STOP)
+    f("G28", 120)
+    after = [p[Z] for _, p in f.replay()[0][len(before):]]
+    assert max(abs(z) for z in after if z * low > 0) <= abs(low) + 1
+    assert after[-1] == before[0][1][Z] or abs(after[-1]) < 200
+
+
+def test_homing_ignores_a_blip_on_a_switch(fw):
+    clean, noisy = [], []
+    for fault, zero in ((None, clean), ("noise", noisy)):
+        f = fw(speed=1000, fault=fault, start="20000,20000,-700")
+        f("G28", 120)
+        zero.extend(f.replay()[0][-1][1][:4])
+    assert all(abs(a - b) <= 6 for a, b in zip(clean, noisy)), (clean, noisy)
+
+
+def test_asking_for_health_does_not_keep_the_nozzle_motors_on(fw):
+    f = fw(speed=1000)
+    f("G28", 120)
+    f("M800 V1")
+    began, polls = f.values_of_health(), 0
+    while f.values_of_health()["TURN"] == "1":
+        polls += 1
+        assert int(f.values_of_health()["UP"]) - int(began["UP"]) < 400, "still on"
+        time.sleep(.02)
+    assert polls > 3
+
+
+def test_health_says_what_is_switched_on(fw):
+    f = fw(speed=100)
+    f("G28", 120)
+    f("M800 P1 V1")
+    on = f.values_of_health()
+    assert (on["PUMP"], on["VAC1"], on["VAC2"]) == ("1", "1", "0")
+
+
+def test_a_jogged_motor_is_switched_off_too(fw):
+    f = fw(speed=50, abandon=100000)
+    f("M810 A0 S10")
+    end = time.monotonic() + 10
+    while time.monotonic() < end and (f.replay() and f.power.get(0)):
+        time.sleep(.1)
+    assert not f.power.get(0)
+
+
+def test_the_shake_pattern_is_accepted_and_stays_inside(fw):
+    sys.path.insert(0, str(FIRMWARE.parent / "tools/bench"))
+    from shake import pattern
+    f = fw(speed=1000)
+    for line, _, _ in pattern():
+        f(line, 120)
+        if line.startswith("G0"):
+            at = f.values("M114")
+            assert 30 <= at["X"] <= 334 and 30 <= at["Y"] <= 338 and at["Z"] == 0
