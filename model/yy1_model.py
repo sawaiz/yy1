@@ -19,7 +19,7 @@ PITCH = 40.0
 C = dict(cream=(.80, .76, .66, 1), black=(.025, .025, .028, 1), dark=(.07, .07, .08, 1), steel=(.45, .45, .47, 1),
          alu=(.62, .60, .57, 1), white=(.88, .87, .84, 1), blue=(.25, .62, .78, 1), pink=(.70, .02, .30, 1),
          pcb=(.02, .28, .14, 1), glass=(.10, .10, .12, 1), smoke=(.12, .13, .17, .28), grey=(.27, .27, .28, 1),
-         belt=(.23, .07, .03, 1), ivory=(.85, .72, .50, 1), led=(1, .85, .30, 1), hose=(.72, .72, .68, 1), brass=(.6, .42, .12, 1))
+         belt=(.23, .07, .03, 1), ivory=(.85, .72, .50, 1), led=(1, .85, .30, 1), hose=(.72, .72, .68, 1), brass=(.6, .42, .12, 1), teal=(.02, .33, .30, 1))
 PARTS = []
 
 
@@ -90,17 +90,23 @@ box("bed", -249, 249, -8, 480, -2, 0, "cream", g)
 for s in (-1, 1):
     # the sides are open bays: a black inner wall, a reel rod from front to back, a slotted rail along the floor
     X = lambda a, b: sorted((s * a, s * b))
-    box(f"bay inner wall {s}", *X(60, 62), -6, 478, -198, -2, "dark", g, "estimate")
+    box(f"bay inner wall {s}", *X(60, 62), -6, 395, -198, -2, "dark", g, "estimate")
     box(f"bay lower rail {s}", *X(243, 249), -6, 480, -220, -208, "black", g, "estimate")
-    cyl(f"reel rod {s}", "y", (s * 155, -129), 5, -10, 478, "steel", g, "single")
+    cyl(f"reel rod {s}", "y", (s * 155, -129), 5, -10, 478 if s < 0 else 400, "steel", g, "single")
     box(f"slotted rail {s}", *X(66, 72), 10, 300, -198, -186, "black", g, "estimate")
     for y in (25, 440): box(f"foot {s} {y}", *sorted((s * 205, s * 240)), y - 15, y + 15, -235, -218, "black", g, "estimate")
     for z in (-61.5, -179): cyl(f"panel screw {s} {z}", "y", (s * 238.5, z), 4.5, -11, -8, "steel", g)
 box("floor", -243, 243, -6, 480, -200, -198, "dark", g, "estimate")
 # back panel around the electronics opening
-ox0, ox1, oz0, oz1 = -31, 214, -175, -80
-for n, a in dict(left=(-249, ox0, -220, 0), right=(ox1, 249, -220, 0), top=(ox0, ox1, oz1, 0), low=(ox0, ox1, -220, oz0)).items():
-    box("back panel " + n, a[0], a[1], 478, 480, a[2], a[3], "cream", g, "estimate")
+ox0, ox1, oz0, oz1 = -108, 209, -158, -65  # measured from the rear video
+box("back panel left", -249, ox0, 478, 480, -199, 0, "cream", g, "measured")
+box("back panel right", ox1, 249, 478, 480, -199, 0, "cream", g, "measured")
+box("back panel top", ox0, ox1, 478, 480, oz1, 0, "cream", g, "measured")
+box("back panel low", ox0, ox1, 478, 480, -199, oz0, "cream", g, "measured")
+for k in (-1, 1): prism(f"back panel foot {k}", [(k * 155, -199), (k * 249, -199), (k * 249, -219), (k * 182, -219)], "y", 478, 480, "cream", g, "measured")
+for x, z in ((205, -61), (60, -60), (-104, -59), (204, -167), (59, -166), (-104, -163)): cyl(f"cover screw hole {x} {z}", "y", (x, z), 1.7, 479.5, 480.3, "dark", g)
+for x, z in ((237, -63), (236, -180), (-239, -59), (-238, -180)): cyl(f"panel screw {x} {z}", "y", (x, z), 4.5, 480, 482.5, "steel", g, "measured" if (x, z) != (-238, -180) else "estimate")
+box("nameplate", -222, -143, 480, 480.6, -145, -97, "steel", g, "measured")
 for n, x, y in (("front", 0, 10), ("back", -2, 459.6)): cyl("bed screw " + n, "z", (x, y), 5, 0, 1.5, "steel", g)
 prism("logo stripe", [(-249, -166), (-197, -166), (-153, -190), (249, -190), (249, -193), (-154, -193), (-198, -169), (-249, -169)], "y", -8.3, -8, "black", g, "single")
 cyl("reel rod knob left", "y", (-155, -129), 21, -23, -8, "white", g)
@@ -122,7 +128,8 @@ g = "Frame"
 for s in (-1, 1):
     x = sorted((s * 250, s * 262))
     prism(f"front frame {s}", [(-4, -70), (-7, 221), (127, 358), (137, 350), (13, 215), (16, -70)], "x", *x, "black", g)
-    box(f"back post {s}", *x, 464, 480, 0, 350, "black", g, "single")
+    box(f"back post {s}", *x, 456, 472, -70, 350, "black", g, "single")
+    cyl(f"wing nut {s}", "x", (463, -35), 8, *sorted((s * 262, s * 270)), "steel", g, "single")
     prism(f"side cover {s}", [(8, 78), (8, 218), (132, 348), (466, 348), (466, 78)], "x", s * 255, s * 257, "smoke", g, "single")
     box(f"top side beam {s}", *x, 129, 480, 345, 360, "black", g, "single")
 box("front beam", -250, 250, 129, 149, 345, 362, "alu", g)
@@ -170,7 +177,7 @@ for x, y in ((-156, 364), (-142, 364)): cyl(f"camera spacer {x}", "z", (x, y), 1
 box("cable bracket", -148, -122, 378, 382, 127, 184, "black", g, "single")
 box("peel needle", -207, -204, 372, 376, 48, 100, "dark", g, "estimate")
 box("box behind head", -205, -160, 398, 440, 0, 32, "black", g, "single")
-tube("hose", [(-124, 385, 184), (-105, 420, 262), (-33, 450, 283), (90, 455, 272), (147, 455, 190), (149, 455, 110), (152, 463, 30), (152, 463, 0)], 9, "hose", g, "single")
+tube("hose", [(-124, 385, 184), (-105, 420, 262), (-33, 450, 283), (90, 455, 272), (147, 455, 190), (149, 455, 110), (154, 482, 30), (155, 492, -30), (150, 488, -62)], 9, "hose", g, "single")
 for i, (x0, x1) in enumerate(((-200, -172), (-192, -160), (-183, -150))):
     tube(f"vacuum tube {i}", [(x0, 372, 172), (x0 + 4, 380, 206), ((x0 + x1) / 2, 392, 214), (x1, 400, 200), (x1 + 6, 408, 172)], 2, "hose", g, "estimate")
 
@@ -233,7 +240,11 @@ g = "Reel racks"
 ear = [(256, 86), (288, 90), (308, 85), (319, 72), (320, 24), (313, 8), (262, -45), (256, -45)]
 for s in (-1, 1):
     e = [(s * x, z) for x, z in ear]
-    for n, y, cf in (("front", 21, "measured"), ("middle", 205, "estimate"), ("back", 400, "single")): prism(f"reel plate {n} {s}", e, "y", y, y + 2.5, "cream", g, cf)
+    for n, y, cf in (("front", 21, "measured"), ("middle", 205, "estimate")): prism(f"reel plate {n} {s}", e, "y", y, y + 2.5, "cream", g, cf)
+    rear = [(264, 86), (288, 90), (308, 85), (319, 72), (320, 24), (312, 8), (246, -76), (240, -76), (240, 50), (246, 56), (264, 77)]
+    prism(f"reel plate back {s}", [(s * x, z) for x, z in rear], "y", 388, 390.5, "cream", g, "single")
+    cyl(f"axle clamp back {s}", "y", (s * 291, 17), 13, 390.5, 401, "steel", g, "single")
+    for x, z in ((298, 35), (285, -1), (308, 68.5), (309, 53.5)): cyl(f"rear rack screw {s} {z}", "y", (s * x, z), 4, 390.5, 402 if x < 300 else 393, "steel", g, "single")
     cyl(f"reel axle {s}", "y", (s * 293.2, 15.8), 4, 6, 404, "steel", g)
     cyl(f"axle clamp {s}", "y", (s * 293.2, 15.8), 13, 3, 11, "steel", g)
     for x, z in ((310.2, 66.3), (310, 52), (298.6, 32.8), (285.3, -.2)): cyl(f"rack screw {s} {z}", "y", (s * x, z), 4, 16 if z > 40 else 8, 21, "steel", g)
@@ -245,16 +256,32 @@ for s in (-1, 1):
 
 # ---- electronics behind the back opening
 g = "Electronics"
-bx, bz, bw, bh = 72, -172, 135, 88
-box("main board TY309", bx, bx + bw, 462, 463.6, bz, bz + bh, "black", g, "estimate")
+bx, bz, bw, bh = 110, -158, 134.7, 85  # screws 79.5 mm apart in the rear video
+box("main board TY309", bx, bx + bw, 417, 418.6, bz, bz + bh, "black", g, "single")
 def comp(n, u, v, w, h, d, c):  # u,v from the board's top left, seen from behind
-    x1 = bx + bw - u; box(n, x1 - w, x1, 463.6, 463.6 + d, bz + bh - v - h, bz + bh - v, c, g, "estimate")
+    x1 = bx + bw - u; box(n, x1 - w, x1, 418.6, 418.6 + d, bz + bh - v - h, bz + bh - v, c, g, "estimate")
 comp("STM32F407", 54, 45, 14, 14, 1.4, "grey"); comp("SD card socket", 1, 2, 26, 28, 3, "steel")
 for i, n in enumerate(("YMotorR", "XMotor", "ZMotor", "Head1", "Head2", "YMotorL")): comp("plug " + n, 49 + 12.8 * i, 1, 10, 7, 8, "white")
 for i, n in enumerate(("SensorL", "Down camera", "Up camera", "Display")): comp("plug " + n, 126, 13 + 15 * i, 8, 13, 8, "white")
 comp("pump terminal", 120, 72, 10, 13, 10, "blue"); comp("head plug", 62, 32, 21, 7, 9, "white"); comp("24V jack", 0, 68, 12, 10, 11, "dark")
 comp("SWD pads D C G", 81.5, 46, 8, 3, .6, "brass")
-cover = [(-40, -183), (222, -183), (222, -73), (-40, -73)]
+for x, z in ((195, -153), (115, -156), (195, -78), (115, -80)): cyl(f"board screw {x} {z}", "y", (x, z), 3, 418.6, 421, "steel", g, "measured" if z < -100 else "estimate")
+# vacuum pump: one motor, one head per nozzle
+box("pump bracket", 58, 68, 407, 411, -160, -100, "alu", g, "single")
+for x, z in ((64, -114), (62, -146)): cyl(f"pump bracket screw {z}", "y", (x, z), 4, 411, 414, "steel", g)
+cyl("pump motor", "x", (443, -121.5), 23.5, -59, 17, "white", g, "single")
+for n, a, b in (("1", 3, 52), ("2", -95, -46)): box("pump head " + n, a, b, 422, 467, -96, -71, "teal", g, "single")
+box("pump body 1", 17, 52, 422, 465, -152, -96, "dark", g, "single"); box("pump body 2", -94, -58, 422, 455, -151, -96, "dark", g, "single")
+for x in (21, -78): cyl(f"pump port {x}", "y", (x, -78), 3, 467, 476, "teal", g, "measured")
+for x in (21, -78): tube(f"pump tube {x}", [(150, 488, -62), (95, 484, -84), (x + 25, 484, -80), (x, 474, -78)], 3, "hose", g, "estimate")
+box("step-down converter", -90, -66, 463, 464.6, -152, -102, "blue", g, "single")
+cyl("converter coil", "y", (-78, -128), 6.5, 464.6, 472, "brass", g, "estimate")
+# the side plate with the SD slot, switch and 24 V jack
+box("control plate", 247, 249, 410, 478, -213, -56, "black", g, "single")
+box("SD slot", 249, 249.4, 417, 424, -112, -86, "steel", g, "estimate"); box("power switch", 249, 252, 421, 435, -133, -113, "dark", g, "estimate")
+cyl("24 V jack hole", "x", (427, -146), 5, 249, 250, "steel", g, "estimate")
+box("hose bracket", 131, 180, 480, 482, -53, -12, "alu", g, "measured")
+for x, z in ((174, -18), (137, -17), (174, -47), (137, -47)): cyl(f"hose bracket screw {x} {z}", "y", (x, z), 4, 482, 485, "steel", g)
 
 import collections
 cams = json.load(open(os.path.join(HERE, "cameras.json")))

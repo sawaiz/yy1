@@ -96,7 +96,7 @@ All four sockets look the same: 5 positions with the second one empty.
 | Power | Labelled 5 V, spare current unknown | None: needs its own supply |
 | Fitting | A plug-in cable, no solder | 3-pin header soldered on the main board |
 | Data | One serial line at 115200, which the screen needs too. The Pi sits in the middle and needs two serial ports | Separate, faster, screen untouched |
-| Flash and rescue the main board | No | Yes |
+| Flash and rescue the main board | Later updates probably, first flash and rescue no. See [DISPLAY.md](DISPLAY.md) | Yes |
 | If the Pi stops | The screen stops too, unless there is a bypass | The screen keeps working |
 
 **Choice: data over `D C G`. Power from the display plug only if the load test in [BRINGUP.md](BRINGUP.md) passes,** otherwise USB.

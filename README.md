@@ -7,6 +7,8 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 |---|---|
 | ![Front of the YY1 model](docs/images/render-front.jpg) | ![Top of the YY1 model](docs/images/render-top.jpg) |
 
+![Back of the YY1 model with the cover off](docs/images/render-back-panel.jpg)
+
 *Renders of the [3D model](docs/MODEL.md), measured from photos and video. Some hidden parts are estimates.*
 
 > **Not ready for production.** The firmware has homed a real YY1 and used its up-camera, running from memory without
@@ -195,11 +197,14 @@ none of them has been loaded on the screen.
 |---|---|---|
 | Text, numbers, icons and page changes on NeoDen's pages | No, but only where a page has a field | Text [tested on the real screen](docs/REAL_TESTS.md#live-text-on-the-touchscreen); the rest from the stock code |
 | Our own layout, buttons, fonts and colours | Yes | Normal use of these displays |
-| Progress bars, board map, part outline | Yes | From memory of DWIN's documents, untested |
+| Progress bars, board map, part outline | Yes | Described in [DWIN's guide](docs/DISPLAY.md), untested |
 | Live camera video | Not realistic at 115200 baud | A 320 x 240 picture would take over 10 s |
 
 Loading new files **overwrites NeoDen's screens**, and there is no copy of them. Get the original files or a spare first.
-The mock-ups come from [tools/screens](tools/screens/mockups.py). The 1024 x 600 size is from a forum post about this model.
+The mock-ups come from [tools/screens](tools/screens/mockups.py). The 1024 x 600 size is from the display's datasheet.
+
+**Screens can probably be loaded over the existing cable, without opening the display.** [DISPLAY.md](docs/DISPLAY.md) has the method, the risks,
+and what a Pi inside the display case would need.
 
 ## Try it
 
@@ -243,6 +248,8 @@ build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 | [CAMERA_IMAGES.md](docs/CAMERA_IMAGES.md) | Getting whole pictures from the up-camera |
 | [PI_SETUP.md](docs/PI_SETUP.md) | Setting up the Raspberry Pi |
 | [MODEL.md](docs/MODEL.md) | The 3D model and its accuracy |
+| [PARTS.md](docs/PARTS.md) | Parts matched to real products, and photos still needed |
+| [DISPLAY.md](docs/DISPLAY.md) | Updating the touchscreen, and a Pi in its case |
 
 | Folder | Holds |
 |---|---|

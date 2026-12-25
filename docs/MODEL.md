@@ -21,7 +21,10 @@ scene, so a splat would only cover the bed from one side.
 |---|---|
 | ![Side of the model](images/render-side.jpg) | ![Rear of the model](images/render-rear.jpg) |
 
-**Scale rests on one assumption:** the Y rail bolts are 40 mm apart, as on a standard MGN15 rail. Measure this to confirm.
+![Back panel with the cover off](images/render-back-panel.jpg)
+
+**Scale:** set by assuming the Y rail bolts are 40 mm apart (standard MGN15). The rear video, scaled separately from the
+back panel's width in this model, gives 59.2 to 59.9 mm between X rail bolts, where 60 mm is standard. A caliper check is still worth doing.
 
 ## Checks
 
@@ -45,6 +48,20 @@ reads about 7 mm high compared with the left.
 Corrected from the video: the sides are open bays with a reel rod each, not closed panels; the rear right motor sits on top
 of the bed, about 37 mm further forward; the tape guides, hose and X belt moved to where they were seen.
 
+**Against the rear video:** all 108 frames joined into a second scene, placed using hand-marked corners of the back panel.
+4,551 points at the rear, compared with the nearest model surface:
+
+| Area | Before | After corrections |
+|---|---|---|
+| All rear points, median | 21.1 mm | **1.8 mm** |
+| Within 10 mm | 29 % | **85 %** |
+| Inside the back opening, median | 25.0 mm | 1.6 mm |
+| Outside it, median | 9.3 mm | 4.1 mm |
+
+Again, the parts were fitted to these points, so this shows the model now matches the video, not independent accuracy.
+Corrected: size of the back opening, position of the main board, rear reel plates and clamps, panel outline, frame posts.
+Added: pump, step-down converter, vacuum tubes, hose bracket, nameplate, side plate with SD slot, switch and 24 V jack.
+
 **Against known sizes and a held-back photo** (from step 1):
 
 | Check | Model | Expected |
@@ -63,26 +80,10 @@ measuring on the machine.
 
 ## Weak or missing
 
-- Estimates: feet, reel bay walls and rails, back panel, open lid, rear left motor (mirrored from the right), inside of the head, electronics position. The one reel shown is an example
+- Estimates: feet, reel bay walls and rails, open lid, rear left motor (mirrored from the right), inside of the head, exact places of the SD slot, switch and jack. The one reel shown is an example
 - Head photos `head-front` and `head-top` are only loosely placed
-- Not modelled: pump, power supply, wiring, underside, inside of the feeders, rounded edges
+- Not modelled: wiring, underside, inside of the feeders, rounded edges
 
 ## Photos still needed
 
-Use the 1x lens, not 0.5x or 2x, in even light with the lid open. Don't move the head or trays during a set.
-
-1. **Second walk-round:** move slowly, about a minute per loop, with room lights on. Cover what the first video missed: both
-   side bays, the back, the front panel and the lid. Keep part of the bed or a rail in view when moving to a new side,
-   so the sides join up. Photos every hand's width work even better.
-2. **Straight on:** front, back, left, right and top, from 2 m or more.
-3. **Back panel:** cover off, with the whole panel in frame.
-4. **Head:** from the front, both sides and below, with a ruler beside the nozzles.
-5. **Up-camera:** straight down with a ruler, then both sides of its circuit board.
-6. **Main board:** both sides with a ruler, once it's out.
-7. **Display:** the back, with its label and any SD slot.
-
-Put a sheet of printed A4 (297 x 210 mm) flat on the bed in the walk-round for an independent scale.
-
-## Measure with calipers
-
-Y rail bolt spacing, bed width, height from the table to the bed, and nozzle to nozzle distance.
+The detailed list, with what each photo settles, is in [PARTS.md](PARTS.md#photos-needed).
