@@ -1,0 +1,263 @@
+{
+ "commands": [
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Block side"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      6.5,
+      0
+     ],
+     [
+      21.5,
+      0
+     ],
+     [
+      21.5,
+      -10.5
+     ],
+     [
+      0,
+      -10.5
+     ],
+     [
+      0,
+      -7
+     ],
+     [
+      6.5,
+      -0.5
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 30,
+    "name": "Block"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "USB end sketch"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      3,
+      0
+     ],
+     [
+      -1,
+      6.6667
+     ],
+     [
+      -1,
+      0
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 22,
+    "operation": "cut",
+    "name": "USB end"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Header end sketch"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      29,
+      0
+     ],
+     [
+      31,
+      2
+     ],
+     [
+      31,
+      0
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 22,
+    "operation": "cut",
+    "name": "Header end"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     8.5,
+     24,
+     7
+    ],
+    "length": 13.5,
+    "width": 7,
+    "height": 6.0,
+    "operation": "cut",
+    "name": "Wire gap"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     21.5,
+     2.5,
+     0
+    ],
+    "length": 18.5,
+    "width": 8.0,
+    "height": 4,
+    "operation": "join",
+    "name": "Low foot"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     40,
+     3,
+     2
+    ],
+    "length": 7,
+    "width": 6,
+    "height": 2,
+    "operation": "join",
+    "name": "Bridge"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     47,
+     3,
+     0
+    ],
+    "length": 7.5,
+    "width": 6,
+    "height": 10.5,
+    "operation": "join",
+    "name": "Rest"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     47,
+     6,
+     10.5
+    ],
+    "length": 7.5,
+    "width": 3,
+    "height": 1.5,
+    "operation": "join",
+    "name": "Rest pad"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3.5,
+     26.5,
+     10.5
+    ],
+    "diameter": 6,
+    "height": 1.5,
+    "operation": "join",
+    "name": "Pad 3.5"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3.5,
+     3.5,
+     10.5
+    ],
+    "diameter": 6,
+    "height": 1.5,
+    "operation": "join",
+    "name": "Pad 26.5"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3.5,
+     26.5,
+     5.2
+    ],
+    "diameter": 2.1,
+    "height": 7.8,
+    "operation": "cut",
+    "name": "Screw hole 3.5"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3.5,
+     3.5,
+     5.2
+    ],
+    "diameter": 2.1,
+    "height": 7.8,
+    "operation": "cut",
+    "name": "Screw hole 26.5"
+   }
+  }
+ ]
+}
