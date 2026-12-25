@@ -1,6 +1,6 @@
 # Pi mount
 
-Holds a Raspberry Pi Zero W on the YY1's main board (`TY309 v1.4`), wired to the debug holes `D C G`. It is **one printed block, two screws and tape**, fitted from the front with the board left in the machine. **Not printed or fitted yet.**
+Holds a Raspberry Pi Zero W on the YY1's main board (`TY309 v1.4`), wired to the debug holes `D C G`. It is **one printed block, held and lined up by one of the board's own screws**. It fits from the front with the board left in the machine. **Not printed or fitted yet.**
 
 ![Assembled](../../docs/images/pi-mount-fit.jpg)
 ![Parts](../../docs/images/pi-mount-parts.jpg)
@@ -10,7 +10,8 @@ Holds a Raspberry Pi Zero W on the YY1's main board (`TY309 v1.4`), wired to the
 - 2 resistors, 100 Ω, 1/4 W
 - 2 screws, **M2.5 x 8 mm**. They cut their own thread, so stop when snug
 - Hook-up wire, 22 to 26 AWG, and thin heat-shrink
-- VHB tape about 1.1 mm thick
+- 1 screw for the board: the same thread as the one you take out (probably M3), but 3 mm longer
+- A small piece of **thin** double-sided tape, 0.2 mm or less. Not VHB foam, which would tilt the block
 
 ## Wiring
 ![Wiring](../../docs/images/pi-debug-wiring.svg)
@@ -27,33 +28,38 @@ Holds a Raspberry Pi Zero W on the YY1's main board (`TY309 v1.4`), wired to the
 1. On the bench, solder three wires about 90 mm long to Pi pins 18, 16 and 14, coming out underneath.
 2. If a header is already soldered into `D C G`, stop: these steps need empty holes.
 3. Stand a resistor in `D` and another in `C`, with the bodies about 3 mm above the board, and a short insulated wire in `G`. Solder from the front.
-4. Lay the block on the board **without tape**, where the green areas are below. It must sit flat and touch no part. If it doesn't, stop and send a photo.
-5. Clean those areas with isopropyl alcohol and let them dry. Tape the feet, place the block and press for 30 seconds. Two strips on the large foot are enough.
-6. Join the three wires to the resistor tops and the `G` wire. Cover every joint with heat-shrink: the holes are only 2.54 mm apart.
-7. Check with a meter from the Pi's pins: about 100 Ω from 18 to `D` and from 16 to `C`, near zero from 14 to `G`, and no short between any two.
-8. Screw the Pi on, with the wires lying under it.
+4. Take out the board screw just below the `ESD` sign, between the `Vibrator` and `PeelR` plugs. Keep it. The other three still hold the board.
+5. Lay the block in place, with its tab over that hole and the tab's end level with the board's bottom edge. It must sit flat and touch no part. If it doesn't, stop and send a photo.
+6. Put thin tape under the large foot, so the block can't turn, and fit the longer screw. Stop when snug: check that it clamps the block and doesn't bottom out.
+7. Join the three wires to the resistor tops and the `G` wire. Cover every joint with heat-shrink: the holes are only 2.54 mm apart.
+8. Check with a meter from the Pi's pins: about 100 Ω from 18 to `D` and from 16 to `C`, near zero from 14 to `G`, and no short between any two.
+9. Screw the Pi on, with the wires lying under it.
 
 ![Where it sits](../../docs/images/pi-mount-board-fit.jpg)
 
-Green: taped feet. Blue: the Pi. The photo is of another YY1 with the same board version ([mdepx](https://github.com/mdepx/neodenyy1)).
+Green: where the block touches the board. White: the board's screw. Blue: the Pi. The photo is of another YY1 with the same board version ([mdepx](https://github.com/mdepx/neodenyy1)).
 
 ## Wi-Fi
-The Zero W's antenna is the small shape on the lower edge, between the HDMI and USB sockets.
-- Nothing is printed within 8 mm below it. PLA and tape hardly affect Wi-Fi anyway.
-- Route the USB power cable away from it, and keep all other wires off it.
-- **Metal is what matters.** The YY1's board is about 13 mm behind the antenna, and the rear cover goes in front. If the cover is metal, it may block much of the signal.
+**The rear cover is metal, so expect weak Wi-Fi with it closed.** No spot on this board avoids that. The cover's two cut-outs don't help: they sit over the pump, for its air tubes, about 60 mm to the side of the board.
 
-**Test before fixing anything:** put the running Pi in place, close the cover, and compare `iw dev wlan0 link` with the cover off and on. Better than about -65 dBm with the cover on is comfortable. If it is worse than about -75 dBm, use a USB Wi-Fi adapter on a short extension outside the metal. That also avoids modifying the Pi.
+Test it first: run the Pi in place and compare `iw dev wlan0 link` with the cover off and on. Better than about -65 dBm with the cover on is comfortable. Worse than about -75 dBm needs one of these:
+
+| Fix | Changes | Notes |
+|---|---|---|
+| **USB Wi-Fi adapter outside** | None to the YY1 or Pi | A micro USB adapter cable in the Pi's `USB` socket, run out where the tubes leave. Simplest and strongest |
+| **Printed plastic cover** | Swaps the metal cover, which you keep | Clears the way for the Pi's own antenna. About 320 mm long, so it prints in two halves. Not designed yet: it needs caliper sizes |
+
+Nothing is printed within 8 mm below the antenna, which is on the lower edge between the HDMI and USB sockets. Keep cables off it.
 
 ## Power
 **For now, use the Pi's own power USB socket.** For later, the best 5 V point looks like the red and black wires of the `Display` cable (`P10`), to Pi pins 4 and 6. It is labelled 5 V but hasn't been measured, so do the [load test](../../docs/BRINGUP.md) first. **Never connect USB power and the internal 5 V at the same time.**
 
 ## What was checked
-- In CAD, the mount, a [Zero W model](../reference/README.md) and KiCad's resistor model don't collide. The mount also stays clear of 1.2 mm of solder under the HDMI and USB sockets. See `pi-mount-assembly.step`.
+- In CAD, nothing collides: the mount, a [Zero W](../reference/README.md), the [YY1 board](../reference/README.md), a USB power plug, the screw head, and 1.2 mm of solder under the HDMI and power sockets. See `pi-mount-assembly.step`.
 - Two 2.5 mm resistor bodies side by side have only 0.04 mm between them. Touching bodies are fine, touching leads are not.
-- The position on the board comes from a photo, so allow about 0.5 mm. Step 4 is what proves it.
-- The top of the Pi ends up about 18 mm above the board. Our 3D model puts the rear cover about 59 mm above it.
+- The position on the board comes from a photo, so allow about 0.5 mm. The slot in the tab takes up some of that, and step 5 is what proves it.
+- The top of the Pi ends up about 17 mm above the board. Our 3D model puts the rear cover about 59 mm above it.
 
-PLA softens at about 60 °C. Feel the mount after the first long run, and print it in PETG if it gets warm. To remove it, cut the tape with fishing line. Don't lever against the board.
+PLA softens at about 60 °C. Feel the mount after the first long run, and print it in PETG if it gets warm.
 
 Sizes are at the top of `make_steps.py`, which writes the build steps for [SolidCraft](https://pypi.org/project/solidcraft/).
