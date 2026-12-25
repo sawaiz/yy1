@@ -131,7 +131,7 @@ The on-screen Stop works only while a controller is listening. It never replaces
 
 ### Live text
 
-**Not loaded on the real display yet.** This is on the `smooth-text` branch until it is.
+**Not loaded on the real display yet.** The earlier, light set was.
 
 DWIN's own smooth font files (`GTF`, or a "gray word library" for text) aren't documented, and this display holds no example. So each letter is a small
 icon, and the controller works out where every letter goes:

@@ -57,7 +57,7 @@ Connect running when nobody is logged in.
 
 From a copy of this repository on the Pi. It writes nothing to the YY1. Not tried on a Pi yet.
 
-    git clone -b smooth-text https://github.com/sawaiz/yy1 && cd yy1
+    git clone https://github.com/sawaiz/yy1 && cd yy1
     sudo tools/pi/install.sh
 
 It installs OpenOCD and two services: `yy1-link` talks to the main board, `yy1` runs the web page, the jobs and the touchscreen.

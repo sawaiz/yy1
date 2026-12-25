@@ -249,7 +249,7 @@ The [web page](yy1/page.html) has the same sections and works on a computer or p
 |---|---|---|
 | Text, numbers, icons and page changes on NeoDen's pages | No, but only where a page has a field | Text [tested on the real screen](docs/REAL_TESTS.md#live-text-on-the-touchscreen); the rest from the stock code |
 | Our own layout, buttons and colours | Yes | An earlier set was loaded on the real display, and its buttons worked under a finger |
-| Progress bars, slot map, part outline | Yes | Sent to the real display and accepted; look not confirmed yet |
+| Progress bars, slot map, part outline | Yes | The earlier set showed up on the real display; this set is not loaded yet |
 | Live camera video | Not realistic at 115200 baud | A 320 x 240 picture would take over 10 s |
 
 All of NeoDen's screen files are [backed up](docs/DISPLAY.md#backup-of-the-stock-screens) and our pages sit in space NeoDen left empty.

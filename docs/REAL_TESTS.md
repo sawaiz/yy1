@@ -102,3 +102,7 @@ SN 1645, main board held still with its motors off, everything over the display'
 With a real finger, every button worked except holding to arm. The next design uses a plain Arm/Disarm button.
 
 Not tested: the real machine behind it.
+
+**Seen and used by a person:** the light set of pages showed up on the real display and its buttons worked under a finger. Press and hold
+for arming did not, so it is now one Arm/Disarm button. The black and green Console pages that replaced this set, their smooth lettering and
+the start page have not been loaded on the real display.
