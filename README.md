@@ -133,6 +133,7 @@ so there may be more. Evidence for each is in [STOCK_FIRMWARE.md](docs/STOCK_FIR
 | 5 | A move can reverse at full speed if its target changes | Test |
 | 6 | Camera modes 1 and 4 do not check the vacuum | Code |
 | 7 | "No loose parts found" can still cause a 9.6 mm move | Test |
+| 19 | A nozzle change with a wrong place number lowers the nozzle wherever the head is | Test |
 
 **Can place the wrong part, or in the wrong place**
 
@@ -144,6 +145,8 @@ so there may be more. Evidence for each is in [STOCK_FIRMWARE.md](docs/STOCK_FIR
 | 11 | Feeder numbers wrap at 256: 300 becomes 44 | Test |
 | 12 | A comma inside quotes shifts every later column | Test |
 | 13 | Coordinates are cut, not rounded, to 0.01 mm | Test |
+| 20 | A nozzle change is lost if its part is skipped | Test |
+| 21 | Of two nozzle changes before the same part, only the first is done | Test |
 
 **Less serious**
 
@@ -154,6 +157,7 @@ so there may be more. Evidence for each is in [STOCK_FIRMWARE.md](docs/STOCK_FIR
 | 16 | Unexpected camera data can overrun its buffer | Test |
 | 17 | Too much queued display data overwrites the queue | Test |
 | 18 | Losing power while saving settings loses all calibration | Code |
+| 22 | More than four nozzle-change lines overwrite the job's file name | Test |
 
 **On a stock YY1 today:** keep every coordinate positive, make the first 10 characters of each comment or footprint
 unique, use no commas inside values, and stay under 1800 rows and 255 different parts.
@@ -250,6 +254,7 @@ build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 | [REAL_TESTS.md](docs/REAL_TESTS.md) | What has been tried on a real machine |
 | [DESIGN.md](docs/DESIGN.md) | The design and the order of work |
 | [STOCK_FIRMWARE.md](docs/STOCK_FIRMWARE.md) | How NeoDen's firmware works, and evidence for the bugs |
+| [NOZZLE_CHANGE.md](docs/NOZZLE_CHANGE.md) | NeoDen's automatic nozzle change step by step, and our plan |
 | [STOCK_PROTOCOL.md](docs/STOCK_PROTOCOL.md) | Camera and touchscreen messages |
 | [SCREENS.md](docs/SCREENS.md) | NeoDen's touchscreen pages and their fields |
 | [CAMERA_IMAGES.md](docs/CAMERA_IMAGES.md) | Getting whole pictures from the up-camera |

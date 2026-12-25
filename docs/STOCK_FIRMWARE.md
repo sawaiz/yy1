@@ -76,6 +76,7 @@ Addresses and test output come from `tools/stock/bugs.py`.
 | 5 | **A move can reverse at full speed.** Direction flips in one step with no slowing down. It loses steps if the target changes during a move; I did not find out which screens can cause that | [run] |
 | 6 | **Modes 1 and 4 do not check vacuum** when accepting a camera answer | [code] |
 | 7 | **"No loose parts found" still moves.** The board reads leftover data and works out a 9.6 mm move | [run] |
+| 19 | A nozzle change with a wrong place number (`Station4`) is accepted, and lowers the nozzle 27 mm wherever the head is | [run] |
 
 ### Can place the wrong part, or in the wrong place
 
@@ -87,6 +88,8 @@ Addresses and test output come from `tools/stock/bugs.py`.
 | 11 | **Feeder numbers wrap at 256,** so 300 becomes 44 | [run] |
 | 12 | **Quoted commas split a field.** `"1,5k"` shifts every later column | [run] |
 | 13 | **Coordinates are cut, not rounded,** to 0.01 mm: `1.999` becomes `1.99` | [run] |
+| 20 | A nozzle change is lost without a message if the part it is attached to is skipped | [run] |
+| 21 | Of two nozzle changes before the same part, only the first is done | [run] |
 
 ### Less serious
 
@@ -97,6 +100,9 @@ Addresses and test output come from `tools/stock/bugs.py`.
 | 16 | Unexpected camera data can run past its buffer into the other camera's. An answer with 11 or more loose parts also overruns | [run] |
 | 17 | More than 1024 queued display bytes silently overwrite the queue | [run] |
 | 18 | Settings have no checksum or second copy. Losing power while saving loses all calibration | [code] |
+| 22 | More than four nozzle-change lines in a file overwrite the job's file name | [run] |
+
+Bugs 19 to 22 are explained in [NOZZLE_CHANGE.md](NOZZLE_CHANGE.md). **19 can crash the nozzle into the board.**
 
 **Avoid 8 to 14 today:** keep every coordinate positive (move the origin to the lower left), make the first 10 letters
 of each comment or footprint unique, use no commas inside values, and stay under 1800 rows and 255 different parts.
