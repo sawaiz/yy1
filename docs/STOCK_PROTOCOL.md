@@ -67,12 +67,18 @@ For `02`, the correction in 0.01 mm is `(12000 - count) / 28`, doubled in mode 4
 **The touchscreen never shows it.** The picture goes from each camera board straight to its own small screen.
 
 - The main board receives only measurements, and no code was found that sends a picture anywhere **[code]**.
+- **A sweep of the whole image found no path for a picture [code]:**
+  - The chip's own camera port (DCMI) and its parallel memory bus are never used. DMA serves only the SD card.
+  - Each camera's bytes go into a receive buffer whose counter is a single byte, so 255 at most. The replies it waits for are about 10 bytes.
+  - The longest message found going to the touchscreen carries 32 bytes. None of the 64 places that read camera bytes leads straight into a display send.
+  - About 174 KB of the image is the standard Chinese character table (21,791 characters) for file names on the SD card. No picture files were found.
+- **NeoDen has no camera page.** Page 5 has two camera light buttons, and pages 17 to 19 and 32 to 36 are calibration steps.
 - The up-camera calibration pages (33 to 36) hold a **fixed drawing** of a crosshair with the words "View in camera screen" **[screen files]**.
   The person looks at the small screen and moves the head with the arrows until they line up.
 - Page 5 switches the camera lights, and some pages switch the down-camera between its wide and close views. Page 11 sets both thresholds.
 - What the small screens draw, such as the yellow box round a part, is decided in the camera boards' own firmware, which we don't have.
 
-Our own Camera pages therefore show the measured outline and numbers and point to the small screen for the picture. A real picture on them needs
+The Camera page on our touchscreen and web page is our addition, not a copy of a NeoDen page. Our own Camera pages therefore show the measured outline and numbers and point to the small screen for the picture. A real picture on them needs
 new camera firmware or a copy of the small screen's signal: [CAMERA_IMAGES.md](CAMERA_IMAGES.md).
 
 ## Mode 4 and the nRF9151
