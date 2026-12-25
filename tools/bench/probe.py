@@ -2,7 +2,7 @@
 
 On the Pi itself nothing needs setting. From another computer, open a tunnel first and say so:
 
-    ssh -L 6666:127.0.0.1:6666 pnp@yy1.local
+    ssh -L 6666:127.0.0.1:6666 sawaiz@yy1.local
     YY1_PROBE=127.0.0.1 python tools/bench/...
 
 Stop the Pi's own control service first (sudo systemctl stop yy1), because both would use the board at once.

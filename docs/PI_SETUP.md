@@ -1,7 +1,7 @@
 # Raspberry Pi setup
 
 For the Pi Zero W that goes inside the YY1. It takes over from the Debug Probe: once it is wired to `D C G`, everything the probe did is
-done through the Pi, from anywhere you can reach it. Not run on the Pi yet.
+done through the Pi, from anywhere you can reach it. The card, Wi-Fi and SSH work on the real Pi since 25 December 2026; the rest has not run on it yet.
 
 ## What it uses
 
@@ -29,7 +29,7 @@ On the Zero W a failed **system** update can mean writing the card again, so kee
 | System | Raspberry Pi OS (other) > **Raspberry Pi OS Lite (32-bit)** |
 | Storage | The 63.9 GB card. **Never the 251 GB disk** |
 | Hostname | `yy1` |
-| User | `pnp`, with a password of your own |
+| User | `sawaiz`, or your own name in every command below, with a password of your own |
 | Wi-Fi | Your network name, its password, and your country |
 | SSH | On, public key only, using `~/.ssh/id_rsa.pub` |
 | Raspberry Pi Connect | On, then sign in |
@@ -41,27 +41,27 @@ The Zero W only has 2.4 GHz Wi-Fi, so your network must be available on 2.4 GHz.
 Do this on the desk, not in the machine. Put the card in and power the socket marked `PWR IN`. The first start
 can take several minutes. Then:
 
-    ssh pnp@yy1.local
+    ssh sawaiz@yy1.local
 
-## 3. Updates and recovery
+## 3. Install everything
 
-    sudo apt update && sudo apt full-upgrade -y
-    sudo apt install -y unattended-upgrades rpi-connect-lite rpi-connect-ota openocd
-    loginctl enable-linger
-    rpi-connect ota on
-    rpi-connect status
+One script does the system updates, automatic updates, this repository in `~/yy1`, and the control service. It writes nothing to the YY1.
+On a Zero W it takes a while. It runs on its own, so closing the window doesn't stop it. From the computer:
 
-`rpi-connect status` should say you are signed in and `Remote update: allowed`. `enable-linger` keeps
-Connect running when nobody is logged in.
+    scp tools/pi/setup.sh sawaiz@yy1.local:yy1-setup.sh
+    ssh -t sawaiz@yy1.local 'sudo systemd-run --unit=yy1-setup --collect /bin/bash ~/yy1-setup.sh "$USER"'
+    ssh sawaiz@yy1.local journalctl -fu yy1-setup
+
+It ends with `SETUP FINISHED`. Then sign in to Raspberry Pi Connect, which needs your own account:
+
+    ssh -t sawaiz@yy1.local 'rpi-connect on && rpi-connect signin && rpi-connect ota on; rpi-connect status'
+
+Automatic updates cover Raspbian's packages and never restart the Pi. Raspberry Pi's own packages, such as the kernel, wait for a
+`sudo apt full-upgrade`. To update only the control service later: `cd ~/yy1 && git pull && sudo tools/pi/install.sh`.
 
 ## 4. Install the control service
 
-From a copy of this repository on the Pi. It writes nothing to the YY1. Not tried on a Pi yet.
-
-    git clone https://github.com/sawaiz/yy1 && cd yy1
-    sudo tools/pi/install.sh
-
-It installs OpenOCD and two services: `yy1-link` talks to the main board, `yy1` runs the web page, the jobs and the touchscreen.
+`setup.sh` has already run this part, [`install.sh`](../tools/pi/install.sh). It installs OpenOCD and two services: `yy1-link` talks to the main board, `yy1` runs the web page, the jobs and the touchscreen.
 Positions go in `/etc/yy1.toml`. Until that file says `calibrated = true`, the service waits and moves nothing.
 
     journalctl -fu yy1 -u yy1-link
@@ -74,7 +74,7 @@ lets go again within a few seconds of the YY1 going off. So the Pi can stay on a
 The YY1 still starts NeoDen's firmware. Build ours on the computer and copy it over:
 
     make -C firmware build/yy1ram.bin
-    scp firmware/build/yy1ram.bin pnp@yy1.local:
+    scp firmware/build/yy1ram.bin sawaiz@yy1.local:
 
 Then on the Pi, with the bed clear and a hand near the power switch:
 
@@ -92,8 +92,8 @@ Stop the control service while you use a bench tool, and start it again afterwar
 
 | Way | When | How |
 |---|---|---|
-| On the Pi | Long jobs, such as loading the screen. A lost Wi-Fi connection can't cut them off | `ssh -t pnp@yy1.local tmux new -A -s yy1`, then run the tool there |
-| From your computer | Quick looks and tools that need the compiler | `ssh -L 6666:127.0.0.1:6666 pnp@yy1.local`, and `YY1_PROBE=127.0.0.1` in front of the command |
+| On the Pi | Long jobs, such as loading the screen. A lost Wi-Fi connection can't cut them off | `ssh -t sawaiz@yy1.local tmux new -A -s yy1`, then run the tool there |
+| From your computer | Quick looks and tools that need the compiler | `ssh -L 6666:127.0.0.1:6666 sawaiz@yy1.local`, and `YY1_PROBE=127.0.0.1` in front of the command |
 | From outside your home | Anything on the Pi | The shell in Raspberry Pi Connect |
 
 OpenOCD listens only inside the Pi, so every way goes through your SSH key or your Raspberry Pi login. **Don't forward its ports on your
@@ -102,7 +102,7 @@ router:** whoever reaches them controls the machine.
 **Load the touchscreen pages.** Build them on the computer and copy them over:
 
     python tools/screens/build.py backup/display-20261225 firmware/build/pages
-    scp -r firmware/build/pages pnp@yy1.local:
+    scp -r firmware/build/pages sawaiz@yy1.local:
 
 On the Pi, in `tmux`, with the service stopped and the bed clear:
 
@@ -116,7 +116,7 @@ valves switched on.
 
     sudo systemctl stop yy1 yy1-link
     sudo openocd -c "set DEBUG 1" -f /opt/yy1/tools/pi/openocd.cfg
-    ssh -L 3333:127.0.0.1:3333 pnp@yy1.local          # on the computer
+    ssh -L 3333:127.0.0.1:3333 sawaiz@yy1.local          # on the computer
     arm-none-eabi-gdb firmware/build/yy1ram.elf -ex "target extended-remote :3333"
 
 Writing flash from GDB is switched off. Start `yy1-link` and `yy1` again afterwards.
