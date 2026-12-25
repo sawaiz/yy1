@@ -129,8 +129,8 @@ touch areas of at least 56 pixels (about 8 mm), and a word or symbol beside ever
 
 The on-screen Stop works only while a controller is listening. It never replaces the power switch.
 
-**For later: a custom font for live text.** The fixed parts already use Helvetica. The display supports smooth custom fonts for live text too, but
-the file format isn't worked out yet. File 16 of the backup holds an example library to start from.
+**A custom font for live text** is being built on the `smooth-text` branch. DWIN's own smooth font file (`GTF`) isn't documented and this display holds no
+example, so letters are drawn as small icons instead. Pasting letters out of a stored page also works, but took about 6 ms each on the real display.
 
 ### Commands
 
@@ -169,7 +169,7 @@ serial even with damaged pages, because its own system is separate, but that has
 | 1 to 12 | Not studied |
 | 13 | 370 touch areas, listed in [BUTTONS.md](BUTTONS.md) |
 | 14 | Fields: an index of pages, then 32 bytes for each field |
-| 16 | Smooth (anti-aliased) font library. NeoDen's fields don't seem to use it, and its format isn't decoded |
+| 16 | **Sounds**, such as the button beep: 8 clips of sign-and-level samples, 0.1 to 1 s long at 32 kHz. Earlier notes called this a font, which was wrong |
 | 22 | Start-up values for the fields |
 | 23 to 29 | Looks like fonts |
 | 32 to 56 | **57 full-screen pictures** |
