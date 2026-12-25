@@ -14,14 +14,19 @@ Holds a Raspberry Pi Zero W on the YY1's main board (`TY309 v1.4`), wired to the
 - A small piece of **thin** double-sided tape, 0.2 mm or less. Not VHB foam, which would tilt the block
 
 ## Print it
-For a Prusa Core One with the 0.4 mm nozzle, in PETG:
+![The finished print, and the pause with both nuts in](../../docs/images/pi-mount-print.jpg)
 
-1. Open the STL as it is, flat side down. Use `0.20mm STRUCTURAL`, 4 perimeters, 40% infill, no supports. PETG can bond too hard to a smooth sheet, so use a textured or satin one.
-2. Slice, drag the layer slider to **11.4 mm**, right-click its `+` and choose **Add pause print**. The pause must come *before* the 11.4 mm layer prints.
-3. At the pause, press a nut flat into each six-sided pocket. It must sit **below** the plastic around it, or the nozzle will hit it. If it doesn't, leave it out and stop the print.
-4. Resume. The next layers seal the nuts in.
+Left: the finished print. Right: how it should look at the pause.
 
-Try a nut in the pocket before you commit: they are 5.25 mm across, set by `NUT` in `make_steps.py`. If the layer height isn't 0.2 mm, pause at the first layer above 11.2 mm.
+**Ready to print:** upload `pi-mount_0.4n_0.2mm_PETG_COREONE_27m.bgcode` with PrusaLink or a USB stick. It is for a Prusa Core One with the high-flow (HF) 0.4 mm nozzle, no MMU, and generic PETG. It takes about 27 minutes plus the pause, uses 8.3 g, and already has the pause, 4 perimeters and 40% infill. PETG can bond too hard to a smooth sheet, so use a satin or textured one.
+
+1. The printer stops by itself with 11.2 mm printed. Press a nut flat into each six-sided pocket.
+2. Each nut must sit **below** the plastic around it, or the nozzle will hit it. If one doesn't, take it out and stop the print.
+3. Resume. The next layers seal the nuts in.
+
+**Slicing it yourself:** open the STL as it is, flat side down. Use `0.20mm STRUCTURAL`, 4 perimeters, 40% infill, no supports. After slicing, drag the layer slider to **11.4 mm**, right-click its `+` and choose **Add pause print**. For other layer heights, pause at the first layer above 11.2 mm.
+
+Try a nut in the pocket before you commit: they are 5.25 mm across, set by `NUT` in `make_steps.py`.
 
 ## Wiring
 ![Wiring](../../docs/images/pi-debug-wiring.svg)
@@ -61,7 +66,7 @@ Nothing is printed within 10 mm below the antenna, which is on the lower edge be
 
 ## What was checked
 - In CAD, nothing collides: the mount, a [Zero W](../reference/README.md), the [YY1 board](../reference/README.md), a USB power plug, the screw head with a washer, two 10 mm Pi screws, space for the resistors, and 1.2 mm of solder under the HDMI and power sockets. See `pi-mount-assembly.step`.
-- PrusaSlicer 3.0 beta, Core One 0.4 HF, Generic PETG, preset walls and infill: about 20 minutes, 6 g, no supports. The only open span is the one over the nuts. 4 perimeters and 40% infill take a little longer.
+- PrusaSlicer 3.0 beta, Core One 0.4 HF, Generic PETG: no supports, and the only open span is the one over the nuts. The finished `.bgcode` was decoded again: one pause, between the 11.2 and 11.4 mm layers. `../add_previews.py` added its pictures without changing the G-code.
 - The screw holes are closed at the bottom, so a 10 mm screw can't reach the 24 V joints under that end.
 - Two 2.5 mm resistor bodies side by side have only 0.04 mm between them. Touching bodies are fine, touching leads are not.
 - The position on the board comes from a photo, so allow about 0.5 mm. The slot in the tab takes up some of that, and step 5 is what proves it.
