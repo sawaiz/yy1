@@ -1,7 +1,7 @@
 """Dimensioned 3D model of the NeoDen YY1, built from photos. Units: mm.
 
 x: right seen from the front, 0 = machine centre. y: towards the back.
-z: up, 0 = top of the bed. Sizes were solved from photos of SN 1645, scaled
+z: up, 0 = top of the bed. Sizes were solved from photos and a walk-round video of SN 1645, scaled
 by the 40 mm bolt pitch of the Y rails (assumed MGN15).
 
   blender -b --factory-startup -P yy1_model.py -- OUTDIR [render]
@@ -88,17 +88,26 @@ front = [(-249, 0), (249, 0), (249, -220), (199, -220), (155, -198), (-155, -198
 prism("front panel", front, "y", -8, -6, "cream", g)
 box("bed", -249, 249, -8, 480, -2, 0, "cream", g)
 for s in (-1, 1):
-    box(f"side panel {s}", *sorted((s * 247, s * 249)), -6, 480, -220, -2, "cream", g, "estimate")
+    # the sides are open bays: a black inner wall, a reel rod from front to back, a slotted rail along the floor
+    X = lambda a, b: sorted((s * a, s * b))
+    box(f"bay inner wall {s}", *X(60, 62), -6, 478, -198, -2, "dark", g, "estimate")
+    box(f"bay lower rail {s}", *X(243, 249), -6, 480, -220, -208, "black", g, "estimate")
+    cyl(f"reel rod {s}", "y", (s * 155, -129), 5, -10, 478, "steel", g, "single")
+    box(f"slotted rail {s}", *X(66, 72), 10, 300, -198, -186, "black", g, "estimate")
     for y in (25, 440): box(f"foot {s} {y}", *sorted((s * 205, s * 240)), y - 15, y + 15, -235, -218, "black", g, "estimate")
     for z in (-61.5, -179): cyl(f"panel screw {s} {z}", "y", (s * 238.5, z), 4.5, -11, -8, "steel", g)
-box("floor", -247, 247, -6, 480, -200, -198, "cream", g, "estimate")
+box("floor", -243, 243, -6, 480, -200, -198, "dark", g, "estimate")
 # back panel around the electronics opening
 ox0, ox1, oz0, oz1 = -31, 214, -175, -80
 for n, a in dict(left=(-249, ox0, -220, 0), right=(ox1, 249, -220, 0), top=(ox0, ox1, oz1, 0), low=(ox0, ox1, -220, oz0)).items():
     box("back panel " + n, a[0], a[1], 478, 480, a[2], a[3], "cream", g, "estimate")
 for n, x, y in (("front", 0, 10), ("back", -2, 459.6)): cyl("bed screw " + n, "z", (x, y), 5, 0, 1.5, "steel", g)
 prism("logo stripe", [(-249, -166), (-197, -166), (-153, -190), (249, -190), (249, -193), (-154, -193), (-198, -169), (-249, -169)], "y", -8.3, -8, "black", g, "single")
-cyl("front knob", "y", (-155, -129), 21, -23, -8, "white", g)
+cyl("reel rod knob left", "y", (-155, -129), 21, -23, -8, "white", g)
+cyl("reel rod knob right", "y", (155, -129), 21, -23, -8, "white", g, "single")
+# one 7 inch (178 mm) reel, hanging in the left bay as filmed; its place along the rod is a guess
+for a in (150, 160): cyl(f"example reel flange {a}", "y", (-155, -129), 89, a, a + 1.5, "white", g, "estimate", 48)
+cyl("example reel hub", "y", (-155, -129), 30, 151.5, 160, "grey", g, "estimate")
 
 # ---- displays
 g = "Displays"
@@ -132,10 +141,13 @@ for s in (-1, 1):
     for i in range(10): cyl(f"Y rail bolt {s} {i}", "z", (s * 238.1, 38.1 + PITCH * i), 4, 68.6, 69.4, "black", g)
     cyl(f"front pulley {s}", "x", (9.5, 49.2), 13, *X(214, 227), "steel", g)
     for z in (56, 40): box(f"Y belt {s} {z}", *X(216, 225), 9, 450, z, z + 1.6, "belt" if z == 40 else "black", g)
-    box(f"Y motor {s}", *X(169, 211), 440, 482, -18, 24, "black", g, "estimate")
+    cf = "measured" if s > 0 else "estimate"  # the left one is mirrored from the right
+    box(f"Y motor {s}", *X(168, 207), 403, 445, 0, 42, "black", g, cf)
+    box(f"Y motor bracket {s}", *X(207, 210), 398, 462, 0, 62, "alu", g, "single" if s > 0 else "estimate")
     box(f"gantry block {s}", *X(224, 256), 393, 434, 78, 101, "alu", g)
     box(f"Y carriage {s}", *X(226, 252), 385, 440, 62, 78, "black", g, "single")
 box("X beam", -224, 224, 423, 434, 78, 103, "alu", g)
+box("X belt", -224, 224, 442, 451, 101, 102.6, "black", g, "single")
 box("X rail", -222, 222, 421, 424, 79.5, 94, "steel", g)
 for i in range(7): cyl(f"X rail bolt {i}", "y", (177.9 - 59.9 * i, 86.1), 3.5, 420.5, 421.2, "black", g)
 
@@ -158,7 +170,7 @@ for x, y in ((-156, 364), (-142, 364)): cyl(f"camera spacer {x}", "z", (x, y), 1
 box("cable bracket", -148, -122, 378, 382, 127, 184, "black", g, "single")
 box("peel needle", -207, -204, 372, 376, 48, 100, "dark", g, "estimate")
 box("box behind head", -205, -160, 398, 440, 0, 32, "black", g, "single")
-tube("hose", [(-124, 385, 184), (-105, 420, 262), (-33, 450, 283), (90, 465, 272), (150, 480, 190), (157, 484, 60), (157, 486, -20)], 9, "hose", g, "single")
+tube("hose", [(-124, 385, 184), (-105, 420, 262), (-33, 450, 283), (90, 455, 272), (147, 455, 190), (149, 455, 110), (152, 463, 30), (152, 463, 0)], 9, "hose", g, "single")
 for i, (x0, x1) in enumerate(((-200, -172), (-192, -160), (-183, -150))):
     tube(f"vacuum tube {i}", [(x0, 372, 172), (x0 + 4, 380, 206), ((x0 + x1) / 2, 392, 214), (x1, 400, 200), (x1 + 6, 408, 172)], 2, "hose", g, "estimate")
 
@@ -228,8 +240,8 @@ for s in (-1, 1):
     for y0, y1 in ((26, 200), (212, 390)):
         for i in range(12):
             a = y0 + (y1 - y0) * i / 12
-            cyl(f"tape wheel {s} {a:.0f}", "y", (s * 274, 58), 9, a, a + (y1 - y0) / 12 - 1.2, "white", g, "estimate", 16)
-            cyl(f"reel support {s} {a:.0f}", "y", (s * 310, 74), 8, a, a + (y1 - y0) / 12 - 1.2, "white", g, "estimate", 16)
+            cyl(f"tape wheel {s} {a:.0f}", "y", (s * 284, 29), 7, a, a + (y1 - y0) / 12 - 1.2, "white", g, "measured", 16)
+            cyl(f"reel support {s} {a:.0f}", "y", (s * 301, 69), 9, a, a + (y1 - y0) / 12 - 1.2, "white", g, "measured", 16)
 
 # ---- electronics behind the back opening
 g = "Electronics"

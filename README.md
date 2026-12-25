@@ -7,7 +7,7 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 |---|---|
 | ![Front of the YY1 model](docs/images/render-front.jpg) | ![Top of the YY1 model](docs/images/render-top.jpg) |
 
-*Renders of the [3D model](docs/MODEL.md), measured from photos. Some hidden parts are estimates.*
+*Renders of the [3D model](docs/MODEL.md), measured from photos and video. Some hidden parts are estimates.*
 
 > **Not ready for production.** The firmware has homed a real YY1 and used its up-camera, running from memory without
 > being flashed. It has not picked or placed a part yet. NeoDen does not support this project.

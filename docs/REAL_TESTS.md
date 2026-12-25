@@ -75,3 +75,9 @@ Stock X minus 3.0 and stock Y plus 2.0 should give ours, from where both zero on
 |---|---|---|
 | Nozzle 1 over up-camera | 32.375, 194.700 | 29.375, 196.700 |
 | Nozzle 2 over up-camera | 11.400, 194.663 | 8.400, 196.663 |
+
+## All screen pages
+
+`tools/bench/screen_pages.py` stepped the display through pages 0 to 40 with the main board held and its motors off. Every
+request was accepted. The video shows 37 real pages, 0 to 36; higher numbers leave page 36 showing. They are pictured in
+[SCREENS.md](SCREENS.md). Nothing was flashed and no screen files were loaded.
