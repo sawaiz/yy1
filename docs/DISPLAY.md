@@ -127,7 +127,7 @@ A control console: black, thin lines, dark green for the main action and for pro
 | [`yy1/touchscreen.py`](../yy1/touchscreen.py) | Sends only what changed |
 | [`yy1/panel.py`](../yy1/panel.py) | Connects buttons and pages to the machine, jobs and slots |
 
-The on-screen Stop works only while a controller is listening. It never replaces the power switch.
+From firmware 0.5 the main board handles the on-screen Stop itself, so it doesn't need the Pi. It never replaces the power switch.
 
 ### Live text
 

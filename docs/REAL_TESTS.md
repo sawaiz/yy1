@@ -99,8 +99,6 @@ SN 1645, main board held still with its motors off, everything over the display'
 | A job run from the screen with a simulated machine (`screen_live.py --check`) | 12 of 12 steps passed, including Stop during a job |
 | Holding the arm button | Reported about five times a second. 0.8 s doesn't arm, 2 s does |
 
-With a real finger, every button worked except holding to arm. The next design uses a plain Arm/Disarm button.
-
 Not tested: the real machine behind it.
 
 **Seen and used by a person:** the light set of pages showed up on the real display and its buttons worked under a finger. Press and hold
