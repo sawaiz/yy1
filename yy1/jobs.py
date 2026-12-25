@@ -1,11 +1,16 @@
 """Run placement files in the background, one at a time."""
 import itertools
+import re
 import threading
 import time
+from pathlib import Path
 
 from .jobfile import parse
 from .machine import FeederEmpty, MachineError, MarkError, NozzleError, PickFailed, VisionRejected
 from .rack import NozzleProblem
+from .records import Records, as_picked
+from .sim import wrap
+from .store import read_json, write_json
 
 FINISHED = ("done", "stopped", "cancelled")
 
@@ -15,8 +20,8 @@ def problem_kind(error):
 
 
 class Job:
-    def __init__(self, job_id, name, parsed):
-        self.id, self.name, self.file = job_id, name, parsed
+    def __init__(self, job_id, name, parsed, text):
+        self.id, self.name, self.file, self.text = job_id, name, parsed, text
         self.state, self.reason = "ready", None
         self.index = 0
         self.placed, self.skipped, self.rejects = [], [], 0
@@ -24,7 +29,8 @@ class Job:
         self.changes_done = set()
         self.nozzles = None            # planned at the first start: (from this part on, head, nozzle, place for the old one)
         self.board = None              # how the board lay when its marks were last found
-        self.problem = None            # what a person has to sort out: pick, vision, empty, nozzle, mark or other
+        self.problem = None            # what a person has to sort out: pick, vision, empty, nozzle, mark, unsure or other
+        self.placing = False           # the current part is on its way down, or a person has not said where it is
         self.began = None              # (time, index) of the last start, while it runs
         self.worked, self.through = 0.0, 0     # seconds and parts in earlier runs, so a pause doesn't lose the pace
         self.pace = None               # seconds for each part, from an earlier job, until this one has its own
@@ -39,6 +45,32 @@ class Job:
             worked, through = worked + time.monotonic() - began[0], through + self.index - began[1]
         pace = worked / through if through >= 3 or through and not self.pace else self.pace
         return pace and pace * sum(not p.skip for p in self.file.placements[self.index:])
+
+    KEPT = ("name", "text", "state", "reason", "problem", "index", "placed", "skipped", "rejects", "nozzles", "worked", "through", "placing")
+
+    def save(self):
+        """Enough to carry on after a restart."""
+        return {**{k: getattr(self, k) for k in self.KEPT}, "marks": self.file.marks, "changes_done": sorted(self.changes_done)}
+
+    @classmethod
+    def restore(cls, job_id, saved):
+        job = cls(job_id, saved["name"], parse(saved["text"]), saved["text"])
+        for k in cls.KEPT:
+            setattr(job, k, saved[k])
+        if not 0 <= job.index <= len(job.file.placements) or job.state in FINISHED:
+            raise ValueError("not a job in progress")
+        job.file.marks = tuple(tuple(m) for m in saved["marks"])
+        job.nozzles = job.nozzles and [tuple(n) for n in job.nozzles]
+        job.changes_done = set(saved["changes_done"])
+        busy = job.state in ("running", "pausing")
+        if job.placing:
+            job.problem = "unsure"
+            job.reason = ("the controller restarted while %s was being placed. If it is on the board, skip it; if not, try again"
+                          % job.file.placements[job.index].designator)
+        elif busy:
+            job.problem, job.reason = None, "the controller restarted; nothing was lost"
+        job.state = "paused" if busy or job.placing else job.state
+        return job
 
     def nozzle_for(self, index, head):
         """(nozzle, place for the old one) that a head needs for a part, or None if any will do."""
@@ -67,14 +99,60 @@ class Job:
 class JobRunner:
     max_jobs = 50
 
-    def __init__(self, machine):
+    def __init__(self, machine, folder=None, records=None, loading=None):
         self.machine, self.jobs = machine, {}
-        self._ids = itertools.count(1)
+        self.folder = Path(folder) if folder else None
+        self.records, self.loading = records or Records(), loading
         self.pace = None
         self._lock = threading.Lock()
+        self._save_lock = threading.Lock()
+        self._warned = set()
+        last = 0
+        for path in sorted(self.folder.glob("*.json") if self.folder else (), key=lambda p: (len(p.stem), p.stem)):
+            if not re.fullmatch(r"\d+", path.stem):
+                continue
+            last = int(path.stem)
+            try:
+                job = Job.restore(last, read_json(path, {}))
+                self._check(job.file)
+            except (KeyError, TypeError, ValueError, AttributeError, MachineError) as error:
+                machine.log("error", "job %d could not be brought back: %s" % (last, error))
+                continue                      # the file stays, for a person to look at
+            self.jobs[last] = job
+            machine.log("job", "job %d is back: %s, %d of %d parts done" % (last, job.name, job.index, len(job.file.placements)))
+        self._ids = itertools.count(last + 1)
+
+    def _save(self, job):
+        """Keep the job's place on the card. Called before and after every part, so a crash leaves one part in doubt at most."""
+        if not self.folder:
+            return
+        path = self.folder / ("%d.json" % job.id)
+        with self._save_lock:
+            try:
+                if job.state in FINISHED:
+                    path.unlink(missing_ok=True)
+                else:
+                    write_json(path, job.save())
+            except OSError as error:
+                self.machine.log("error", "the job's place could not be saved: %s" % error)
 
     def load(self, name, text):
         parsed = parse(text)
+        self._check(parsed)
+        with self._lock:
+            if len(self.jobs) >= self.max_jobs:
+                old = next((i for i, j in self.jobs.items() if j.state in FINISHED), None)
+                if old is None:
+                    raise MachineError("too many jobs loaded")
+                del self.jobs[old]
+            job = Job(next(self._ids), name, parsed, text)
+            job.pace = self.pace
+            self.jobs[job.id] = job
+        self._save(job)
+        self.machine.log("job", "loaded job %d: %s" % (job.id, name))
+        return job
+
+    def _check(self, parsed):
         cfg = self.machine.cfg
         for p in parsed.placements:
             if p.skip:
@@ -89,17 +167,6 @@ class JobRunner:
         for before, *_ in parsed.nozzle_changes:
             if not 1 <= before <= len(parsed.placements):
                 raise MachineError("a nozzle change comes before part %d, but the file has %d" % (before, len(parsed.placements)))
-        with self._lock:
-            if len(self.jobs) >= self.max_jobs:
-                old = next((i for i, j in self.jobs.items() if j.state in FINISHED), None)
-                if old is None:
-                    raise MachineError("too many jobs loaded")
-                del self.jobs[old]
-            job = Job(next(self._ids), name, parsed)
-            job.pace = self.pace
-            self.jobs[job.id] = job
-        self.machine.log("job", "loaded job %d: %s" % (job.id, name))
-        return job
 
     def get(self, job_id):
         if job_id not in self.jobs:
@@ -123,6 +190,8 @@ class JobRunner:
                 job.nozzles = self._plan_nozzles(job)
             job.state, job.reason, job.pause, job.problem = "running", None, False, None
             job.began = (time.monotonic(), job.index)
+            job.placing = False
+        self._save(job)
         threading.Thread(target=self._run, args=(job, self.machine._stops), daemon=True).start()
         return job
 
@@ -149,6 +218,7 @@ class JobRunner:
                 raise MachineError("pause or stop the job first")
             if job.state not in FINISHED:
                 job.state = "cancelled"
+        self._save(job)
         return job
 
     def skip(self, job_id):
@@ -162,9 +232,11 @@ class JobRunner:
             if any(p and p["big"] for p in self.machine.held.values()):
                 raise MachineError("a big part is still held: put it back or throw it away first")
             if job.index < len(job.file.placements):
-                job.skipped.append(job.file.placements[job.index].designator)
+                there = job.problem == "unsure"      # a person says it is on the board already
+                (job.placed if there else job.skipped).append(job.file.placements[job.index].designator)
                 job.index += 1
-            job.problem, job.reason = None, "part skipped"
+            job.problem, job.reason, job.placing = None, "part skipped", False
+        self._save(job)
         self.machine.log("job", "skipped %s" % job.skipped[-1] if job.skipped else "nothing to skip")
         return job
 
@@ -176,6 +248,7 @@ class JobRunner:
             if job.state not in ("ready", "paused"):
                 raise MachineError("job %d is %s" % (job.id, job.state))
             job.file.marks, job.board = marks, None
+        self._save(job)
         self.machine.log("job", "job %d has %d board marks" % (job.id, len(marks)))
         return job
 
@@ -191,6 +264,7 @@ class JobRunner:
         machine = self.machine
         try:
             # At every start and resume: the board may have been moved, or another job run, in between.
+            machine.clear_nozzles([p.head or 1 for p in job.file.placements[job.index:job.index + 1] if machine.needs_vacuum(p.footprint)])
             machine.forget_board()
             if job.file.marks:
                 job.board = None
@@ -212,6 +286,9 @@ class JobRunner:
                     self._place(job, part)
                     job.placed.append(part.designator)
                 job.index += 1
+                job.placing = False
+                self._save(job)
+                self._watch_stock(job)
             machine.actuate("pump", False)
             self._finish(job, "done", None)
         except MachineError as error:
@@ -232,7 +309,30 @@ class JobRunner:
                 if job.through >= 3:
                     self.pace = job.worked / job.through
             job.state, job.reason, job.problem = state, reason, problem
+        self._save(job)
         self.machine.log("job", "job %d %s%s" % (job.id, state, ": " + reason if reason else ""))
+
+    def _watch_stock(self, job):
+        """Say once when a slot turns out to be running low."""
+        for text in self.loading.warnings(job) if self.loading else ():
+            key = (job.id, text.split(" ")[1], "early" in text)
+            if key not in self._warned:
+                self._warned.add(key)
+                self.machine.log("stock", text)
+
+    def _record(self, job, part, result, misses, measured=None, size=None):
+        machine, head = self.machine, part.head or 1
+        row = {"job": job.name, "designator": part.designator, "part": part.comment, "footprint": part.footprint, "slot": part.feeder,
+               "head": head, "nozzle": (machine.rack and machine.rack.fitted[head]) or "Head %d" % head, "result": result, "misses": misses,
+               **as_picked(measured)}
+        if measured:
+            row["turn"] = round(wrap(measured["angle"] - part.rotation), 2)
+        elif size:
+            row["width"], row["height"] = (round(v, 3) for v in size)
+        try:
+            self.records.add(**row)
+        except OSError as error:
+            machine.log("error", "the measurement could not be saved: %s" % error)
 
     def _plan_nozzles(self, job):
         """Work out which nozzle each part needs, from what is where now.
@@ -309,7 +409,7 @@ class JobRunner:
     def _place(self, job, part):
         machine = self.machine
         nozzle = part.head or 1               # head 0 means unassigned
-        big = machine.needs_vacuum(part.footprint)
+        big, misses = machine.needs_vacuum(part.footprint), 0
         for attempt in range(1, machine.cfg.pick_attempts + 1):
             held = machine.held[nozzle]
             mine = held and held.get("for") == (job.id, job.index)
@@ -322,14 +422,19 @@ class JobRunner:
             elif held:
                 machine.discard(nozzle)
             if not machine.held[nozzle]:
-                machine.pick(part.feeder, nozzle, part.pick_height, part.speed,
-                             check_vacuum=part.uses_vacuum_check or big)
+                try:
+                    misses = machine.pick(part.feeder, nozzle, part.pick_height, part.speed,
+                                          check_vacuum=part.uses_vacuum_check or big)["attempts"] - 1
+                except PickFailed:
+                    self._record(job, part, "not picked", machine.cfg.pick_attempts)
+                    raise
                 machine.held[nozzle].update({"big": big, "for": (job.id, job.index)})
             try:
                 if part.uses_camera:
                     machine.inspect(nozzle, part.footprint, part.rotation)
             except VisionRejected as error:
                 machine.log("reject", str(error))
+                self._record(job, part, "rejected", misses, size=(machine.last_look or {}).get("size"))
                 if big:                       # costly: keep it, and let a person decide
                     raise
                 job.rejects += 1
@@ -337,6 +442,10 @@ class JobRunner:
                 if attempt == machine.cfg.pick_attempts:
                     raise
                 continue
+            measured = machine.held[nozzle]["measured"]
+            job.placing = True
+            self._save(job)
             machine.place(nozzle, part.x + job.file.offset[0], part.y + job.file.offset[1],
                           part.rotation, part.place_height, part.speed)
+            self._record(job, part, "placed", misses, measured)
             return

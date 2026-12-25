@@ -88,6 +88,18 @@ def test_missing_mark(ui):
     assert wait_for(lambda: "found first" in ui.shown("banner")) and job.index == 0
 
 
+def test_short_reel_and_unsure_part(ui):
+    job = ui.jobs.load("demo.csv", EXAMPLE)
+    ui.loading.set(1, "100nF", "0603", 1)
+    assert ui.shown("banner") == "Slot 1 runs out 1 part early"
+    ui.panel.slot = 1
+    assert ui.shown("load_value") == "0603, 2 needed, 1 left"
+    job.state, job.problem, job.reason = "paused", "unsure", "the controller restarted while C1 was being placed"
+    assert ui.shown("problem") == 6 and ui.page() == "problem"
+    ui.press("skip")
+    assert wait_for(lambda: job.placed == ["C1"])
+
+
 def test_problem_page_and_skip(ui):
     job = ui.jobs.load("demo.csv", EXAMPLE)
     ui.machine.arm_by_person("test")

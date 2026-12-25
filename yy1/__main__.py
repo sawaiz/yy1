@@ -55,6 +55,7 @@ def main():
     parser.add_argument("--config", help="TOML file with measured geometry")
     parser.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to allow the network")
     parser.add_argument("--port", type=int, default=8010)
+    parser.add_argument("--data", metavar="FOLDER", help="where jobs, counts and measurements are kept; the simulator forgets them without it")
     parser.add_argument("--sim-speed", type=float, default=1.0)
     parser.add_argument("--sim-camera", choices=("ideal", "stock"), default="ideal",
                         help="stock: the real cameras' protocol, but no pictures")
@@ -100,8 +101,9 @@ def main():
     token, where = get_token()
     agent_token, agent_where = get_token("agent-token", "YY1_AGENT_TOKEN")
     print("Your token: %s\nToken for agents, which cannot arm: %s" % (where, agent_where), flush=True)
-    loading = Loading(cfg, None if args.sim else Path.home() / ".config" / "yy1" / "loaded.json")
-    app = create_app(machine, token, agent_token, loading)
+    folder = Path(args.data) if args.data else None if args.sim else Path.home() / ".config" / "yy1"
+    loading = Loading(cfg, folder and folder / "loaded.json")
+    app = create_app(machine, token, agent_token, loading, folder)
     if args.probe and "screen" in machine.caps:
         from .display import ScreenService
         from .panel import Panel

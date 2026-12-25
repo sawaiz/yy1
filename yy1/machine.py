@@ -147,6 +147,8 @@ class Machine:
         self.actuators = dict.fromkeys(ACTUATORS, False)
         self.held = {1: None, 2: None}
         self.used = collections.Counter()     # parts taken per tray feeder
+        self.on_stock = None                  # told (slot, parts taken, tray pockets used) after each pick
+        self._nozzles_checked = False         # a part may still hang on a nozzle from before a restart
         self.board_fit = dict(SQUARE)         # how the board really lies
         self.events = collections.deque(maxlen=500)
         self._event_id = 0
@@ -416,6 +418,13 @@ class Machine:
             self.log("error", "nozzle %d lost its part %s" % (nozzle, when))
             raise PartLost("nozzle %d lost its part %s; find it before going on" % (nozzle, when))
 
+    def _taken(self, slot, count):
+        if self.on_stock:
+            try:
+                self.on_stock(slot, count, self.used[slot])
+            except OSError as error:          # a full card must not stop a job
+                self.log("error", "the parts count could not be saved: %s" % error)
+
     def _feeder(self, slot):
         if slot not in self.cfg.feeders:
             raise MachineError("no feeder %s in the config" % slot)
@@ -480,6 +489,7 @@ class Machine:
         try:
             self._switch(peel, True)
             self._go(self.cfg.feed_drag, X=f.x - nx + f.drag)
+            self._taken(slot, 1)
         finally:
             # After a stop these are refused, which is right: a person looks.
             if self.armed and self._stops == self._epoch:
@@ -520,6 +530,7 @@ class Machine:
             self._level()
             if f.kind != "tape":
                 self.used[slot] += 1
+                self._taken(slot, 1)
             if not check_vacuum or self._has_part(nozzle):
                 self.held[nozzle] = {"feeder": slot, "feeder_angle": f.angle, "measured": None,
                                      "check_vacuum": check_vacuum, "big": False,
@@ -643,6 +654,25 @@ class Machine:
             self._send("M800 E0")
 
     @operation
+    def clear_nozzles(self, big=()):
+        """Once after this service starts: empty nozzles that still hold a part from before.
+
+        `big` are the nozzles whose part would be costly. A person has to take those off.
+        """
+        if self._nozzles_checked:
+            return
+        for n in (1, 2):
+            if self.held[n]:
+                continue
+            if self._has_part(n):
+                if n in big:
+                    raise MachineError("nozzle %d still holds a big part from before the restart: take it off by hand" % n)
+                self.discard(n)
+            else:
+                self._switch("vacuum%d" % n, False)
+        self._nozzles_checked = True
+
+    @operation
     def discard(self, nozzle):
         self._check_nozzle(nozzle)
         self._nozzle_to(nozzle, *self.cfg.waste)
@@ -669,6 +699,7 @@ class Machine:
         self._rest_rotation()
         if self.used[slot] == tray["index"] + 1:      # nothing was taken since, so it is the next part again
             self.used[slot] -= 1
+            self._taken(slot, -1)
         self.log("tray", "nozzle %d put its part back in feeder %d" % (nozzle, slot))
         return {"nozzle": nozzle, "feeder": slot}
 
@@ -961,6 +992,7 @@ class Machine:
         self._feeder(slot)
         with self._lock:
             self.used[slot] = 0
+            self._taken(slot, 0)
         self.log("feeder", "feeder %d marked full" % slot)
         return {"feeder": slot}
 

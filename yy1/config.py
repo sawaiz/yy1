@@ -74,6 +74,10 @@ class Config:
     mark_apart_mm: float = 20.0   # closer marks cannot show a turn
     max_board_turn: float = 3.0   # degrees
     big_part_mm: float = 5.0      # longest side above this always needs vacuum
+    reel_spare: int = 5           # warn when a slot has fewer parts than this left over at the end
+    # When to suspect a nozzle or feeder. Guesses until there are real numbers.
+    warn_miss_rate: float = 0.1   # share of picks missed, or of parts rejected
+    warn_offset_mm: float = 0.2   # average distance of parts from the nozzle's centre
     arm_idle_s: float = 0.0       # disarm after this long without use; 0 = only by hand
     # Nozzle holder. Bed position of the gap between places 1 and 2; None = change nozzles by hand.
     holder: tuple | None = None

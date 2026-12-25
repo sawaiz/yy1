@@ -84,7 +84,13 @@ def test_whole_job_through_the_firmware(tmp_path, stock_camera):
         # Where the firmware's pulses really put the nozzle when each part let go.
         steps, outputs = fw.replay()
         wanted = [p for p in job.file.placements if not p.skip]
-        let_go = [(t, o) for t, o, on in outputs if o in (1, 2) and not on]
+        sucking, let_go = set(), []              # switching off a vacuum that is off already lets go of nothing
+        for t, o, on in outputs:
+            if on:
+                sucking.add(o)
+            elif o in (1, 2) and o in sucking:
+                sucking.remove(o)
+                let_go.append((t, o))
         assert len(let_go) == len(wanted)
         for (when, output), want, placed in zip(let_go, wanted, world.placed):
             at = [p for t, p in steps if t <= when][-1]

@@ -478,7 +478,7 @@
    "address": 8730,
    "words": 1,
    "first": 31,
-   "count": 6
+   "count": 7
   },
   "part@45": {
    "kind": "text",
@@ -563,14 +563,14 @@
    "kind": "state",
    "address": 8732,
    "words": 1,
-   "first": 37,
+   "first": 38,
    "count": 5
   },
   "discard": {
    "kind": "state",
    "address": 8734,
    "words": 1,
-   "first": 42,
+   "first": 43,
    "count": 3
   },
   "reason": {
@@ -603,7 +603,7 @@
    "kind": "state",
    "address": 8736,
    "words": 1,
-   "first": 45,
+   "first": 46,
    "count": 3
   },
   "boot_headline": {
@@ -636,7 +636,7 @@
    "kind": "state",
    "address": 8738,
    "words": 1,
-   "first": 48,
+   "first": 49,
    "count": 3
   },
   "boot_board": {
@@ -656,7 +656,7 @@
    "kind": "state",
    "address": 8740,
    "words": 1,
-   "first": 51,
+   "first": 52,
    "count": 3
   },
   "boot_needle": {
@@ -676,7 +676,7 @@
    "kind": "state",
    "address": 8742,
    "words": 1,
-   "first": 54,
+   "first": 55,
    "count": 3
   },
   "boot_part": {
@@ -696,7 +696,7 @@
    "kind": "state",
    "address": 8744,
    "words": 1,
-   "first": 57,
+   "first": 58,
    "count": 3
   },
   "boot_camera": {
@@ -716,7 +716,7 @@
    "kind": "state",
    "address": 8746,
    "words": 1,
-   "first": 60,
+   "first": 61,
    "count": 3
   },
   "boot_controller": {

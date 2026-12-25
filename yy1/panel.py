@@ -12,7 +12,7 @@ from . import touchscreen as t
 from .machine import MachineError
 
 STEPS = (0.1, 1, 10)
-PROBLEMS = ("pick", "vision", "empty", "nozzle", "other", "mark")
+PROBLEMS = ("pick", "vision", "empty", "nozzle", "other", "mark", "unsure")
 JOB_FAMILY = ("job", "empty", "problem", "stopped")
 NOTE_SECONDS = 5
 
@@ -216,7 +216,7 @@ class Panel:
         note = self.note[1] if self.screen.clock() < self.note[0] else ""
         held = self._holding()
         out = {**self.fixed, **({} if m.connected else {"mainboard": "Not answering"}), "state": self._state(job), "arm": m.armed, "step_size": self.step, "shake_text": m.shake_text, "agent": m.agent_allowed,
-               "banner": sentence(note) or (job.name if job else ""), "reason": sentence(m.stopped),
+               "banner": sentence(note) or next(iter(self.loading.warnings(job)), None) or (job.name if job else ""), "reason": sentence(m.stopped),
                "position": "X %.2f  Y %.2f  Z %.2f" % (p["X"], p["Y"], p["Z"]),
                "discard": 0 if not held else 2 if m.held[held]["tray"] else 1, "holding": "%d, has a part" % held if held else "Empty",
                **{n: m.actuators[n] for n in ("vacuum1", "vacuum2", "pump")}}
@@ -265,6 +265,6 @@ class Panel:
         tape = n["kind"] == "tape"
         tip = 1 if len(done) == len(needs) else 0 if tape else 2
         return {"slot": n["slot"], "load_count": "%d of %d loaded" % (len(done), len(needs)),
-                "tape": round(n["angle"] / 90) % 4 if tape else None, "load_part": n["part"], "load_value": "%s, %d needed" % (n["footprint"], n["count"]),
+                "tape": round(n["angle"] / 90) % 4 if tape else None, "load_part": n["part"], "load_value": "%s, %d needed" % (n["footprint"], n["count"]) + (", %d left" % n["left"] if n["left"] is not None else ""),
                 "load_kind": "Tape, %g mm for each part" % n["advance"] if tape else "Tray", "load_turn": "Turned %g degrees" % n["angle"], "load_tip": tip,
                 "slots": t.slots(done, {x["slot"] for x in needs}, None if n["loaded"] else n["slot"])}

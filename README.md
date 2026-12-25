@@ -35,7 +35,7 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Pi mount | [Designed](#3d-models-and-printed-parts) and sliced; not fitted yet |
 | Down-camera (board marks), Wi-Fi inside the display | Not built |
 
-340 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
+378 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
 
 ## How it fits together
 
@@ -270,9 +270,10 @@ The simulator needs Python 3.11 or later and no hardware:
     .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
     .venv/bin/python -m yy1 --sim --sim-speed 5
 
-Open http://127.0.0.1:8010. Your access token is in `~/.config/yy1/token` (or set `YY1_TOKEN`). Add `examples/nrf9151.csv`, then follow
+Open http://127.0.0.1:8010. Your access token is in `~/.config/yy1/token` (or set `YY1_TOKEN`). Add `examples/nrf9151.csv` or a [KiCad position file](docs/JOBS.md#kicad-files), then follow
 the main button: arm, home, start.
 
+- `--data FOLDER` keeps jobs, counts and measurements after a restart. Without it the simulator forgets them.
 - `--sim-camera stock` imitates the real cameras.
 - `--host 0.0.0.0` opens it to the network. Traffic is not encrypted, so use a network you trust.
 
@@ -312,6 +313,7 @@ build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 | [SCREENS.md](docs/SCREENS.md) | NeoDen's touchscreen pages and their fields |
 | [CAMERA_IMAGES.md](docs/CAMERA_IMAGES.md) | Getting whole pictures from the up-camera |
 | [ELECTRONICS.md](docs/ELECTRONICS.md) | Every part on the main board, compared with both firmwares |
+| [JOBS.md](docs/JOBS.md) | KiCad files, restarts, part counts and measurements |
 | [PI_SETUP.md](docs/PI_SETUP.md) | Setting up the Raspberry Pi |
 | [MODEL.md](docs/MODEL.md) | The 3D model and its accuracy |
 | [PARTS.md](docs/PARTS.md) | Parts matched to real products, and photos still needed |
@@ -333,10 +335,9 @@ build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 ## Not done yet
 
 - Trying all of this together on the real machine: Pi, start page, feeders, nozzle change and a first placed part
-- Keeping a job's place when the Pi restarts
 - Trying the down-camera on a real board mark ([how it works](docs/DOWN_CAMERA.md#what-ours-does), simulation only)
 - Finding loose parts with the down-camera
-- KiCad import, panels, bulk feeders (81-99) and flexible feeders other than slot 53
+- KiCad boards placed on their bottom side, panels, bulk feeders (81-99) and flexible feeders other than slot 53
 - `Head` 0 in a job file is treated as head 1; its real meaning is unconfirmed
 - Measured positions: those in `yy1/config.py` are placeholders
 

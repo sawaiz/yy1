@@ -1,0 +1,11 @@
+Ref,Val,Package,PosX,PosY,Rot,Side
+"R9","1k","R_0402_1005Metric",30.000000,20.000000,0.000000,bottom
+"C1","100nF, 50V","C_0603_1608Metric",10.000000,12.000000,90.000000,top
+"C2","100nF, 50V","C_0603_1608Metric",14.500000,12.000000,-90.000000,top
+"FID1","Fiducial","Fiducial_1mm_Mask2mm",3.000000,3.000000,0.000000,top
+"FID2","Fiducial","Fiducial_1mm_Mask2mm",77.000000,3.000000,0.000000,top
+"FID3","Fiducial","Fiducial_1mm_Mask2mm",3.000000,57.000000,0.000000,top
+"FID4","Fiducial","Fiducial_1mm_Mask2mm",35.000000,45.000000,0.000000,top
+"J1","Conn","PinHeader_1x04",50.000000,10.000000,0.000000,top
+"R1","10k 1%","R_0402_1005Metric",20.000000,30.000000,180.000000,top
+"U1","nRF9151","LGA-NRF9151",40.000000,40.000000,90.000000,top

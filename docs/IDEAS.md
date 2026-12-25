@@ -79,7 +79,7 @@ The Zero W has one slow core. It is good at small sums and at remembering, and m
 | Learn per part: thresholds that worked, reject rate, pick height | Tiny | **Yes.** Fewer looks for each part |
 | Warn early: a slot or nozzle that misses more often than before | Tiny | **Yes** |
 | Choose the placing order for the shortest way and fewest nozzle changes | Small, before the job | Yes, once jobs run |
-| Save the job's place, to go on after a Pi restart | Tiny | **Yes** |
+| Save the job's place, to go on after a Pi restart | Tiny | **Built**, see [JOBS.md](JOBS.md) |
 | Correction map for X and Y | Tiny | After idea 2 |
 | Vibration from an accelerometer | Moderate, not during a job | Yes |
 | Photos from an overview camera | One at a time, between moves | Yes |
@@ -111,5 +111,5 @@ middle of the bed with both nozzles up.
 ## Order I would do them in
 
 1. Record boxes from a held nRF9151 while turning it (1), together with the nozzle axis (2)
-2. Save the job's place, and learn per part (4)
+2. Learn camera settings per part (4). The job's place and each part's measurements are [saved already](JOBS.md)
 3. Film the shake test (3), then scan current and speed (6)

@@ -79,14 +79,14 @@ The same pages on every device, with the touchscreen getting a simpler version:
 Failures say what happened and what to do next, for example "U1 measured 6.1 x 4.0 mm, expected 12.1 x 11.1. Try
 again, change threshold, or skip."
 
-**KiCad import:** position file plus bill of materials, matched by reference. Handles bottom-side mirroring, negative
-coordinates and rotation offsets per footprint, and shows the result over the board before anything moves.
+**KiCad import:** [built](JOBS.md#kicad-files) from the position file alone. Still wanted: bottom-side mirroring, rotation offsets per
+footprint, and a picture of the result over the board before anything moves.
 
 ## Order of work
 
 1. ~~Up-camera measurements in our firmware~~ Built. Next: a real nRF9151 ([REAL_TESTS.md](REAL_TESTS.md))
 2. ~~Commands over the `D C G` pads, with the job runner on the Pi~~ [Built](STARTUP.md). Next: try it on the real Pi
-3. KiCad import and the Load page
+3. ~~KiCad import and the Load page~~ [Built](JOBS.md)
 4. First power-up from [BRINGUP.md](BRINGUP.md)
 5. Shaper measurement and tuning
 6. Camera images ([CAMERA_IMAGES.md](CAMERA_IMAGES.md)), then touchscreen pages

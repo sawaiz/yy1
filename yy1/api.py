@@ -1,7 +1,9 @@
 """HTTP API, agent (MCP) tools and the status page, behind one token."""
 import contextlib
+import csv
 import functools
 import hmac
+import io
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -13,8 +15,10 @@ from pydantic import BaseModel, Field
 
 from .jobfile import JobFileError
 from .jobs import JobRunner
+from .kicad import Library
 from .loading import Loading
 from .machine import MachineError, NotArmed
+from .records import COLUMNS, Records
 
 PAGE = Path(__file__).with_name("page.html")
 MAX_BODY = 2_000_000
@@ -37,6 +41,7 @@ class Jog(BaseModel):
 class Loaded(BaseModel):
     part: str = Field(max_length=200)
     footprint: str = Field(default="", max_length=200)
+    left: int | None = Field(default=None, ge=0, le=100000)
 
 
 class Move(BaseModel):
@@ -94,6 +99,28 @@ class NewJob(BaseModel):
     csv: str
 
 
+class Group(BaseModel):
+    """What to do with all parts of one value and package."""
+    value: str
+    package: str
+    slot: int | None = Field(default=None, description="feeder slot, or null to leave these parts out")
+    nozzle: int = 1
+    mode: int = Field(default=3, description="0 no check, 1 camera, 2 vacuum, 3 camera and vacuum, 4 big chip")
+    height: float = Field(default=0.0, description="the part's own height in mm")
+    size: tuple[float, float] | None = Field(default=None, description="mm, as the up-camera sees it; needed if the size isn't known")
+
+
+class KiCad(BaseModel):
+    text: str
+    inches: bool = False
+
+
+class KiCadJob(KiCad):
+    name: str = Field(max_length=200)
+    groups: list[Group] = Field(max_length=500)
+    marks: list[tuple[float, float]] | None = Field(default=None, max_length=3)
+
+
 class Marks(BaseModel):
     marks: list[tuple[float, float]] = Field(max_length=3)
 
@@ -104,7 +131,7 @@ Home before moving. Prefer jobs over single steps. Call stop at once if anything
 After a stop, a person has to arm the machine again and it has to be homed."""
 
 
-def build_mcp(machine, jobs, loading):
+def build_mcp(machine, jobs, loading, library, records):
     mcp = MCPServer("yy1", instructions=INSTRUCTIONS)
     tool = mcp.tool()
 
@@ -200,6 +227,35 @@ def build_mcp(machine, jobs, loading):
         """Load a YY1 placement file (its CSV text). Does not start it."""
         return jobs.load(name, csv).as_dict()
 
+    @tool
+    def read_kicad(positions: str, inches: bool = False) -> dict:
+        """Read a KiCad position file (CSV or .pos text). Returns its parts in groups, with suggested slots, checks and board marks.
+
+        Changes nothing. A slot of null means nobody has said where that part is loaded: ask, don't guess.
+        """
+        return library.draft(positions, loading, inches)
+
+    @act
+    def load_kicad_job(name: str, positions: str, groups: list[Group], marks: list[tuple[float, float]] | None = None,
+                       inches: bool = False) -> dict:
+        """Make a job from a KiCad position file and one decision for every group from read_kicad. Does not start it.
+
+        Leave marks out to use the suggested ones; an empty list means none.
+        """
+        return from_kicad(name, positions, groups, marks, inches)
+
+    @tool
+    def get_part_trends() -> list[dict]:
+        """Signs of a worn nozzle or a bad feeder, from the measurements of recent parts."""
+        return records.trends(machine.cfg)
+
+    def from_kicad(name, positions, groups, marks, inches):
+        groups = [g.model_dump() for g in groups]
+        job = jobs.load(name, library.build(positions, groups, marks, inches, loading))
+        library.remember(groups)
+        return job.as_dict()
+    mcp.from_kicad = from_kicad
+
     @act
     def set_board_marks(job_id: int, marks: list[tuple[float, float]]) -> dict:
         """Say where up to three board marks are, as x, y in mm on the board. The down-camera finds them at every start.
@@ -260,14 +316,18 @@ class Guard:
         await self.app(scope, receive, send)
 
 
-def create_app(machine, token, agent_token=None, loading=None):
+def create_app(machine, token, agent_token=None, loading=None, folder=None):
+    """`folder` keeps jobs, measurements and part choices across restarts; without it they are forgotten."""
     if len(token) < 16 or agent_token is not None and len(agent_token) < 16:
         raise ValueError("the token must have at least 16 characters")
     if token == agent_token:
         raise ValueError("people and agents need different tokens")
-    jobs = JobRunner(machine)
     loading = loading or Loading(machine.cfg)
-    mcp = build_mcp(machine, jobs, loading)
+    loading.attach(machine)
+    records = Records(folder and Path(folder) / "measurements.jsonl")
+    library = Library(machine.cfg, folder and Path(folder) / "parts.json")      # before the jobs: they need its sizes
+    jobs = JobRunner(machine, folder and Path(folder) / "jobs", records, loading)
+    mcp = build_mcp(machine, jobs, loading, library, records)
     # The token already blocks cross-site requests, and the Pi is reached by
     # whatever name the network gives it, so skip the Host header allowlist.
     mcp_app = mcp.streamable_http_app(transport_security=TransportSecuritySettings(
@@ -297,7 +357,7 @@ def create_app(machine, token, agent_token=None, loading=None):
 
     @app.get("/api/status")
     def status():
-        return {**machine.status(), "jobs": [j.as_dict() for j in list(jobs.jobs.values())]}
+        return {**machine.status(), "stock": loading.warnings(jobs.current()), "jobs": [j.as_dict() for j in list(jobs.jobs.values())]}
 
     @app.get("/api/events")
     def events(after: int = 0):
@@ -331,7 +391,7 @@ def create_app(machine, token, agent_token=None, loading=None):
 
     @app.post("/api/loading/{slot}")
     def set_loaded(slot: int, b: Loaded):
-        loading.set(slot, b.part, b.footprint)
+        loading.set(slot, b.part, b.footprint, b.left)
         return loading.as_dict(jobs.current())
 
     @app.delete("/api/loading/{slot}")
@@ -429,6 +489,26 @@ def create_app(machine, token, agent_token=None, loading=None):
     @app.get("/api/jobs/{job_id}")
     def job(job_id: int):
         return jobs.get(job_id).as_dict(detail=True)
+
+    @app.post("/api/kicad")
+    def read_kicad(b: KiCad):
+        return library.draft(b.text, loading, b.inches)
+
+    @app.post("/api/kicad/job")
+    def kicad_job(b: KiCadJob):
+        return mcp.from_kicad(b.name, b.text, b.groups, b.marks, b.inches)
+
+    @app.get("/api/measurements")
+    def measurements(count: int = 200):
+        return {"trends": records.trends(machine.cfg), "rows": records.latest(max(1, min(count, 5000)))}
+
+    @app.get("/api/measurements.csv")
+    def measurements_csv():
+        out = io.StringIO()
+        rows = csv.DictWriter(out, COLUMNS)
+        rows.writeheader()
+        rows.writerows(records.latest(5000))
+        return Response(out.getvalue(), media_type="text/csv")
 
     @app.post("/api/jobs/{job_id}/marks")
     def set_marks(job_id: int, b: Marks):

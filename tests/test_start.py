@@ -144,7 +144,7 @@ def test_start_page_says_how_far_the_pi_is(fw):
     assert wait_for(lambda: says(f, "boot_controller", "Pi is on, starting its software"), 3)
     f("M851 S2")
     assert wait_for(lambda: says(f, "boot_headline", "Setup isn't finished"), 3)
-    assert says(f, "boot_controller", "Needs its settings file")
+    assert wait_for(lambda: says(f, "boot_controller", "Needs its settings file"), 3)     # the lines are sent one by one
     with pytest.raises(LinkError):
         f("M851 S3")
 
