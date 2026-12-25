@@ -2,7 +2,7 @@
 
 The camera reports the outline of whatever is brighter than a threshold, with
 no hint of how sure it is. On the real machine it also reports a reflection in
-an empty view, at thresholds below about 95. So one answer proves nothing. A
+an empty view, or the disc on nozzle 2, at thresholds up to about 105. So one answer proves nothing. A
 part is accepted only when several looks, at different thresholds, have the
 right size and agree with each other.
 

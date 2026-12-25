@@ -1,17 +1,30 @@
 # Getting whole images from the up-camera
 
-**Possible, but only with new firmware on the camera board.** The main board never receives a picture, only
+**Two ways: copy the picture on its way to the small screen, or write new camera firmware.** The main board never receives a picture, only
 positions, and none of the commands it sends asks for one. A hidden command in the camera cannot be ruled out until
 its firmware has been read.
 
 ## The board
 
 From photos of SN 1645: marked `NeoDen TY305 1.2`. The processor is under a black `CAMERA` cover. `P1` (red, white,
-green, black) appears to go to the main board; `P2` (red, white, green, grey, brown, black) probably goes to the camera's
-own display. `G` is ground on both. **No programming pads are visible**, so they are under the cover or on the far side.
+green, black) appears to go to the main board; `P2` (red, white, green, grey, brown, black) goes to the camera's
+own screen (see below). `G` is ground on both. **No programming pads are visible**, so they are under the cover or on the far side.
 The community reports an STM32H7. Both cameras send `camera start successfull` when powered.
 
-## Time to send one picture
+## Copying the picture from the screen cable (try this first)
+
+The back of the camera screens is labelled `3.3V SDA DC SCL RES GND` for each screen: a write-only SPI bus. The live
+picture, the black and white view and the result text all go over it. A small board could listen to `SDA`, `DC` and `SCL`
+and rebuild what the screen shows, **without changing the camera's firmware**.
+
+- An RP2040 or RP2350 suits this: its PIO can follow a fast clock, and it can hold a 320 x 240 picture. A Pi Zero W cannot
+  listen that fast by itself; it would take finished pictures from the RP2040 over USB.
+- **Not known yet:** the clock speed, the screen's size and controller. Measure `SCL` first. Above roughly 30 MHz an
+  RP2040 gets difficult.
+- The picture is what the screen shows: smaller than the sensor's, with lines drawn over it.
+- Listen only, with short wires and a shared ground, and never drive these lines.
+
+## Time to send one picture with new firmware
 
 | Picture | 115200 baud (now) | 921600 | 2.6 Mbaud |
 |---|---|---|---|
@@ -40,5 +53,5 @@ Raw pictures need no compression, so that is the simplest start.
 4. **Locked:** stop. Unlocking erases NeoDen's firmware for good, and all of its measuring would have to be rewritten
    before the camera is useful again. A spare board is the better route then.
 
-Try nozzle 1 and the new camera checks first (see [REAL_TESTS.md](REAL_TESTS.md)). They need no camera
+Try the new camera checks first (see [REAL_TESTS.md](REAL_TESTS.md)). They need no camera
 changes and may be enough for the nRF9151.

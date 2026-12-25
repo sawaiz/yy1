@@ -59,8 +59,8 @@ class Config:
     min_confidence: float = 0.6
     pick_attempts: int = 3
     vision_attempts: int = 2
-    # Stock up-camera. An empty view answered below about 95 on the real machine.
-    up_thresholds: tuple = (140, 120, 160, 105, 180, 200)
+    # Stock up-camera. With nothing held, the real one still saw things at 105 and below.
+    up_thresholds: tuple = (140, 120, 160, 130, 180, 200)
     size_tolerance_mm: float = 0.6
     agree_looks: int = 3
     agree_mm: float = 0.08

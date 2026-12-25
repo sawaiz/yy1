@@ -36,24 +36,24 @@ camera_rx(uint8_t byte)
 }
 
 static void
-send(uint8_t command, uint8_t value)
+send(int camera, uint8_t command, uint8_t value)
 {
-    hal_cam_tx(0x55);
-    hal_cam_tx(command == 0x37 ? 3 : 2);
-    hal_cam_tx(command);
-    hal_cam_tx(value);
+    hal_cam_tx(camera, 0x55);
+    hal_cam_tx(camera, command == 0x37 ? 3 : 2);
+    hal_cam_tx(camera, command);
+    hal_cam_tx(camera, value);
     if (command == 0x37)
-        hal_cam_tx(0);
+        hal_cam_tx(camera, 0);
 }
 
 static bool
 set_view(bool wide)
 {
     view = VIEW_UNKNOWN;
-    send(0x32, wide ? 0 : 1);
+    send(CAM_UP, 0x32, wide ? 0 : 1);
     if (!wait_ms(VIEW_MS))
         return false;
-    send(0x37, wide ? 200 : 100);
+    send(CAM_UP, 0x37, wide ? 200 : 100);
     if (!wait_ms(EXPOSE_MS))
         return false;
     view = wide ? VIEW_WIDE : VIEW_CLOSE;
@@ -86,7 +86,8 @@ camera_measure(uint8_t threshold, bool wide, uint16_t answer[5])
         lit = false;
     }
     if (!lit) {
-        send(0x35, 1);
+        send(CAM_DOWN, 0x35, 0);                /* it shines beside nozzle 2; stock does this too */
+        send(CAM_UP, 0x35, 1);
         if (!wait_ms(LIGHT_MS))
             return CAM_STOPPED;
         lit = true;
@@ -95,7 +96,7 @@ camera_measure(uint8_t threshold, bool wide, uint16_t answer[5])
         return CAM_STOPPED;
 
     count = 0;
-    send(0x02, threshold);
+    send(CAM_UP, 0x02, threshold);
     begin = hal_ms();
     while (count == 0 && hal_ms() - begin < ANSWER_MS)
         if (!wait_ms(1))
@@ -126,7 +127,8 @@ camera_rest(void)
 {
     if (view != VIEW_CLOSE && !set_view(false))
         return false;
-    send(0x35, 0);
+    send(CAM_UP, 0x35, 0);
+    send(CAM_DOWN, 0x35, 1);
     lit = false;
     return true;
 }

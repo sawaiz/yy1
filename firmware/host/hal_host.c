@@ -183,11 +183,18 @@ hal_tx(char c)
 static uint8_t cam_frame[8], cam_reply[40];
 static unsigned cam_fill, cam_length, cam_exposure;
 static uint32_t cam_due, cam_view_at;
-static bool cam_wide, cam_lit;
+static bool cam_wide, cam_lit, head_light = true;
+static uint32_t head_frame;
 
 void
-hal_cam_tx(uint8_t byte)
+hal_cam_tx(int which, uint8_t byte)
 {
+    if (which == CAM_DOWN) {
+        head_frame = head_frame << 8 | byte;
+        if (head_frame >> 8 == 0x550235)
+            head_light = byte;
+        return;
+    }
     cam_frame[cam_fill++] = byte;
     if (cam_frame[0] != 0x55) {
         cam_fill = 0;
@@ -207,7 +214,7 @@ hal_cam_tx(uint8_t byte)
         /* 12.1 x 11.1 mm, 0.2 mm right and 0.1 mm back of centre, turned 2 degrees */
         unsigned f = cam_wide ? 2 : 1;
         unsigned v[5] = { 12000 - 560 / f, 12000 - 280 / f, 33880 / f, 31080 / f, 35 };
-        if (!cam_lit || cam_exposure != (cam_wide ? 200u : 100u) || !strcmp(camera, "silent"))
+        if (!cam_lit || head_light || cam_exposure != (cam_wide ? 200u : 100u) || !strcmp(camera, "silent"))
             break;
         for (int i = 0; i < 5; i++) {
             cam_reply[2 * i] = (uint8_t)v[i];

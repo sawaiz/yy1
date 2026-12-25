@@ -79,3 +79,24 @@ All four sockets look the same: 5 positions with the second one empty.
 4. Solder with everything unplugged. Afterwards check with a meter that `D`, `C` and `G` aren't
    shorted to each other.
 5. Refit, compare every plug with this page, then start the stock machine and home it **before** connecting the Pi.
+
+## Screens, from the labels on their backs
+
+| Screen | Pins in label order | Wires |
+|---|---|---|
+| Main display | `+5V`, `TX2`, `RX2`, `GND` | red, grey, white, black |
+| Each camera screen | `3.3V`, `SDA`, `DC`, `SCL`, `RES`, `GND` | left plug: red, white, green, grey or orange, brown, black (order after green unsure) |
+
+`TX2` is the display talking (to the main board's PA10), `RX2` is it listening (PA9). The `+5V` is a label, not a measurement.
+
+## Pi at the display, or on `D C G`?
+
+| | At the display plug | `D C G` pads |
+|---|---|---|
+| Power | Labelled 5 V, spare current unknown | None: needs its own supply |
+| Fitting | A plug-in cable, no solder | 3-pin header soldered on the main board |
+| Data | One serial line at 115200, which the screen needs too. The Pi sits in the middle and needs two serial ports | Separate, faster, screen untouched |
+| Flash and rescue the main board | No | Yes |
+| If the Pi stops | The screen stops too, unless there is a bypass | The screen keeps working |
+
+**Choice: data over `D C G`. Power from the display plug only if the load test in [BRINGUP.md](BRINGUP.md) passes,** otherwise USB.

@@ -9,6 +9,7 @@
 enum { M_X, M_YL, M_YR, M_Z, M_H1, M_H2, MOTORS };
 enum { OUT_PUMP, OUT_VAC1, OUT_VAC2, OUT_NEEDLE, OUT_PEEL_L, OUT_PEEL_R, OUT_VIBRATOR, OUTPUTS };
 enum { IN_HOME_X, IN_HOME_YL, IN_HOME_YR, IN_HOME_Z, IN_NEEDLE, IN_NO_PART1, IN_NO_PART2, INPUTS };
+enum { CAM_UP, CAM_DOWN };
 enum { PWR_X, PWR_Y, PWR_Z, PWR_H, POWER_GROUPS };
 
 void hal_step(unsigned motor_mask);         /* raise step pins */
@@ -26,7 +27,7 @@ void hal_timer_stop(void);
 uint32_t hal_ms(void);
 void hal_idle(void);                        /* wait for an interrupt, feed the MCU watchdog */
 void hal_tx(char c);
-void hal_cam_tx(uint8_t byte);               /* to the up-camera */
+void hal_cam_tx(int camera, uint8_t byte);
 uint32_t hal_lock(void);
 void hal_unlock(uint32_t state);
 const char *hal_reset_cause(void);

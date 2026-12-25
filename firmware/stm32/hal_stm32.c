@@ -22,8 +22,10 @@
 #define PUPDR 0x0C
 #define IDR   0x10
 #define BSRR  0x18
+#define AFRL  0x20
 #define AFRH  0x24
 #define USART1(o) REG(0x40011000u + (o))        /* SR 0, DR 4, BRR 8, CR1 C */
+#define USART2(o) REG(0x40004400u + (o))        /* down-camera, sending only */
 #define USART3(o) REG(0x40004800u + (o))        /* up-camera */
 #define TIM2(o)   REG(0x40000000u + (o))        /* CR1 0 DIER C SR 10 EGR 14 CNT 24 PSC 28 ARR 2C */
 #define TIM11(o)  REG(0x40014800u + (o))        /* CCMR1 18 CCER 20 CCR1 34 OR 50 */
@@ -265,8 +267,14 @@ hal_tx(char c)
 }
 
 void
-hal_cam_tx(uint8_t byte)
+hal_cam_tx(int camera, uint8_t byte)
 {
+    if (camera == CAM_DOWN) {
+        while (!(USART2(0x00) & 1u << 7))
+            ;
+        USART2(0x04) = byte;
+        return;
+    }
     while (!(USART3(0x00) & 1u << 7))
         ;
     USART3(0x04) = byte;
@@ -394,7 +402,7 @@ hal_init(void)
         pin_mode(in_pin[i], 0, 2);
 
     start_clocks();
-    RCC(RCC_APB1ENR) |= 1 | 1u << 18;           /* TIM2, USART3 */
+    RCC(RCC_APB1ENR) |= 1 | 1u << 17 | 1u << 18; /* TIM2, USART2, USART3 */
     RCC(RCC_APB2ENR) |= 1u << 4;                /* USART1 */
     (void)RCC(RCC_APB2ENR);
 
@@ -407,6 +415,10 @@ hal_init(void)
     GPIO(C, AFRH) = (GPIO(C, AFRH) & ~(0xFFu << 8)) | 0x77u << 8;
     pin_mode((struct pin){ C, 10 }, 2, 1);
     pin_mode((struct pin){ C, 11 }, 2, 1);
+    GPIO(D, AFRL) = (GPIO(D, AFRL) & ~(0xFu << 20)) | 0x7u << 20;
+    pin_mode((struct pin){ D, 5 }, 2, 1);
+    USART2(0x08) = (apb1 + 57600) / 115200;
+    USART2(0x0C) = 1u << 13 | 1u << 3;
     USART3(0x08) = (apb1 + 57600) / 115200;
     USART3(0x0C) = 1u << 13 | 1u << 5 | 1u << 3 | 1u << 2;
 
