@@ -158,6 +158,10 @@ so there may be more. Evidence for each is in [STOCK_FIRMWARE.md](docs/STOCK_FIR
 | 13 | Coordinates are cut, not rounded, to 0.01 mm | Test |
 | 20 | A nozzle change is lost if its part is skipped | Test |
 | 21 | Of two nozzle changes before the same part, only the first is done | Test |
+| 22 | Any 8 bytes from the down-camera count as a board mark, even with size zero | Test |
+| 23 | Only one board mark is used, so a board lying slightly turned is never corrected | Code |
+| 24 | A loose part's angle is only used to choose 0 or 90 degrees | Test |
+| 25 | Setting up a mark ignores how far off-centre the camera saw it | Code |
 
 **Less serious**
 
