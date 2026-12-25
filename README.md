@@ -30,7 +30,7 @@ An agent can do everything except arm the machine. `--sim-armed` skips arming, i
 
 - Nothing moves until a person enters the arming code. It works once, and lapses after 10 idle minutes.
 - Stop always works and cuts into a move. After it, someone has to arm and home again.
-- The board stops itself if the service goes quiet for a second (needs our firmware).
+- If the service goes quiet for a second, the board finishes its move, lifts the nozzle and waits (needs our firmware).
 - A real serial port is refused without a measured config, or if the firmware can't stop mid-move.
 - None of this replaces a physical power cutoff.
 
@@ -49,7 +49,11 @@ An agent can do everything except arm the machine. `--sim-armed` skips arming, i
 Run the tests with `.venv/bin/python -m pytest`. The firmware tests need `make` and a C compiler; two
 more run the ARM build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 
-## Stock protocols
+## Design and stock firmware
+
+- [docs/DESIGN.md](docs/DESIGN.md): the improved design: safety, motion, sensors, interface
+- [docs/STOCK_FIRMWARE.md](docs/STOCK_FIRMWARE.md): how NeoDen's firmware works, and 18 bugs found in it
+- [docs/CAMERA_IMAGES.md](docs/CAMERA_IMAGES.md): getting whole pictures from the up-camera
 
 [docs/STOCK_PROTOCOL.md](docs/STOCK_PROTOCOL.md) covers how NeoDen's firmware talks to the cameras and touchscreen.
 

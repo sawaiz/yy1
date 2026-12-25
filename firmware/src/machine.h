@@ -16,6 +16,7 @@ struct move {
 extern volatile bool machine_homed;
 
 const char *machine_home(void);
+void machine_make_safe(void);
 const char *machine_move(const struct move *m);
 void machine_position(float out[AXES]);
 const char *machine_output(int output, bool on, uint32_t ms);

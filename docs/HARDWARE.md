@@ -54,7 +54,8 @@ Read from the photos, **not measured**.
 - The two Y motors face each other and turn in opposite directions. In mdepx's step driver, setting up
   the second Y channel overwrites the first, so it may only ever have stepped the right motor.
   [haghighi2's fork](https://github.com/haghighi2/neodenyy1) found and fixed this. Check the left
-  motor's direction before homing. Quis03 still has the old driver, which may explain its low Y limit. **[inferred]**
+  motor's direction before homing. The stock firmware steps both from PB9 and only uses PB6/PB7 to hold one side; see
+  [STOCK_FIRMWARE.md](STOCK_FIRMWARE.md). Quis03 still has the old driver, which may explain its low Y limit. **[inferred]**
 - The fork has no emergency stop: a move in progress cannot be interrupted. [setup]
 
 ## Cameras
@@ -63,6 +64,7 @@ Read from the photos, **not measured**.
   serial. Both run the same firmware, and each drives its own small display. [mdepx][mdepx]
 - The exposed camera pins cannot be remapped to USB. [mdepx][mdepx]
 - Serial ports and protocol, worked out from the stock firmware: [STOCK_PROTOCOL.md](STOCK_PROTOCOL.md).
+- The up-camera board is marked `TY305 1.2` (photo of SN 1645). Its processor is under a cover.
 - **Not published anywhere we found:** exact H7 part, sensor, SWD pads, read-protection state, small-display model.
 
 ## Main display

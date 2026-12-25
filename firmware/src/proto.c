@@ -19,6 +19,7 @@ static volatile uint8_t q_head, q_tail;         /* head: being written by proto_
 static uint16_t fill;
 static bool too_long;
 static volatile bool overrun, busy, watchdog;
+static volatile bool deserted;                  /* host went quiet: pause, but stay homed */
 static volatile uint32_t last_heard;
 
 /* ---- interrupt side ---- */
@@ -70,7 +71,10 @@ proto_tick(void)
 {
     if (watchdog && hal_ms() - last_heard > proto_host_timeout_ms) {
         watchdog = false;                       /* until the host is back */
-        halt(ABORT_TIMEOUT);
+        if (machine_homed)
+            deserted = true;                    /* let the move in hand finish */
+        else
+            halt(ABORT_TIMEOUT);
     }
 }
 
@@ -321,6 +325,35 @@ do_tune(const struct words *w, bool accel)
     return NULL;
 }
 
+/* M593: input shaping. X and Y in Hz, 0 = off. D is the damping ratio. */
+static const char *
+do_shaper(const struct words *w)
+{
+    if (!only(w, "XYD"))
+        return "bad gcode";
+    if (has(w, 'D') && !(get(w, 'D') >= 0 && get(w, 'D') <= 0.5f))
+        return "D must be 0 to 0.5";
+    for (int a = 0; a < 2; a++)
+        if (has(w, AXIS[a]) && get(w, AXIS[a]) != 0
+            && !(get(w, AXIS[a]) >= 5 && get(w, AXIS[a]) <= 200))
+            return "frequency must be 5 to 200 Hz, or 0";
+    put("ok");
+    for (int a = 0; a < 2; a++) {
+        if (has(w, AXIS[a]))
+            axis_shaper[a].hz = get(w, AXIS[a]);
+        if (has(w, 'D'))
+            axis_shaper[a].damping = get(w, 'D');
+        hal_tx(' ');
+        hal_tx(AXIS[a]);
+        hal_tx(':');
+        put_fixed(axis_shaper[a].hz);
+    }
+    put(" D:");
+    put_fixed(axis_shaper[0].damping);
+    put("\n");
+    return NULL;
+}
+
 static const char *
 execute(const char *line)
 {
@@ -344,13 +377,14 @@ execute(const char *line)
         case 105: return do_sensor(&w);
         case 114: do_position(); return NULL;
         case 115:
-            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog RESET:");
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper RESET:");
             put(hal_reset_cause());
             put("\n");
             return NULL;
         case 119: do_inputs(); return NULL;
         case 203: return do_tune(&w, false);
         case 204: return do_tune(&w, true);
+        case 593: return do_shaper(&w);
         case 800: return do_actuate(&w);
         case 810:
             if (!only(&w, "AS") || !has(&w, 'A') || !has(&w, 'S'))
@@ -359,6 +393,29 @@ execute(const char *line)
         }
     }
     return "unknown command";
+}
+
+/*
+ * The host has been silent for too long while the machine was homed. The
+ * command in hand has finished. Lift the nozzle, then refuse whatever was
+ * still waiting: the host that sent it is gone.
+ */
+static void
+pause_for_host(void)
+{
+    uint32_t lock;
+
+    busy = true;                                /* so that a stop aborts this too */
+    machine_make_safe();
+    lock = hal_lock();
+    while (q_tail != q_head) {
+        q_tail = (uint8_t)((q_tail + 1) % QUEUE);
+        put("error: host timeout\n");
+    }
+    deserted = false;
+    busy = false;
+    motion_aborted = ABORT_NONE;
+    hal_unlock(lock);
 }
 
 /* Handle one queued line, if there is one. */
@@ -374,6 +431,8 @@ proto_poll(void)
         overrun = false;
         put("error: line lost\n");
     }
+    if (deserted)
+        pause_for_host();
     lock = hal_lock();
     busy = q_head != q_tail;
     hal_unlock(lock);

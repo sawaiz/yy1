@@ -282,7 +282,7 @@ peelers and the pump. Leave the vibrator and the sensors in. Connect the serial 
 
 | Type | Expect |
 |---|---|
-| `M115` | `ok FIRMWARE:yy1fw-0.1 CAPS:stop,watchdog RESET:power` |
+| `M115` | `ok FIRMWARE:yy1fw-0.2 CAPS:stop,watchdog,shaper RESET:power` |
 | `G0 X5` | `error: machine not homed` |
 | `M800 S1 Q3000` | The vibrator runs for 3 seconds |
 | `M800 S1 Q3000`, then `Ctrl+X` | It stops at once, `error: stopped` |
@@ -300,12 +300,12 @@ Send `M119` with nothing pressed, then while pressing each switch by hand.
 | Name | Switch | Pressed |
 |---|---|---|
 | `X` | X home | `1` |
-| `YL` | Left Y, the one homing uses | `1` |
-| `YR` | Right Y, only shown | `1` |
+| `YL` | Left Y | `1` |
+| `YR` | Right Y. Homing needs both Y switches | `1` |
 | `Z` | Nozzle cam, near level | `1` |
 | `NEEDLE` | Needle down | `1` |
 
-`X` and `YL` must read `0` away from the switch. **If one is stuck or reversed, don't home.**
+`X`, `YL` and `YR` must read `0` away from the switch. **If one is stuck or reversed, don't home.**
 
 ### 5.3 Needle, vacuum and peelers
 

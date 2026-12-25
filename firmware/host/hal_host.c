@@ -5,7 +5,8 @@
  *   yy1host [--speed N] [--trace FILE] [--start X,Y,Z] [--fault NAME]
  *
  * --start is where the machine really is at power-up, in steps from home.
- * --fault: x-dead, y-dead, z-dead, x-stuck, needle-stuck, needle-dead
+ * --start takes a fourth number for the right Y side; left out, it equals the left.
+ * --fault: x-dead, y-dead (left side), y-none (both sides), z-dead, x-stuck, needle-stuck, needle-dead
  * The trace holds 16-byte records: ticks (u64), kind, a, b (u8), padding.
  */
 #define _DARWIN_C_SOURCE
@@ -109,8 +110,8 @@ hal_in(int input)
 {
     switch (input) {                            /* switches close 1 mm before zero */
     case IN_HOME_X: return is_fault("x-stuck") || (!is_fault("x-dead") && at[M_X] <= 160);
-    case IN_HOME_YL: return !is_fault("y-dead") && at[M_YL] <= 160;
-    case IN_HOME_YR: return at[M_YR] <= 160;
+    case IN_HOME_YL: return !is_fault("y-dead") && !is_fault("y-none") && at[M_YL] <= 160;
+    case IN_HOME_YR: return !is_fault("y-none") && at[M_YR] <= 160;
     case IN_HOME_Z: return !is_fault("z-dead") && at[M_Z] >= -150 && at[M_Z] <= 50;
     case IN_NEEDLE:
         if (is_fault("needle-dead"))
@@ -188,9 +189,11 @@ main(int argc, char **argv)
         } else if (!strcmp(argv[i], "--fault")) {
             fault = argv[i + 1];
         } else if (!strcmp(argv[i], "--start")) {
-            if (sscanf(argv[i + 1], "%d,%d,%d", &at[M_X], &at[M_YL], &at[M_Z]) != 3)
+            int n = sscanf(argv[i + 1], "%d,%d,%d,%d", &at[M_X], &at[M_YL], &at[M_Z], &at[M_YR]);
+            if (n < 3)
                 return 2;
-            at[M_YR] = at[M_YL];
+            if (n == 3)
+                at[M_YR] = at[M_YL];
         } else {
             return 2;
         }

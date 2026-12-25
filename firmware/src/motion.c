@@ -10,6 +10,10 @@
 #define CAM_MAX_STEPS   3946                        /* 111 degrees */
 #define PI_F            3.14159265f
 
+#define MAX_SKEW_STEPS  480                         /* 3 mm between the Y sides while homing */
+#define MAX_COPIES      4
+#define MAX_PIECES      (4 * MAX_COPIES)
+
 volatile int32_t axis_steps[AXES];
 volatile uint8_t motion_aborted;
 
@@ -22,13 +26,22 @@ struct limits axis_limits[AXES] = {
     [A_J] = { 12500, 40000, 800 },
 };
 
+struct shaper axis_shaper[2];
+
+/* A shaped move is a list of pieces with constant acceleration. */
+static struct piece { float begin, from, speed, accel; } piece[MAX_PIECES];
+static int pieces, piece_now;
+static float last_step;                             /* seconds since the move began */
+
 static struct {
     int32_t delta[AXES], error[AXES];
     int8_t sign[AXES];
     int32_t total, done;
     float start2, accel2, rate2;                    /* squared speeds, 2 x acceleration */
     int until, jog_motor;
-    bool level;
+    bool level, shaped;
+    unsigned held;                                  /* Y motors that reached their switch */
+    int32_t skew;
     volatile bool hit, running;
 } mv;
 
@@ -68,6 +81,120 @@ motion_abort(enum abort_cause cause)
     motion_quiesce();
 }
 
+/* exp(-x) for the small x that damping gives. */
+static float
+decay(float x)
+{
+    float term = 1, sum = 1;
+
+    for (int i = 1; i < 12; i++) {
+        term *= -x / (float)i;
+        sum += term;
+    }
+    return sum;
+}
+
+/*
+ * Work out the pieces of a shaped move: the plain accelerate-cruise-brake
+ * profile, copied once per impulse, added up and cut at every corner.
+ */
+static void
+shape(float rate, float accel, float start, bool x, bool y)
+{
+    float weight[MAX_COPIES] = { 1 }, delay[MAX_COPIES] = { 0 };
+    float corner[MAX_PIECES], length = (float)mv.total;
+    float ramp, peak, up, cruise, from = 0;
+    int copies = 1, corners = 0;
+
+    for (int a = 0; a < 2; a++) {
+        const struct shaper *s = &axis_shaper[a];
+        float q, k, wait;
+
+        if (s->hz <= 0 || !(a ? y : x))
+            continue;
+        q = root(1 - s->damping * s->damping);
+        k = decay(s->damping * PI_F / q);
+        wait = 0.5f / (s->hz * q);
+        for (int i = 0; i < copies; i++) {
+            weight[copies + i] = weight[i] * k / (1 + k);
+            weight[i] /= 1 + k;
+            delay[copies + i] = delay[i] + wait;
+        }
+        copies *= 2;
+    }
+
+    ramp = (rate * rate - start * start) / (2 * accel);
+    peak = rate;
+    if (2 * ramp > length) {
+        ramp = length / 2;
+        peak = root(start * start + accel * length);
+    }
+    up = (peak - start) / accel;
+    cruise = (length - 2 * ramp) / peak;
+
+    for (int i = 0; i < copies; i++) {
+        const float at[4] = { 0, up, up + cruise, 2 * up + cruise };
+        for (int j = 0; j < 4; j++) {
+            float t = delay[i] + at[j];
+            int n = corners++;
+            for (; n > 0 && corner[n - 1] > t; n--)
+                corner[n] = corner[n - 1];
+            corner[n] = t;
+        }
+    }
+
+    pieces = 0;
+    for (int n = 0; n + 1 < corners; n++) {
+        float width = corner[n + 1] - corner[n], middle = corner[n] + width / 2;
+        struct piece *p = &piece[pieces];
+
+        if (width < 1e-7f)
+            continue;
+        p->begin = corner[n];
+        p->from = from;
+        p->speed = p->accel = 0;
+        for (int i = 0; i < copies; i++) {
+            float t = middle - delay[i], back = corner[n] - delay[i];
+            if (t < 0 || t > 2 * up + cruise)
+                continue;
+            if (t < up) {
+                p->speed += weight[i] * (start + accel * back);
+                p->accel += weight[i] * accel;
+            } else if (t < up + cruise) {
+                p->speed += weight[i] * peak;
+            } else {
+                p->speed += weight[i] * (peak - accel * (back - up - cruise));
+                p->accel -= weight[i] * accel;
+            }
+        }
+        from += width * (p->speed + p->accel * width / 2);
+        pieces++;
+    }
+    piece_now = 0;
+    last_step = 0;
+}
+
+/* When does the shaped move cross the middle of the next step? */
+static uint32_t
+shaped_ticks(void)
+{
+    float want = (float)mv.done + 0.5f, when, gone, v2, gap;
+    const struct piece *p;
+
+    while (piece_now + 1 < pieces && piece[piece_now + 1].from <= want)
+        piece_now++;
+    p = &piece[piece_now];
+    gone = want - p->from;
+    v2 = p->speed * p->speed + 2 * p->accel * gone;
+    v2 = v2 > 0 ? root(v2) : 0;
+    when = p->begin + (p->speed + v2 > 1 ? 2 * gone / (p->speed + v2) : 0);
+    gap = when - last_step;
+    last_step = when;
+    if (!(gap * TIMER_HZ > (float)MIN_TICKS))
+        return MIN_TICKS;
+    return (uint32_t)(gap * TIMER_HZ);
+}
+
 static uint32_t
 next_ticks(void)
 {
@@ -76,6 +203,8 @@ next_ticks(void)
     float v2 = mv.start2 + mv.accel2 * (float)n;
     uint32_t ticks;
 
+    if (mv.shaped)
+        return shaped_ticks();
     if (v2 > mv.rate2)
         v2 = mv.rate2;
     ticks = (uint32_t)((float)TIMER_HZ / root(v2));
@@ -98,6 +227,24 @@ motion_isr(void)
         mv.running = false;
         return;
     }
+    if (mv.until == UNTIL_ANY_Y && (hal_in(IN_HOME_YL) || hal_in(IN_HOME_YR))) {
+        hal_timer_stop();
+        mv.hit = true;
+        mv.running = false;
+        return;
+    }
+    if (mv.until == UNTIL_BOTH_Y) {
+        if (hal_in(IN_HOME_YL))
+            mv.held |= 1u << M_YL;
+        if (hal_in(IN_HOME_YR))
+            mv.held |= 1u << M_YR;
+        mv.hit = mv.held == motors_of[A_Y];
+        if (mv.hit || (mv.held && ++mv.skew > MAX_SKEW_STEPS)) {
+            hal_timer_stop();
+            mv.running = false;
+            return;
+        }
+    }
     if (mv.jog_motor >= 0) {
         mask = 1u << mv.jog_motor;
     } else {
@@ -110,7 +257,7 @@ motion_isr(void)
             }
         }
     }
-    hal_step(mask);
+    hal_step(mask & ~mv.held);
     if (++mv.done >= mv.total) {
         hal_timer_stop();
         mv.running = false;
@@ -137,12 +284,14 @@ run(void)
 {
     mv.done = 0;
     mv.hit = false;
+    mv.held = 0;
+    mv.skew = 0;
     if (motion_aborted)
         return false;
     if (mv.total == 0)
         return true;
     mv.running = true;
-    hal_timer_start(DIR_SETUP_TICKS);
+    hal_timer_start(DIR_SETUP_TICKS + (mv.shaped ? shaped_ticks() : 0));
     if (motion_aborted)                             /* landed just before the start */
         motion_quiesce();
     while (mv.running)
@@ -189,6 +338,10 @@ motion_run(const int32_t delta[AXES], float rate, int until, bool level)
     mv.until = until;
     mv.level = level;
     mv.jog_motor = -1;
+    mv.shaped = until == -1 && mv.total
+        && ((mv.delta[A_X] && axis_shaper[A_X].hz > 0) || (mv.delta[A_Y] && axis_shaper[A_Y].hz > 0));
+    if (mv.shaped)
+        shape(rate, accel, start, mv.delta[A_X] != 0, mv.delta[A_Y] != 0);
     return run();
 }
 
@@ -196,6 +349,12 @@ bool
 motion_hit(void)
 {
     return mv.hit;
+}
+
+bool
+motion_skewed(void)
+{
+    return mv.skew > MAX_SKEW_STEPS;
 }
 
 bool
@@ -207,6 +366,7 @@ motion_jog(int motor, int32_t steps)
     mv.accel2 = 0;
     mv.until = -1;
     mv.jog_motor = motor;
+    mv.shaped = false;
     return run();
 }
 

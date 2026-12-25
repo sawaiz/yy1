@@ -41,8 +41,9 @@ class Firmware:
     def replay(self):
         """Every step as (seconds, positions), positions being true motor steps."""
         data = self.trace_path.read_bytes()
-        x, y, z = self.start
-        at, level = [x, y, y, z, 0, 0], [0] * 6
+        x, y, z = self.start[:3]
+        right = self.start[3] if len(self.start) > 3 else y
+        at, level = [x, y, right, z, 0, 0], [0] * 6
         steps, outputs = [], []
         self.power, self.power_log = {}, []
         for ticks, kind, a, b in struct.iter_unpack("<QBBB5x", data[:len(data) // 16 * 16]):

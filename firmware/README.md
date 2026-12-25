@@ -12,7 +12,10 @@ protocol the Pi service uses.
 
 - X, Y and nozzle rotation move together in a straight line, at constant acceleration.
 - A stop byte cuts the step pulses at once, even in the middle of a move or homing.
-- If the Pi goes quiet for a second, the machine stops itself.
+- If the Pi goes quiet for a second, the machine finishes its move, lifts the nozzle and waits, still homed and still
+  holding the part. During homing it stops instead.
+- Each side of the gantry homes on its own switch, and homing refuses if they differ by over 3 mm.
+- Input shaping can cancel vibration after X/Y moves. Off until the machine has been measured.
 - If the firmware itself hangs for about two seconds, the chip resets with everything off.
 - Both Y motors get every pulse.
 - Nothing moves at power-up. The first `G28` has to be asked for.
@@ -27,7 +30,7 @@ and the peelers and vibrator switch off. Position is forgotten, so it has to hom
 | Command | Does |
 |---|---|
 | byte `0x18` | Stop now |
-| byte `0x05` | Heartbeat. The first one turns the one-second watchdog on |
+| byte `0x05` | Heartbeat. The first one turns the one-second watch for a silent Pi on |
 | `G28` | Home all axes |
 | `G0 X Y Z I J F` | Move. mm, degrees, mm/min. Z goes last. Refuses to slide with a nozzle down |
 | `G1 ...` | Same, but sliding with a nozzle down is allowed |
@@ -36,6 +39,7 @@ and the peelers and vibrator switch off. Position is forgotten, so it has to hom
 | `M105 N1` / `N2` | Is a part on the nozzle? |
 | `M114`, `M115`, `M119` | Position, version, raw switch inputs |
 | `M203`, `M204` | Show or set top speed (mm/min) and acceleration (mm/s²). Lost at reset |
+| `M593 X Y D` | Input shaping: frequency per axis in Hz (5 to 200, 0 = off) and damping (0 to 0.5). Lost at reset |
 | `M810 A S` | Turn one motor by up to 160 steps. A: 0 X, 1 Y left, 2 Y right, 3 Z, 4 and 5 nozzles |
 | `M18` | Motors off |
 

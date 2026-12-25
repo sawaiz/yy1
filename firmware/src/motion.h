@@ -14,6 +14,18 @@ extern volatile int32_t axis_steps[AXES];
 extern volatile uint8_t motion_aborted;             /* enum abort_cause, cleared by the protocol */
 extern struct limits axis_limits[AXES];
 
+/*
+ * Input shaping: each X/Y move is split into delayed copies whose vibrations
+ * cancel (zero-vibration shaper). Both shapers run along the whole path, so a
+ * diagonal stays straight. 0 Hz turns an axis off.
+ */
+struct shaper { float hz, damping; };
+extern struct shaper axis_shaper[2];                /* A_X, A_Y */
+
+/* `until` value: both Y sides run until each has reached its own switch. */
+#define UNTIL_BOTH_Y (-2)
+#define UNTIL_ANY_Y  (-3)                           /* the move ends at the first of them */
+
 void motion_abort(enum abort_cause cause);          /* any context */
 void motion_quiesce(void);                          /* any context: end pulses, peel, vibrator */
 
@@ -24,6 +36,7 @@ void motion_quiesce(void);                          /* any context: end pulses, 
  */
 bool motion_run(const int32_t delta[AXES], float rate, int until, bool level);
 bool motion_hit(void);                              /* did `until` end the last move? */
+bool motion_skewed(void);                           /* did the Y sides disagree too far? */
 bool motion_jog(int motor, int32_t steps);          /* one motor alone, for wiring checks */
 bool wait_ms(uint32_t ms);                          /* false if aborted */
 

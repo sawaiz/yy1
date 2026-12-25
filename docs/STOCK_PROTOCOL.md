@@ -1,7 +1,8 @@
 # Stock camera and display protocols
 
 Worked out from the stock main-board firmware of SN 1645 (STM32F407, image SHA-256 starting `ac36c5affccc0580`).
-Nothing was captured on real wires yet. Each statement is marked:
+The machine's memory confirms the `32`, `34`, `35`, `36` and `37` commands sent at start-up, and that both cameras send
+`camera start successfull` when powered. The rest has not been captured on a real machine yet. Each statement is marked:
 
 - **[run]** the original code was executed in an emulator with made-up input and gave this result
 - **[code]** read from the disassembly
@@ -119,4 +120,5 @@ cp backup/stock-20261225-114907/yy1-stock-a.bin tools/stock/fw.bin && cd tools/s
 ```
 
 `mkdis.py` disassembles, `frames.py` lists every camera command sent, `rng.py START-END` prints a range with names, and
-`checks.py` runs the original reply handlers with made-up replies. The addresses in `checks.py` fit this image only.
+`bugs.py` and `pins.py` back up [STOCK_FIRMWARE.md](STOCK_FIRMWARE.md); `live.py` reads a running board through a Debug
+Probe without pausing it (needs `pip install pyocd`). `checks.py` runs the original reply handlers with made-up replies. The addresses in `checks.py` fit this image only.

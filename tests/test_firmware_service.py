@@ -57,7 +57,7 @@ def test_whole_job_through_the_firmware(tmp_path):
     codes = []
     machine = Machine(cfg, Twin(fw.link, board), SimCamera(board), codes.append)
     try:
-        assert machine.caps == {"stop", "watchdog"}
+        assert machine.caps == {"stop", "watchdog", "shaper"}
         machine.arm(codes[-1])
         machine.home()
         runner = JobRunner(machine)

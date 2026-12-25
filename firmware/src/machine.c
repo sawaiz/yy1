@@ -65,6 +65,37 @@ travel(int axis, int32_t steps, float rate, int until, bool level)
 
 static const char *needle(bool on);
 
+/*
+ * Y has a switch and a motor on each side. Run at the switches together, back
+ * off, then creep until each side has reached its own, which squares the
+ * gantry. NeoDen's firmware does the same, but without a limit on the skew.
+ */
+static const char *
+home_y(void)
+{
+    static const char *const missing = "Y home switch not reached";
+    bool closed = hal_in(IN_HOME_YL) || hal_in(IN_HOME_YR);
+
+    if (!closed) {
+        if (!travel(A_Y, -SEARCH_MM * STEPS_PER_MM, SEEK_RATE, UNTIL_ANY_Y, true))
+            return ABORTED;
+        if (!motion_hit())
+            return missing;
+    }
+    if (!travel(A_Y, 10 * STEPS_PER_MM, BACKOFF_RATE, -1, false))
+        return ABORTED;
+    if (hal_in(IN_HOME_YL) || hal_in(IN_HOME_YR))
+        return "Y home switch stuck";
+    if (!travel(A_Y, -20 * STEPS_PER_MM, SLOW_RATE, UNTIL_BOTH_Y, true))
+        return ABORTED;
+    if (!motion_hit())
+        return motion_skewed() ? "Y sides disagree by over 3 mm" : missing;
+    if (!travel(A_Y, -1 * STEPS_PER_MM, SLOW_RATE, -1, false))
+        return ABORTED;
+    axis_steps[A_Y] = 0;
+    return NULL;
+}
+
 /* ---- homing ---- */
 
 static const char *
@@ -151,7 +182,7 @@ home_all(void)
         return ABORTED;
     hold(0, HOLD_MOVED);
 
-    error = home_linear(A_Y, IN_HOME_YL, "Y home switch not reached", "Y home switch stuck");
+    error = home_y();
     if (error)
         return error;
     error = home_linear(A_X, IN_HOME_X, "X home switch not reached", "X home switch stuck");
@@ -384,6 +415,18 @@ machine_idle(uint32_t idle_ms)
         lapsed |= holds;                        /* cooling beats keeping an abandoned part's angle */
     if (lapsed)
         hold(0, lapsed);                        /* no surprise move: just let go */
+}
+
+/* The host went quiet between moves: lift off, let go of the tape, keep the rest. */
+void
+machine_make_safe(void)
+{
+    motion_quiesce();
+    if (machine_homed && axis_steps[A_Z] != 0
+        && !travel(A_Z, -axis_steps[A_Z], Z_HOME_RATE, -1, false))
+        return;
+    if (hal_in(IN_NEEDLE))
+        needle(false);
 }
 
 /* Wiring check: at most one millimetre, one motor, position forgotten. */

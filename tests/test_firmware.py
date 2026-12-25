@@ -54,7 +54,8 @@ def test_nothing_moves_before_homing(fw):
 
 
 @pytest.mark.parametrize("fault,text", [
-    ("x-dead", "X home switch not reached"), ("y-dead", "Y home switch not reached"),
+    ("x-dead", "X home switch not reached"), ("y-none", "Y home switch not reached"),
+    ("y-dead", "Y sides disagree"),
     ("z-dead", "Z home switch not found"), ("x-stuck", "X home switch stuck")])
 def test_homing_faults_are_reported(fw, fault, text):
     f = fw(speed=1000, fault=fault)
@@ -241,6 +242,104 @@ def test_host_watchdog(fw):
     assert 0.8 < time.monotonic() - began < 1.6
 
 
+def test_lost_host_finishes_the_move_and_keeps_position(fw):
+    f = fw(speed=1)
+    f("G28", 120)
+    f("M203 X600")
+    f("G0 Z5")
+    f("M800 V1")
+    f.link.realtime(HEARTBEAT)
+    f("G1 X20 F600")                             # two seconds, no more heartbeats
+    f.link._serial.timeout = 1
+    time.sleep(1.5)
+    at = f.values("M114")
+    assert at["X"] == 20 and at["Z"] == 0        # arrived, then lifted off
+    vacuum = [on for _, output, on in f.replay()[1] if output == 1]
+    assert vacuum[-1] == 1                       # the part is still held
+    f("G0 X21")                                  # and no homing needed
+
+
+def test_stop_still_works_after_the_host_was_lost(fw):
+    f = fw(speed=1)
+    f("G28", 120)
+    f("M203 X600")
+    f.link.realtime(HEARTBEAT)
+    thread, result = in_background(f, "G0 X40")
+    time.sleep(1.6)                              # past the time-out, still moving
+    f.link.realtime(STOP)
+    thread.join(2)
+    assert result == ["stopped"]
+    fails(f, "G0 X1", "not homed")
+
+
+@pytest.mark.parametrize("right", [8000 - 300, 8000 + 300])
+def test_homing_squares_the_gantry(fw, right):
+    f = fw(speed=1000, start="8000,8000,0,%d" % right)
+    f("G28", 120)
+    at = f.replay()[0][-1][1]
+    assert at[YL] == at[YR] == 368 * 160
+
+
+def test_homing_refuses_a_badly_twisted_gantry(fw):
+    f = fw(speed=1000, start="8000,8000,0,7000")
+    with pytest.raises(LinkError, match="Y sides disagree"):
+        f("G28", 120)
+    assert all(abs(p[YL] - p[YR]) <= 1000 for _, p in f.replay()[0])
+    fails(f, "G0 X1", "not homed")
+
+
+def leftover(times, places, hz, damping):
+    """Vibration left after a move: a spring and mass dragged along by the steps."""
+    w = 2 * math.pi * hz
+    wd = w * math.sqrt(1 - damping ** 2)
+    end = times[-1]
+    # each step is a small jump of the anchor; add up what each still does at the end
+    c = s = 0.0
+    for t, a, b in zip(times[1:], places, places[1:]):
+        fade = math.exp(-damping * w * (end - t))
+        c += (b - a) * fade * math.cos(wd * (end - t))
+        s += (b - a) * fade * math.sin(wd * (end - t))
+    return math.hypot(c, s) / 160 * 1000         # micrometres
+
+
+@pytest.mark.parametrize("line,hz", [("X", 35), ("Y", 28), ("XY", 0)])
+@pytest.mark.parametrize("distance", [0.5, 4, 37, 150])
+def test_input_shaping_cancels_vibration(fw, line, hz, distance):
+    move = "G0 " + " ".join("%s%g" % (a, 10 + distance * k) for a, k in zip(line, (1, 0.6))) + " F9000"
+    left = {}
+    for on in (0, 1):
+        f = fw(speed=500)
+        f("G28", 120)
+        f("G0 X10 Y10")
+        f("M593 X%d Y%d D0.05" % (35 * on, 28 * on))
+        mark = len(f.replay()[0])
+        f(move)
+        steps = f.replay()[0][mark - 1:]
+        for axis, motor, freq in (("X", X, 35), ("Y", YL, 28)):
+            if axis in line:
+                left[axis, on] = leftover([t for t, _ in steps], [p[motor] for _, p in steps], freq, 0.05)
+        want = {a: 10 + distance * k for a, k in zip(line, (1, 0.6))}
+        got = f.values("M114")
+        assert all(got[a] == pytest.approx(v, abs=0.004) for a, v in want.items())
+        if line == "XY":                         # still a straight line
+            for _, p in steps:
+                assert abs((p[X] / 160 - 10) * 0.6 - (368 - p[YL] / 160 - 10)) < 0.02
+        rate, accel = profile([t for t, _ in steps[1:]])
+        if distance > 4:
+            assert max(rate) < 9000 / 60 * 160 * 1.02
+    for axis in line:
+        print(line, distance, axis, "left over: %.1f um plain, %.1f um shaped" % (left[axis, 0], left[axis, 1]))
+        assert left[axis, 1] < 12 or left[axis, 1] < left[axis, 0] * 0.15
+
+
+def test_shaper_settings(fw):
+    f = fw()
+    assert f.values("M593") == {"X": 0, "Y": 0, "D": 0}      # off until it has been measured
+    assert f.values("M593 X42 D0.1") == {"X": 42, "Y": 0, "D": pytest.approx(0.1)}
+    fails(f, "M593 X3", "frequency")
+    fails(f, "M593 D0.9", "D must be")
+
+
 def test_no_watchdog_without_a_heartbeat(fw):
     f = fw(speed=20)
     f("G28", 120)
@@ -312,7 +411,7 @@ def test_jog_moves_one_motor_and_forgets_home(fw):
 
 def test_reports(fw):
     f = fw()
-    assert f.link.capabilities() == {"stop", "watchdog"}
+    assert f.link.capabilities() == {"stop", "watchdog", "shaper"}
     assert f.values("M203")["Y"] == 4000
     f("M203 Y5000")
     assert f.values("M203")["Y"] == pytest.approx(5000, abs=0.1)
