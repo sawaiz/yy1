@@ -33,6 +33,16 @@ def test_whole_board_lands_on_target(make_rig):
     assert not rig.board.on["P"]
 
 
+def test_time_left_survives_a_pause_and_carries_to_the_next_job(make_rig):
+    rig = make_rig(speed=200).ready()
+    runner, job = run(rig)
+    assert job.seconds_left() is None and runner.pace > 0
+    after = runner.load("again", EXAMPLE)
+    assert after.seconds_left() == pytest.approx(4 * runner.pace)
+    after.index = 3
+    assert after.seconds_left() == pytest.approx(runner.pace)
+
+
 def test_rejected_part_goes_to_waste_and_is_retried(make_rig):
     rig = make_rig(speed=1000).ready()
     rig.world.fail_vision = 2

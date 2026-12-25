@@ -141,6 +141,13 @@ def test_watchdog_stops_when_the_host_goes_quiet(make_rig):
     assert time.monotonic() - began < 3
 
 
+def test_stays_armed_by_default(make_rig):
+    rig = make_rig().ready()
+    rig.machine._last_used -= 1e6
+    time.sleep(.6)
+    assert rig.machine.armed
+
+
 def test_idle_disarm(make_rig):
     cfg = Config(arm_idle_s=0.3)
     rig = make_rig(cfg=cfg).ready()

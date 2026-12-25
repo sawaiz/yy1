@@ -75,69 +75,57 @@ parity, 1 stop bit. Our firmware could stop everything and jump to it on command
 
 Done on SN 1645 on 25 December 2026, over the display's own serial line, with NeoDen's main board firmware held still.
 
-| Job | Load parts | Camera |
+| Job | Load parts | Move |
 |---|---|---|
-| ![Job](images/own-job.svg) | ![Load parts](images/own-load.svg) | ![Camera](images/own-camera.svg) |
-| **Manual** | **Machine** | **Arm** |
-| ![Manual](images/own-manual.svg) | ![Machine](images/own-machine.svg) | ![Arm](images/own-arm.svg) |
-| **No job** | **Needs you** | **Stopped** |
-| ![No job](images/own-empty.svg) | ![Needs you](images/own-problem.svg) | ![Stopped](images/own-stopped.svg) |
+| ![Job](images/own-job.svg) | ![Load parts](images/own-load.svg) | ![Move](images/own-move.svg) |
+| **Machine** | **Needs you** | **Stopped** |
+| ![Machine](images/own-machine.svg) | ![Needs you](images/own-problem.svg) | ![Stopped](images/own-stopped.svg) |
 
-Drawings from the same source as the loaded files, with example values. Live text uses the display's own font, which looks rougher. No photo of the
-real screen yet.
+Drawings from the same source as the files, with example values.
 
 ### The design
 
-It follows Apple's [Human Interface Guidelines][hig]: one purpose and one blue main button on each page, large titles, white cards on light grey,
-touch areas of at least 56 pixels (about 8 mm), and a word or symbol beside every colour. The current job comes first; the rest is one tap away. The
-[web page](../yy1/page.html) uses the same five sections, names and colours. Apple's own font may only be used on Apple devices, so the pictures use Helvetica.
+A control console: black, thin lines, dark green for the main action and for progress. Amber means it needs you, and red is only for Stop. The
+[web page](../yy1/page.html) has the same four sections, words and colours.
 
-- **Stop** is in the same place on every page except the Arm sheet, where nothing should be moving.
-- **Arming on the screen** needs the button held for 2 seconds. The web page asks for confirmation instead, and warns that you may not see the machine.
-- **Job** shows the count, the current part and what comes next. An earlier map of the board was removed: it took a third of the page and said little.
+- **The side menu, Stop and Arm/Disarm** are in the same place on every page. Every touch area is at least 72 pixels, about 11 mm.
+- **Arming** is one tap on the touchscreen. The web page asks for confirmation, because whoever taps may not see the machine. The button does only what
+  it said: a tap on "Disarm" never arms, even if the machine changed a moment earlier. Disarming during a job lets the move finish, then pauses.
+- **Job** shows time left, parts placed and the finish time, with one block of progress for each part (or a share, above 50 parts).
+  The time comes from this job's own pace, or the last job's until three parts are done.
 - **Load** goes through the slots one at a time, unloaded ones first. The YY1 can't tell what is in a slot, so it shows what someone confirmed.
-- **Camera** has no "place anyway" button. A part that fails the checks can be looked at again or thrown away.
+- **No Camera page.** The size check is on the Job page. If it fails, the job pauses and shows the expected and measured size.
+- **Big parts** (over 5 mm) are kept on the nozzle when the camera rejects them. Look again, or put the part back in its tray. Parts from a tape can only be
+  thrown away. A big part has to be put back or thrown away before the part can be skipped.
 
 ### Results
 
 | Check | Result |
 |---|---|
 | Loading | Each written file matches the checksum the display works out itself |
-| Every page | The display reports the right page number |
-| Every button | Simulated touches at the display: each sent its own number |
-| A whole job from the real screen, simulated machine | 12 of 12 steps: load a job, confirm 3 slots, a short hold doesn't arm, a 2 s hold does, home, start, pause, skip, continue, stop |
 | Undo | `--restore` brought all 64 files back to NeoDen's originals, with an earlier set of our pages |
-| How it looks, a real finger | **Not checked yet**: needs someone at the screen |
+| The earlier light pages | 47 of 47 buttons and a 12-step job by simulated touch. With a real finger the buttons worked, but **holding to arm did not**, so it is gone |
+| **These pages** | **Not on the display yet.** Built, checked against DWIN's formats, and run with a simulated display |
 
 ### How it works
 
-- **Pages** 40 to 48, with their pressed looks as pictures 60 to 68. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
+- **Pages** 40 to 46, with their pressed looks as pictures 60 to 66. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
   `5A00 0039` to register `0xDE` selects our pictures; `5A00 0020` selects NeoDen's. After a power cycle the display uses NeoDen's again.
 - **Fields and buttons** are added to files 14 and 13. All of NeoDen's entries stay as they were. The display reads these two files only when it
   starts, so it needs a restart: `5A A5 07 82 0004 55AA 5AA5`.
 - **Fixed words, states and large numbers** are pictures, so they are smooth. Names, measurements and other live text are
   set letter by letter from small pictures of each letter ([Live text](#live-text)).
-- **Buttons** report a number at `2F00`: `5A A5 06 83 2F00 01 <number>`. The Arm button repeats at `2F10` about five times a second while held and sends
-  `2F12` when let go. A gap of half a second starts the count again, so a lost release can't arm the machine.
+- **Buttons** report a number at `2F00`: `5A A5 06 83 2F00 01 <number>`.
 - **Addresses and button numbers** are in [`touchscreen.json`](../yy1/touchscreen.json), written by the builder and read by the driver.
 
 | Code | Job |
 |---|---|
 | [`tools/screens/design.py`](../tools/screens/design.py) | What each page looks like |
 | [`tools/screens/build.py`](../tools/screens/build.py) | Turns the design into DWIN files |
-| [`yy1/touchscreen.py`](../yy1/touchscreen.py) | Sends only what changed, times the arm button |
+| [`yy1/touchscreen.py`](../yy1/touchscreen.py) | Sends only what changed |
 | [`yy1/panel.py`](../yy1/panel.py) | Connects buttons and pages to the machine, jobs and slots |
 
 The on-screen Stop works only while a controller is listening. It never replaces the power switch.
-
-### Design options
-
-**Drawings only, waiting for a choice.** Black with dark green, no Camera page, and the camera's result shown on the job and problem pages. The smallest
-touch area is 76 px (about 11 mm). Drawn and checked by [`options.py`](../tools/screens/options.py).
-
-| A: Tiles | B: Console | C: Glance |
-|---|---|---|
-| ![Option A](images/options/option-a.png) | ![Option B](images/options/option-b.png) | ![Option C](images/options/option-c.png) |
 
 ### Live text
 
@@ -146,7 +134,8 @@ touch area is 76 px (about 11 mm). Drawn and checked by [`options.py`](../tools/
 DWIN's own smooth font files (`GTF`, or a "gray word library" for text) aren't documented, and this display holds no example. So each letter is a small
 icon, and the controller works out where every letter goes:
 
-- **Letters** are 101 characters of Helvetica Neue in six size and colour styles, drawn by [`font.py`](../tools/screens/font.py) into blank files 19 to 21.
+- **Letters** are 101 characters of Helvetica Neue in six size and colour styles, plus digits for the large figures, drawn by
+  [`font.py`](../tools/screens/font.py) on black into blank files 18 to 21.
   They cover plain English text plus `… ° ± µ Ω × –`. Accents are dropped, and anything else shows as `?`.
 - **A line of text** is one "basic graphics" field (`5A21`). The controller writes `<file>07`, the number of letters, then X, Y and icon number for each,
   and `FF00`. That is 6 bytes for each letter, where the built-in font needed 1.
@@ -184,7 +173,7 @@ serial even with damaged pages, because its own system is separate, but that has
 | Any layout, colours, labels, icons | Yes. A page picture is 40 to 100 KB, about 5 to 10 s to load |
 | Live text, numbers, bars, maps, outlines, curves | Yes |
 | Buttons, number and text entry, sliders, popups | Yes. Buttons are tested, the others are used by NeoDen's pages |
-| Room | Nine pages with pressed looks fill 84% of files 57 to 59, and the icons 73% of file 61. More fits in blank files or if NeoDen pages are given up |
+| Room | Seven pages with pressed looks fill 67% of files 57 to 59, the icons 84% of file 61, and the letters up to 84% of files 18 to 21. More fits in blank files or if NeoDen pages are given up |
 | A small camera picture | Probably: the display can show a JPEG from its memory. A 20 KB one takes about 2 s at 115200 baud, 0.3 s at 806400. Not tried |
 | Live video | No |
 
@@ -204,7 +193,7 @@ serial even with damaged pages, because its own system is separate, but that has
 | 32 to 56 | **57 full-screen pictures** |
 | 60 | 58 icons: buttons, locks, arrows, sliders |
 | 62 | One test icon, "flash1" |
-| 15, 17 to 21, 30, 31, 57 to 59, 61, 63 | Blank. Our pages use 57 to 59 and 61, and our letters 19 to 21 |
+| 15, 17 to 21, 30, 31, 57 to 59, 61, 63 | Blank. Our pages use 57 to 59 and 61, and our letters 18 to 21 |
 
 The internal database (512 KB) is copied too. It looks random, its purpose is unknown, and there is no checksum to compare.
 
@@ -304,7 +293,6 @@ Possible, but it replaces DWIN's board, and the main board's own screen stops wo
 50-pin panels are not all wired alike, and a wrong one can be damaged. The label on the panel itself has to be read first. For a rich interface, the
 phone or computer page is far less work.
 
-[hig]: https://developer.apple.com/design/human-interface-guidelines
 [ds]: https://evelta.com/content/datasheets/353-DMG10600C070_03WTC.pdf
 [dg]: https://dwin-global.ir/downloads/T5L_DGUS_V2.8.pdf
 [an]: https://www.st.com/resource/en/application_note/cd00167594-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf

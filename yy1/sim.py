@@ -38,6 +38,7 @@ class SimWorld:
         self.taken = set()            # (slot, index) already picked from trays
         self.held = {1: None, 2: None}
         self.placed, self.wasted, self.dropped, self.crashes = [], [], [], []
+        self.returned = []            # put back in a tray
         self.fail_picks = 0           # injected faults
         self.fail_vision = 0
         self.up_view = None           # stock up-camera: replaces what it reports, see _look
@@ -277,8 +278,19 @@ class SimBoard(Link):
                     record["x"] -= bx + world.board_error[0]
                     record["y"] -= by + world.board_error[1]
                     world.placed.append(record)
+                elif down and self._pocket(part["slot"], x, y) is not None:
+                    world.taken.discard((part["slot"], self._pocket(part["slot"], x, y)))
+                    world.returned.append(record)
                 else:
                     world.dropped.append(record)
+
+    def _pocket(self, slot, x, y):
+        """The empty tray pocket under a nozzle, or None."""
+        f = self.world.cfg.feeders[slot]
+        if f.kind == "tape":
+            return None
+        return next((i for i in range(f.rows * f.columns) if (slot, i) in self.world.taken
+                     and math.hypot(f.x + (i % f.columns) * f.pitch_x - x, f.y + (i // f.columns) * f.pitch_y - y) < 0.3), None)
 
     def part_pose(self, nozzle, part):
         angle = self.pos["I" if nozzle == 1 else "J"]

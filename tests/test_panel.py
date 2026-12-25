@@ -6,7 +6,7 @@ from test_touchscreen import Display, text_on
 from yy1 import touchscreen as t
 from yy1.jobs import JobRunner
 from yy1.loading import Loading
-from yy1.panel import Panel, wrapped
+from yy1.panel import Panel, duration
 
 
 @pytest.fixture
@@ -35,25 +35,24 @@ def test_job_from_the_screen(ui):
     job = ui.jobs.load("demo.csv", EXAMPLE)
     assert ui.shown("main") == 3 and ui.page() == "job"
     ui.press("main")
-    assert wait_for(lambda: ui.page() == "arm") and not ui.machine.armed
-    ui.machine.arm_by_person("test")
-    assert ui.shown("main") == 4
+    assert ui.machine.armed and ui.shown("main") == 4 and ui.shown("arm") == 1
     ui.press("main")
     assert wait_for(lambda: ui.machine.homed)
     assert ui.shown("main") == 0
     ui.press("main")
     assert wait_for(lambda: job.state == "done")
-    assert ui.shown("placed") == ui.shown("total") == 4 and ui.shown("left") == "Finished"
+    assert ui.shown("count") == "4/4" and ui.shown("part") == "Finished" and ui.shown("time_left") == "0 min"
 
 
 def test_stop_shows_why_and_needs_arming(ui):
     ui.machine.arm_by_person("test")
     ui.press("stop")
     assert wait_for(lambda: ui.machine.stopped)
-    assert ui.shown("reason") == "stopped from the touchscreen" and ui.page() == "stopped" and ui.shown("state") == 5
+    assert ui.shown("reason") == "Stopped from the touchscreen" and ui.page() == "stopped" and ui.shown("state") == 5
     ui.press("home")
-    assert wait_for(lambda: "not armed" in ui.shown("position"))
-    ui.machine.arm_by_person("test")
+    assert wait_for(lambda: "Not armed" in ui.shown("banner"))
+    ui.press("arm")
+    assert ui.machine.armed
     ui.press("tab_job")
     ui.panel.refresh()
     assert ui.page() == "empty"
@@ -74,9 +73,9 @@ def test_loading_walks_through_every_slot(ui):
     for _ in range(3):
         seen.append(ui.shown("slot"))
         ui.press("loaded")
-    assert seen == [1, 27, 53] and ui.shown("load_count") == "3 of 3 loaded" and ui.shown("load_tip") == 1
+    assert seen == ["1", "27", "53"] and ui.shown("load_count") == "3 of 3 loaded" and ui.shown("load_tip") == 1
     ui.press("previous")
-    assert ui.shown("slot") == 27
+    assert ui.shown("slot") == "27"
 
 
 def test_problem_page_and_skip(ui):
@@ -84,7 +83,7 @@ def test_problem_page_and_skip(ui):
     ui.machine.arm_by_person("test")
     ui.machine.home()
     job.state, job.problem, job.reason = "paused", "vision", "looks of the right size disagree"
-    assert ui.shown("problem") == 1 and ui.page() == "problem" and ui.shown("detail2").startswith("looks of")
+    assert ui.shown("problem") == 1 and ui.page() == "problem" and ui.shown("detail1").startswith("Looks of")
     ui.press("skip")
     assert wait_for(lambda: job.index == 1)
     ui.panel.refresh()
@@ -93,7 +92,7 @@ def test_problem_page_and_skip(ui):
 
 def test_jog_and_switches(ui):
     ui.press("x+")
-    assert wait_for(lambda: "not armed" in ui.shown("position"))
+    assert wait_for(lambda: "Not armed" in ui.shown("banner"))
     ui.machine.arm_by_person("test")
     ui.machine.home()
     ui.press("x+")
@@ -105,9 +104,40 @@ def test_jog_and_switches(ui):
     ui.press("vacuum2")
     assert wait_for(lambda: ui.shown("vacuum2") == 1)
     ui.press("agent")
-    assert not ui.machine.agent_allowed and ui.shown("agent") == "Off"
+    assert not ui.machine.agent_allowed and ui.shown("agent") == 0
 
 
-def test_wrapped_text():
-    assert wrapped("one two three", 7, 2) == ["one two", "three"]
-    assert wrapped(None, 7, 2) == ["", ""]
+def test_one_tap_arms_and_one_tap_disarms(ui):
+    ui.panel.refresh()
+    ui.press("arm")
+    assert ui.machine.armed and ui.shown("arm") == 1
+    ui.press("arm")
+    assert not ui.machine.armed and ui.shown("arm") == 0
+
+
+def test_a_tap_on_disarm_never_arms(ui):
+    ui.press("arm")
+    ui.panel.refresh()
+    ui.machine.disarm()                       # it changed after the screen was drawn
+    ui.press("arm")
+    assert not ui.machine.armed
+
+
+def test_held_big_part_goes_back_to_its_tray(ui):
+    job = ui.jobs.load("demo.csv", "\n".join(l for l in EXAMPLE.splitlines() if not l.startswith(("C1", "C2", "R1", "R2"))))
+    ui.machine.arm_by_person("test")
+    ui.machine.home()
+    ui.world.fail_vision = 99
+    ui.jobs.start(job.id)
+    assert wait_for(lambda: job.state == "paused")
+    assert ui.shown("problem") == 1 and ui.shown("retry") == 1 and ui.shown("discard") == 2 and ui.shown("holding") == "2, has a part"
+    assert ui.shown("expected") == "12.1 x 11.1 mm"
+    ui.press("skip")
+    assert wait_for(lambda: "still held" in ui.shown("banner")) and job.index == 0
+    ui.press("discard")
+    assert wait_for(lambda: ui.world.returned and not ui.machine._depth)
+    assert ui.shown("discard") == 0 and not ui.world.wasted and not ui.world.dropped
+
+
+def test_durations():
+    assert [duration(s) for s in (None, 1, 61, 5940, 6060, 7500)] == ["-", "1 min", "2 min", "99 min", "1h 41", "2h 05"]

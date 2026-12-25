@@ -23,13 +23,20 @@ class Job:
         self.changes_done = set()
         self.located = False
         self.problem = None            # what a person has to sort out: pick, vision, empty, nozzle or other
-        self.began = None              # (time, index) of the last start, for the time left
+        self.began = None              # (time, index) of the last start, while it runs
+        self.worked, self.through = 0.0, 0     # seconds and parts in earlier runs, so a pause doesn't lose the pace
+        self.pace = None               # seconds for each part, from an earlier job, until this one has its own
 
     def seconds_left(self):
-        """A guess from the parts done since the last start, or None while there are too few."""
-        if self.state != "running" or not self.began or self.index - self.began[1] < 3:
+        """A guess from this job's pace, or the last job's until three parts are done. Rough after the first part."""
+        if self.state in FINISHED:
             return None
-        return (time.monotonic() - self.began[0]) / (self.index - self.began[1]) * (len(self.file.placements) - self.index)
+        worked, through = self.worked, self.through
+        began = self.began
+        if began:
+            worked, through = worked + time.monotonic() - began[0], through + self.index - began[1]
+        pace = worked / through if through >= 3 or through and not self.pace else self.pace
+        return pace and pace * sum(not p.skip for p in self.file.placements[self.index:])
 
     def coming(self, count=4):
         """The current part and those after it."""
@@ -39,7 +46,7 @@ class Job:
         parts = self.file.placements
         out = {"id": self.id, "name": self.name, "state": self.state, "reason": self.reason,
                "total": len(parts), "placed": len(self.placed), "skipped": len(self.skipped),
-               "rejects": self.rejects,
+               "rejects": self.rejects, "through": self.index, "left_out": sum(p.skip for p in parts),
                "problem": self.problem, "seconds_left": self.seconds_left(),
                "coming": [{"designator": p.designator, "comment": p.comment, "footprint": p.footprint, "feeder": p.feeder,
                            "nozzle": p.head or 1} for p in self.coming()],
@@ -56,6 +63,7 @@ class JobRunner:
     def __init__(self, machine):
         self.machine, self.jobs = machine, {}
         self._ids = itertools.count(1)
+        self.pace = None
         self._lock = threading.Lock()
 
     def load(self, name, text):
@@ -77,6 +85,7 @@ class JobRunner:
                     raise MachineError("too many jobs loaded")
                 del self.jobs[old]
             job = Job(next(self._ids), name, parsed)
+            job.pace = self.pace
             self.jobs[job.id] = job
         self.machine.log("job", "loaded job %d: %s" % (job.id, name))
         return job
@@ -95,7 +104,7 @@ class JobRunner:
             if any(j.state in ("running", "pausing") for j in self.jobs.values()):
                 raise MachineError("another job is running")
             if not self.machine.armed:
-                raise MachineError("not armed: a person must enter the code shown at the machine")
+                raise MachineError("not armed: a person must arm it")
             if not self.machine.homed:
                 raise MachineError("home the machine first")
             job.state, job.reason, job.pause, job.problem = "running", None, False, None
@@ -127,6 +136,8 @@ class JobRunner:
         with self._lock:
             if job.state != "paused":
                 raise MachineError("pause the job first")
+            if any(p and p["big"] for p in self.machine.held.values()):
+                raise MachineError("a big part is still held: put it back or throw it away first")
             if job.index < len(job.file.placements):
                 job.skipped.append(job.file.placements[job.index].designator)
                 job.index += 1
@@ -176,6 +187,12 @@ class JobRunner:
 
     def _finish(self, job, state, reason, problem=None):
         with self._lock:
+            if job.began:
+                job.worked += time.monotonic() - job.began[0]
+                job.through += job.index - job.began[1]
+                job.began = None
+                if job.through >= 3:
+                    self.pace = job.worked / job.through
             job.state, job.reason, job.problem = state, reason, problem
         self.machine.log("job", "job %d %s%s" % (job.id, state, ": " + reason if reason else ""))
 
@@ -190,17 +207,26 @@ class JobRunner:
     def _place(self, job, part):
         machine = self.machine
         nozzle = part.head or 1               # head 0 means unassigned
+        big = machine.needs_vacuum(part.footprint)
         for attempt in range(1, machine.cfg.pick_attempts + 1):
-            if machine.held[nozzle]:
+            held = machine.held[nozzle]
+            if held and held.get("for") == (job.id, job.index):
+                pass                          # kept from before the pause: look at it again
+            elif held and held["big"]:
+                raise MachineError("nozzle %d still holds a big part: put it back or throw it away first" % nozzle)
+            elif held:
                 machine.discard(nozzle)
-            machine.pick(part.feeder, nozzle, part.pick_height, part.speed,
-                         check_vacuum=part.uses_vacuum_check
-                         or machine.needs_vacuum(part.footprint))
+            if not machine.held[nozzle]:
+                machine.pick(part.feeder, nozzle, part.pick_height, part.speed,
+                             check_vacuum=part.uses_vacuum_check or big)
+                machine.held[nozzle].update({"big": big, "for": (job.id, job.index)})
             try:
                 if part.uses_camera:
                     machine.inspect(nozzle, part.footprint, part.rotation)
             except VisionRejected as error:
                 machine.log("reject", str(error))
+                if big:                       # costly: keep it, and let a person decide
+                    raise
                 job.rejects += 1
                 machine.discard(nozzle)
                 if attempt == machine.cfg.pick_attempts:

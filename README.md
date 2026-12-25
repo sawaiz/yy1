@@ -186,15 +186,15 @@ Pinouts are in [CONNECTORS.md](docs/CONNECTORS.md) and [HARDWARE.md](docs/HARDWA
 | ![Mount page](docs/images/screens/page-14.jpg) | ![Manual test page](docs/images/screens/page-05.jpg) |
 
 The display stores its own pages. The board only fills in values, changes page and hears touches. These are **our own
-pages**, [loaded on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display). They are drawn here with example values; the text font on the screen differs.
+pages**, drawn with example values. An earlier set [ran on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display); this one is waiting to be loaded.
 
 ![Our job page](docs/images/own-job.svg)
 
-| Loading parts | Camera check |
+| Loading parts | When it needs you |
 |---|---|
-| ![Our loading page](docs/images/own-load.svg) | ![Our camera page](docs/images/own-camera.svg) |
-| **Manual control** | **Arming** |
-| ![Our manual page](docs/images/own-manual.svg) | ![Our arm page](docs/images/own-arm.svg) |
+| ![Our loading page](docs/images/own-load.svg) | ![Our page when it needs you](docs/images/own-problem.svg) |
+| **Moving by hand** | **Machine** |
+| ![Our move page](docs/images/own-move.svg) | ![Our machine page](docs/images/own-machine.svg) |
 
 The [web page](yy1/page.html) has the same sections and works on a computer or phone.
 
@@ -237,7 +237,7 @@ build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 
 ### Safety rules
 
-- Nothing moves until a person arms the machine: a 2 second hold on the touchscreen, or a confirmed warning on the web page. It lapses after 10 idle minutes.
+- Nothing moves until a person arms the machine: one tap on Arm on the touchscreen, or a confirmed warning on the web page. It stays armed until someone taps Disarm, Stop is used or the link is lost. Set `arm_idle_s` to make it lapse after a time.
 - A person can switch agents off at any time.
 - Stop always works and cuts into a move. After it, someone has to arm and home again.
 - A real serial port is refused without a measured config, or if the firmware can't stop mid-move.

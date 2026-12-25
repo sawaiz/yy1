@@ -31,7 +31,7 @@ def letters(display, name):
     out = []
     for i in range(count):
         x, y, icon = struct.unpack_from(">3H", data, 4 + 6 * i)
-        c = t.FONT["chars"][icon - item["first"]]
+        c = t.FONT["chars"][str(item["size"])][icon - item["first"]]
         assert y == item["y"]
         out.append((c, x, t.FONT["widths"][str(item["size"])][c]))
     return out
@@ -56,18 +56,10 @@ def screen():
     return s
 
 
-def hold(s, seconds, every=.1):
-    got = []
-    for _ in range(round(seconds / every) + 1):
-        got.append(s.event(t.MAP["hold_address"], b"\0\1"))
-        s.now[0] += every
-    return [g for g in got if g]
-
-
 def test_example_fills_every_live_item(screen):
     assert set(t.example()) == {n for n, v in t.LIVE.items() if "same_as" not in v}
     assert screen.update(t.example()) > 30
-    assert text_on(screen.link, "job") == "nrf9151-board.csv"
+    assert text_on(screen.link, "banner") == "nrf9151-board.csv"
     for name, item in t.LIVE.items():
         if item["kind"] == "text":
             assert text_on(screen.link, name) == t.example()[item.get("same_as", name)]
@@ -76,24 +68,25 @@ def test_example_fills_every_live_item(screen):
 def test_only_changes_are_sent(screen):
     screen.update(t.example())
     assert screen.update(t.example()) == 0
-    assert screen.update({**t.example(), "placed": 33}) == 1
+    assert screen.update({**t.example(), "main": 2}) == 1
 
 
 def test_long_text_stays_inside_its_field(screen):
     for name, a in t.LIVE.items():
         if a["kind"] != "text" or "same_as" in a:
             continue
-        for text in ("W" * 500, "i" * 500, "i W" * 200):
+        big = "\u2026" not in t.FONT["chars"][str(a["size"])]        # the large figures have no dots to end with
+        for text in ("8" * 500,) if big else ("W" * 500, "i" * 500, "i W" * 200):
             screen.update({name: text})
             got = letters(screen.link, name)
-            assert got[-1][0] == "\u2026" and got[0][1] >= a["x"] and got[-1][1] + got[-1][2] <= a["x"] + a["width"]
+            assert (big or got[-1][0] == "\u2026") and got[0][1] >= a["x"] and got[-1][1] + got[-1][2] <= a["x"] + a["width"]
             assert len(got) <= a["length"] and len(t.encode(name, text)) <= 2 * a["words"]
 
 
 def test_text_lines_up(screen):
     for name, a in t.LIVE.items():
         if a["kind"] == "text" and "same_as" not in a:
-            screen.update({name: "R1"})
+            screen.update({name: "11"})
             got = letters(screen.link, name)
             left, right = got[0][1] - a["x"], a["x"] + a["width"] - got[-1][1] - got[-1][2]
             assert (left, right, abs(left - right) // 2)[a["align"]] == 0
@@ -116,26 +109,14 @@ def test_buttons_are_named(screen):
     assert screen.event(t.MAP["key_address"], b"\xff\xff") is None
 
 
-def test_a_tap_does_not_arm(screen):
-    assert hold(screen, .3) == []
-    screen.event(t.MAP["release_address"], b"\0\1")
-    screen.now[0] += 5
-    assert hold(screen, .3) == []
+def test_what_a_button_said_is_remembered(screen):
+    assert screen.showing("arm") == 0xFFFF        # nothing drawn yet
+    screen.update({"arm": 1})
+    assert screen.showing("arm") == 1
 
 
-def test_a_lost_release_does_not_arm(screen):
-    hold(screen, .3)
-    screen.now[0] += 10
-    assert screen.event(t.MAP["hold_address"], b"\0\1") is None
-
-
-def test_a_full_hold_arms_once(screen):
-    assert hold(screen, 5) == ["arm"]
-    screen.event(t.MAP["release_address"], b"\0\1")
-    assert hold(screen, 1.5) == []
-
-
-def test_another_button_cancels_the_hold(screen):
-    hold(screen, 1.5)
-    screen.event(t.MAP["key_address"], b"\0\1")
-    assert hold(screen, 1) == []
+def test_progress_and_slots():
+    assert t.progress(0, 0) == [] and t.progress(0, 9) == []
+    assert len(t.progress(4, 9)) == 4 and len(t.progress(200, 200)) == t.BLOCKS and len(t.progress(199, 200)) == t.BLOCKS - 1
+    for x0, y0, x1, y1, _ in t.progress(200, 200) + t.slots({1}, {52}, 3):
+        assert 114 < x0 < x1 <= 1000 and y0 < y1 <= 600

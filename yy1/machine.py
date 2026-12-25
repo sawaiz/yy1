@@ -163,7 +163,7 @@ class Machine:
         if self._stops != self._epoch:
             raise MachineError("stopped")
         if not self.armed:
-            raise NotArmed("not armed: a person must enter the code shown at the machine")
+            raise NotArmed("not armed: a person must arm it")
 
     def stop(self, reason="stop requested"):
         """Does not take the operation lock: it must work during a move."""
@@ -188,7 +188,7 @@ class Machine:
                     self.link.realtime(HEARTBEAT)
             except Exception as error:
                 self.disarm("link lost: %s" % error)
-            if (self.armed and self._depth == 0
+            if (self.cfg.arm_idle_s and self.armed and self._depth == 0
                     and time.monotonic() - self._last_used > self.cfg.arm_idle_s):
                 self.disarm("disarmed after being idle")
 
@@ -369,7 +369,7 @@ class Machine:
             raise MachineError("nozzle %d already holds a part" % nozzle)
         f = self._feeder(slot)
         for attempt in range(1, self.cfg.pick_attempts + 1):
-            x, y = f.x, f.y
+            x, y, index = f.x, f.y, None
             if f.kind == "tape":
                 self.feed(slot)
             else:
@@ -388,7 +388,8 @@ class Machine:
                 self.used[slot] += 1
             if not check_vacuum or self._has_part(nozzle):
                 self.held[nozzle] = {"feeder": slot, "feeder_angle": f.angle, "measured": None,
-                                     "check_vacuum": check_vacuum}
+                                     "check_vacuum": check_vacuum, "big": False,
+                                     "tray": None if index is None else {"index": index, "x": x, "y": y, "height": height}}
                 self.log("pick", "picked from feeder %d with nozzle %d" % (slot, nozzle))
                 return {"nozzle": nozzle, "feeder": slot, "attempts": attempt,
                         "vacuum_checked": check_vacuum}
@@ -442,6 +443,7 @@ class Machine:
             except CameraError as error:
                 raise MachineError("up-camera: %s" % error) from error
             except Rejected as error:
+                look["size"] = error.size
                 self._check_still_held(nozzle, "over the camera")
                 raise VisionRejected("part on nozzle %d rejected: %s" % (nozzle, error)) from error
             error = wrap(seen["angle"] - angle)
@@ -510,6 +512,27 @@ class Machine:
         self._rest_rotation()
         self.log("discard", "nozzle %d emptied over the waste box" % nozzle)
         return {"nozzle": nozzle}
+
+    @operation
+    def put_back(self, nozzle):
+        """Return a held part to the tray pocket it came from."""
+        self._check_nozzle(nozzle)
+        part = self.held[nozzle]
+        if not part:
+            raise MachineError("nozzle %d holds nothing" % nozzle)
+        tray, slot = part["tray"], part["feeder"]
+        if not tray:
+            raise MachineError("this part came from a tape, so it can't go back")
+        self._nozzle_to(nozzle, tray["x"], tray["y"], 50, angle=0.0)
+        self._check_still_held(nozzle, "on the way back to the tray")
+        self._lower(nozzle, tray["height"])
+        self._release(nozzle)
+        self._level()
+        self._rest_rotation()
+        if self.used[slot] == tray["index"] + 1:      # nothing was taken since, so it is the next part again
+            self.used[slot] -= 1
+        self.log("tray", "nozzle %d put its part back in feeder %d" % (nozzle, slot))
+        return {"nozzle": nozzle, "feeder": slot}
 
     @operation
     def locate_board(self, x, y):

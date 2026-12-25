@@ -67,7 +67,7 @@ class Config:
     agree_deg: float = 1.5
     wide_view_mm: float = 6.0     # longest side above this uses the wide view
     big_part_mm: float = 5.0      # longest side above this always needs vacuum
-    arm_idle_s: float = 600.0
+    arm_idle_s: float = 0.0       # disarm after this long without use; 0 = only by hand
     allow_no_stop: bool = False   # accept firmware that cannot abort a move
     footprints: dict = field(default_factory=lambda: {
         "0402": (1.0, 0.5), "0603": (1.6, 0.8), "0805": (2.0, 1.25),

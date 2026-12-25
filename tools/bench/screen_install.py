@@ -2,7 +2,7 @@
 
     python tools/bench/screen_install.py BACKUP PAGES            load pages made by tools/screens/build.py
     python tools/bench/screen_install.py BACKUP PAGES --demo     show them with example values (writes no flash)
-    python tools/bench/screen_install.py BACKUP --restore        put NeoDen's files 13 and 14 back and blank 19 to 21, 57 to 59 and 61
+    python tools/bench/screen_install.py BACKUP --restore        put NeoDen's files 13 and 14 back and blank 18 to 21, 57 to 59 and 61
 
 Refuses to write unless BACKUP holds all 64 files and each matches the display, apart from files this tool changes. Pictures and
 icons go in files that are blank from the factory. Files 13 and 14 keep all of NeoDen's entries. At power-on the display uses NeoDen's
@@ -20,7 +20,7 @@ from ports import Bench  # noqa: E402
 from screen_text import ACK, read  # noqa: E402
 
 FILE, BLOCK = 0x40000, 0x8000
-OURS = {13, 14, 19, 20, 21, 57, 58, 59, 61}
+OURS = {13, 14, 18, 19, 20, 21, 57, 58, 59, 61}
 STAGE = 0x8000                     # display memory used for a block before it is written
 
 
@@ -72,7 +72,7 @@ def wanted(files, pages):
     lib = (pages / "library.bin").read_bytes().ljust(3 * FILE, b"\xff")
     out = {57 + i: lib[i * FILE:(i + 1) * FILE] for i in range(3)}
     out[61] = (pages / "icons.bin").read_bytes().ljust(FILE, b"\xff")
-    for n in (19, 20, 21):
+    for n in (18, 19, 20, 21):
         out[n] = (pages / ("font%d.bin" % n)).read_bytes().ljust(FILE, b"\xff")
     out[14], out[13] = (pages / "fields.bin").read_bytes(), (pages / "touch.bin").read_bytes()
     for n in (13, 14):
@@ -121,7 +121,7 @@ if __name__ == "__main__":
         try:
             if args == ["--restore"]:
                 files = check(bench, backup, True)
-                for n in (13, 14, 19, 20, 21, 57, 58, 59, 61):
+                for n in (13, 14, 18, 19, 20, 21, 57, 58, 59, 61):
                     print("file %d: %d blocks written, verified" % (n, write_file(bench, n, files[n])), flush=True)
                 restart(bench)
                 check(bench, backup, False)

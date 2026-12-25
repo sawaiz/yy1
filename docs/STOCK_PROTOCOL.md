@@ -78,7 +78,7 @@ For `02`, the correction in 0.01 mm is `(12000 - count) / 28`, doubled in mode 4
 - Page 5 switches the camera lights, and some pages switch the down-camera between its wide and close views. Page 11 sets both thresholds.
 - What the small screens draw, such as the yellow box round a part, is decided in the camera boards' own firmware, which we don't have.
 
-The Camera page on our touchscreen and web page is our addition, not a copy of a NeoDen page. Our own Camera pages therefore show the measured outline and numbers and point to the small screen for the picture. A real picture on them needs
+Our touchscreen had a Camera page for a while, which was our addition and not a copy of a NeoDen page. It is gone: the measured size now shows on the job and problem pages, and the picture stays on the small screen.
 new camera firmware or a copy of the small screen's signal: [CAMERA_IMAGES.md](CAMERA_IMAGES.md).
 
 ## Mode 4 and the nRF9151

@@ -153,6 +153,11 @@ def build_mcp(machine, jobs, loading):
         return machine.discard(nozzle)
 
     @act
+    def put_back(nozzle: int) -> dict:
+        """Return a held part to the tray pocket it came from. Prefer this to discard for costly parts."""
+        return machine.put_back(nozzle)
+
+    @act
     def reload_feeder(feeder: int) -> dict:
         """Mark a tray feeder as full again, after a person refilled it."""
         return machine.reload_feeder(feeder)
@@ -338,6 +343,10 @@ def create_app(machine, token, agent_token=None, loading=None):
     @app.post("/api/discard/{nozzle}")
     def discard(nozzle: int):
         return machine.discard(nozzle)
+
+    @app.post("/api/put_back/{nozzle}")
+    def put_back(nozzle: int):
+        return machine.put_back(nozzle)
 
     @app.get("/api/image/{which}")
     def image(which: str):

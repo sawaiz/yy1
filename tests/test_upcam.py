@@ -163,12 +163,43 @@ def test_a_lost_part_pauses_the_job(make_rig, where):
     assert len(rig.world.placed) == 1
 
 
-def test_job_wastes_a_bad_part_and_tries_the_next(make_rig):
+def test_a_big_rejected_part_is_kept_and_looked_at_again(make_rig):
     rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
-    rig.world.up_view = lambda t, s: s if rig.world.wasted else pads_only(t, s)
+    rig.world.up_view = pads_only
     runner = JobRunner(rig.machine)
     job = runner.load("board", JOB)
     runner.start(job.id)
     assert wait_for(lambda: job.state in ("done", "paused", "stopped"))
+    assert job.state == "paused" and job.problem == "vision" and rig.machine.held[2]["big"]
+    assert rig.machine.last_look["size"] == pytest.approx([7.4, 7.4], abs=.1)
+    rig.world.up_view = None
+    runner.start(job.id)
+    assert wait_for(lambda: job.state in ("done", "paused", "stopped"))
     assert job.state == "done", job.reason
-    assert job.rejects == 1 and len(rig.world.wasted) == 1 and len(rig.world.placed) == 1
+    assert job.rejects == 0 and not rig.world.wasted and len(rig.world.placed) == 1 and len(rig.world.taken) == 1
+
+
+def test_a_part_put_back_is_the_next_one_picked(make_rig):
+    rig = holding(make_rig)
+    rig.machine.put_back(2)
+    assert rig.world.returned and not rig.world.taken and rig.machine.held[2] is None and rig.machine.used[53] == 0
+    rig.machine.pick(53, 2)
+    assert rig.world.taken == {(53, 0)}
+
+
+def test_a_tape_part_cannot_go_back(make_rig):
+    rig = make_rig(speed=5000).ready()
+    rig.machine.pick(1, 1)
+    with pytest.raises(MachineError, match="tape"):
+        rig.machine.put_back(1)
+    assert rig.machine.held[1]
+
+
+def test_another_jobs_big_part_is_never_thrown_away(make_rig):
+    rig = holding(make_rig)
+    rig.machine.held[2]["big"] = True
+    runner = JobRunner(rig.machine)
+    job = runner.load("board", JOB)
+    runner.start(job.id)
+    assert wait_for(lambda: job.state == "paused") and "still holds a big part" in job.reason
+    assert not rig.world.wasted

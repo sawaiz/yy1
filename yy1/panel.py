@@ -3,28 +3,47 @@
 A Panel needs the machine, the job runner, the loading list and a Touchscreen. Call handle() for each message from the display and
 refresh() a few times a second. Slow actions run on their own thread, so Stop is never stuck behind a move.
 """
+import math
 import queue
 import threading
+import time
 
 from . import touchscreen as t
 from .machine import MachineError
 
 STEPS = (0.1, 1, 10)
 PROBLEMS = ("pick", "vision", "empty", "nozzle", "other")
-VERDICT = {"looking": 0, "good": 1, "unsure": 2, "bad": 3}
 JOB_FAMILY = ("job", "empty", "problem", "stopped")
 NOTE_SECONDS = 5
 
 
-def wrapped(text, width, lines):
-    """Break text into exactly `lines` lines. What doesn't fit is cut."""
-    out = [""]
-    for word in str(text or "").split():
-        if out[-1] and len(out[-1]) + 1 + len(word) > width:
-            out.append(word)
-        else:
-            out[-1] = (out[-1] + " " + word).strip()
-    return (out + [""] * lines)[:lines]
+def sentence(text):
+    """The machine's own words, starting with a capital letter."""
+    return text[:1].upper() + text[1:] if text else ""
+
+
+def duration(seconds):
+    """Rounded up to whole minutes. The large figures have only the letters m, i, n and h."""
+    if seconds is None:
+        return "-"
+    minutes = max(1, math.ceil(seconds / 60))
+    return "%d min" % minutes if minutes < 100 else "%dh %02d" % divmod(minutes, 60)
+
+
+def size(mm):
+    return "%.1f x %.1f mm" % tuple(mm) if mm else "-"
+
+
+def named(part):
+    return "%s  %s" % (part["designator"], part["comment"])
+
+
+def checked(look):
+    """The latest camera check, in a few words."""
+    if look["verdict"] == "looking":
+        return ""
+    return "Size %s, %s" % (size(look.get("size")), {"good": "good", "unsure": "not sure", "bad": "rejected"}[look["verdict"]]) if look.get("size") else \
+        {"good": "Camera check is good", "unsure": "Camera isn't sure", "bad": "Camera rejected it"}[look["verdict"]]
 
 
 class Panel:
@@ -45,19 +64,17 @@ class Panel:
         key = self.screen.event(address, data)
         if key == "stop":
             threading.Thread(target=self.machine.stop, args=("stopped from the touchscreen",), daemon=True).start()
-        elif key == "arm":
+        elif key == "arm":                    # do what the button said, even if the machine changed a moment ago
+            if self.screen.showing("arm") == 0:
+                self.machine.arm_by_person("from the touchscreen")
+            else:
+                self.machine.disarm("disarmed from the touchscreen")
+        elif key == "main" and self.screen.showing("main") == t.MAIN.index("arm") or key == "retry" and self.screen.showing("retry") == 3:
             self.machine.arm_by_person("from the touchscreen")
-            self.screen.show("machine")
-        elif key == "arm_page":
-            self.screen.page = "arm"
-        elif key == "cancel":
-            self.screen.page = "machine"
-        elif key == "disarm":
-            self.machine.disarm("disarmed from the touchscreen")
         elif key == "agent":
             self.machine.allow_agent(not self.machine.agent_allowed)
-        elif key == "step":
-            self.step = (self.step + 1) % 3
+        elif key in ("step0", "step1", "step2"):
+            self.step = int(key[-1])
         elif key in ("previous", "loaded"):
             self._loading(key)
         elif key == "tab_job":
@@ -96,22 +113,15 @@ class Panel:
         elif key in ("vacuum1", "vacuum2", "pump"):
             m.actuate(key, not m.actuators[key])
         elif key == "discard":
-            held = [n for n in (1, 2) if m.held[n]]
-            if not held:
+            n = self._holding()
+            if not n:
                 raise MachineError("No part is held")
-            m.discard(held[0])
-        elif key == "look":
-            look = m.last_look
-            if not look or not m.held[look["nozzle"]]:
-                raise MachineError("No part is held")
-            m.inspect(look["nozzle"], look["footprint"], look["angle"])
+            (m.put_back if m.held[n]["tray"] else m.discard)(n)
         elif job is None:
             raise MachineError("No job is loaded")
-        elif key == "main" and not m.armed:
-            self.screen.show("arm")
         elif key == "main" and job.state == "running":
             self.jobs.pause(job.id)
-        elif key == "main" and not m.homed:
+        elif key in ("main", "retry") and not m.homed:
             m.home()
         elif key in ("main", "retry"):
             self.jobs.start(job.id)
@@ -119,6 +129,11 @@ class Panel:
             self.jobs.skip(job.id)
         elif key == "stop_job":
             self.jobs.cancel(job.id)
+
+    def _holding(self):
+        """The nozzle that holds a part, the job's own part first."""
+        held = [n for n in (1, 2) if self.machine.held[n]]
+        return min(held, key=lambda n: not self.machine.held[n].get("for")) if held else None
 
     def _loading(self, key):
         needs = self.loading.needs(self.jobs.current())
@@ -145,10 +160,9 @@ class Panel:
     def refresh(self):
         values = self.values()
         self.screen.update(values)
-        self.screen.hold_bar()
         situation = self._situation()
         if situation != self.situation:
-            urgent = situation in ("problem", "stopped") and self.screen.page != "arm"
+            urgent = situation in ("problem", "stopped")
             self.situation = situation
             if self.screen.page in JOB_FAMILY + (None,) or urgent:
                 self.screen.show(situation)
@@ -186,63 +200,57 @@ class Panel:
         m, job = self.machine, self.jobs.current()
         p = m.position
         note = self.note[1] if self.screen.clock() < self.note[0] else ""
-        out = {**self.fixed, "state": self._state(job), "step_size": self.step, "reason": m.stopped or "",
-               "position": note[:31] or "X %.2f  Y %.2f  Z %.2f" % (p["X"], p["Y"], p["Z"]),
-               "agent": "Allowed" if m.agent_allowed else "Off", "agent_on": m.agent_allowed,
+        held = self._holding()
+        out = {**self.fixed, "state": self._state(job), "arm": m.armed, "step_size": self.step, "agent": m.agent_allowed,
+               "banner": sentence(note) or (job.name if job else ""), "reason": sentence(m.stopped),
+               "position": "X %.2f  Y %.2f  Z %.2f" % (p["X"], p["Y"], p["Z"]),
+               "discard": 0 if not held else 2 if m.held[held]["tray"] else 1, "holding": "%d, has a part" % held if held else "Empty",
                **{n: m.actuators[n] for n in ("vacuum1", "vacuum2", "pump")}}
-        out.update(self._job_values(job, note))
-        out.update(self._load_values(job, note))
-        out.update(self._look_values(note))
+        out.update(self._job_values(job))
+        out.update(self._load_values(job))
         return out
 
-    def _job_values(self, job, note):
+    def _job_values(self, job):
         if not job:
-            return {"job": "", "placed": 0, "total": 0, "main": None, "progress": []}
-        d = job.as_dict()
-        left = d["seconds_left"]
-        now = d["coming"][:1]
-        out = {"job": d["name"], "placed": d["placed"], "total": d["total"] - sum(x.skip for x in job.file.placements),
+            return {"main": None, "progress": []}
+        d, look = job.as_dict(), self.machine.last_look
+        left, coming = d["seconds_left"], d["coming"]
+        now = coming[0] if coming else None
+        total = d["total"] - sum(p.skip for p in job.file.placements)
+        done = job.state == "done"
+        running = job.state in ("running", "pausing")
+        out = {"time_left": "0 min" if done else duration(left), "count": "%d/%d" % (d["placed"], total),
+               "done_at": time.strftime("%H:%M", time.localtime(time.time() + left)) if running and left is not None else "-",
                "main": self._main(job), "progress": t.progress(job.index, d["total"]),
-               "left": "Finished" if job.state == "done" else "" if left is None else "About %d min left" % (left / 60) if left >= 90 else "About a minute left",
                "rejects": "%d thrown away" % d["rejects"] if d["rejects"] else "",
-               "part": "%s  %s" % (now[0]["designator"], now[0]["comment"]) if now else "",
-               "where": "Slot %d, nozzle %d" % (now[0]["feeder"], now[0]["nozzle"]) if now else "",
-               "step": note or ("Pausing after this part" if job.state == "pausing" else self.machine.doing)}
-        for i in range(3):
-            row = d["coming"][i + 1:i + 2]
-            out["next%d" % (i + 1)] = "%s  %s" % (row[0]["designator"], row[0]["comment"]) if row else ""
+               "part": named(now) if now else "Finished" if done else "",
+               "where": "Slot %d, nozzle %d" % (now["feeder"], now["nozzle"]) if now else "",
+               "step": "Pausing after this part" if job.state == "pausing" else self.machine.doing,
+               "check": checked(look) if look and now and look["footprint"] == now["footprint"] else ""}
+        for i in range(1, 4):
+            row = coming[i] if i < len(coming) else None
+            out["next%d" % i], out["next%d_slot" % i] = (named(row), row["feeder"]) if row else ("", "")
         if job.problem:
+            vision = look if job.problem == "vision" else None
             out["problem"] = PROBLEMS.index(job.problem)
-            out["detail1"] = out["part"]
-            out["detail2"], out["detail3"] = wrapped(note or job.reason, 60, 2)
+            out["retry"] = 3 if not self.machine.armed else 4 if not self.machine.homed else 2 if job.problem == "nozzle" else \
+                1 if job.problem == "vision" and self._holding() else 0
+            out["detail1"] = sentence(job.reason)
+            out["detail2"] = "%d of %d placed" % (d["placed"], total) + (", about %s left" % duration(left) if left is not None else "")
+            out["expected"] = size(vision and vision["expected"])
+            out["measured"] = size(vision and vision.get("size"))
         return out
 
-    def _load_values(self, job, note):
+    def _load_values(self, job):
         needs = self.loading.needs(job)
         if not needs:
-            return {"slot": 0, "load_count": "", "tape": None, "load_part": "Nothing to load", "load_value": "", "load_kind": "", "load_turn": "",
-                    "load_tip": None, "slots": []}
+            return {"slot": "", "load_count": "Nothing to load. Send a job first.", "tape": None, "load_part": "", "load_value": "", "load_kind": "",
+                    "load_turn": "", "load_tip": None, "slots": t.slots((), ())}
         n = needs[self._slot_index(needs)]
         done = {x["slot"] for x in needs if x["loaded"]}
         tape = n["kind"] == "tape"
         tip = 1 if len(done) == len(needs) else 0 if tape else 2
-        return {"slot": n["slot"], "load_count": note or "%d of %d loaded" % (len(done), len(needs)),
+        return {"slot": n["slot"], "load_count": "%d of %d loaded" % (len(done), len(needs)),
                 "tape": round(n["angle"] / 90) % 4 if tape else None, "load_part": n["part"], "load_value": "%s, %d needed" % (n["footprint"], n["count"]),
-                "load_kind": "Tape, %g mm for each part" % n["advance"] if tape else "Tray", "load_turn": "%g degrees" % n["angle"], "load_tip": tip,
+                "load_kind": "Tape, %g mm for each part" % n["advance"] if tape else "Tray", "load_turn": "Turned %g degrees" % n["angle"], "load_tip": tip,
                 "slots": t.slots(done, {x["slot"] for x in needs}, None if n["loaded"] else n["slot"])}
-
-    def _look_values(self, note):
-        look = self.machine.last_look
-        if not look:
-            return {"verdict": None, "outline": [], "look_note1": note[:34] or "The live picture is on the small", "look_note2": "" if note else "camera screen, not here.",
-                    **dict.fromkeys(("seen_part", "expected", "measured", "offset", "turned", "vacuum"), "")}
-        size = lambda s: "%.1f x %.1f mm" % tuple(s) if s else "-"
-        part = self.machine.held[look["nozzle"]]
-        good = look["verdict"] == "good"
-        notes = wrapped(note or look.get("note"), 34, 2)
-        return {"verdict": VERDICT[look["verdict"]], "seen_part": look["footprint"] or "-", "expected": size(look["expected"]),
-                "measured": size(look.get("size")), "offset": "%+.2f, %+.2f" % (look["x"], look["y"]) if good else "-",
-                "turned": "%+.1f deg" % look["turned"] if good else "-", "vacuum": "Part held" if part else "No part",
-                "look_note1": notes[0], "look_note2": notes[1],
-                "outline": t.outline(look["expected"], look.get("size") or look["expected"], (look["x"], look["y"])) if good and look["expected"]
-                else t.outline(look["expected"]) if look["expected"] else []}

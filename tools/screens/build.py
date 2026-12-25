@@ -2,8 +2,8 @@
 
     python tools/screens/build.py BACKUP_FOLDER OUTPUT_FOLDER
 
-Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 48, with their pressed looks at 60 to 68. Pictures go in
-blank files 57 to 59, icons in blank file 61, letters in blank files 19 to 21, and entries are added after NeoDen's own in files 13 (touch) and 14 (fields). No existing
+Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 46, with their pressed looks at 60 to 66. Pictures go in
+blank files 57 to 59, icons in blank file 61, letters in blank files 18 to 21, and entries are added after NeoDen's own in files 13 (touch) and 14 (fields). No existing
 entry is changed. Addresses are written to yy1/touchscreen.json, which the display driver reads.
 """
 import json
@@ -18,6 +18,7 @@ import font
 SIZE = 0x40000
 LIBRARY, LIBRARY_FILES = 57, 3
 MAP = pathlib.Path(__file__).parents[2] / "yy1" / "touchscreen.json"
+FONT = MAP.with_name("font.json")
 FIRST_FREE, LAST_FREE = 37, 100
 def crc16(data):
     c = 0xFFFF
@@ -119,11 +120,9 @@ def build(backup):
     icons = library({i: (jpeg(design.svg(body, w, h), w, h, 93), w, h) for i, (w, h, body) in enumerate(d.icons)})
     if len(lib) > LIBRARY_FILES * SIZE or len(icons) > SIZE:
         raise ValueError("pictures don't fit: %d and %d bytes" % (len(lib), len(icons)))
-    if len(d.styles) > 2 * len(design.FONT_FILES):
-        raise ValueError("too many text styles")
     letters = {}
-    for i, number in enumerate(design.FONT_FILES):
-        glyphs = [(c, *style) for style in d.styles[2 * i:2 * i + 2] for c in font.CHARS]
+    for number in (design.BIG_FILE,) + design.FONT_FILES:
+        glyphs = [(c, *style) for style, (file, _) in d.styles.items() if file == number for c in font.CHARS[style[0]]]
         letters["font%d" % number] = library({k: font.letter(*g) for k, g in enumerate(glyphs)}) if glyphs else b""
         if len(letters["font%d" % number]) > SIZE:
             raise ValueError("letters don't fit in file %d" % number)
@@ -134,10 +133,7 @@ def build(backup):
 
 
 def addresses(d):
-    return dict(pages={"job": design.JOB, "load": design.LOAD, "camera": design.CAMERA, "manual": design.MANUAL, "machine": design.MACHINE, "arm": design.ARM,
-                       "empty": design.EMPTY, "problem": design.PROBLEM, "stopped": design.STOPPED},
-                keys={str(v): k for k, v in design.KEY.items()}, key_address=design.KEYS, hold_address=design.HOLD, release_address=design.RELEASE,
-                library=LIBRARY, live={n: v for n, v in d.live.items() if v["kind"] != "font"})
+    return dict(pages=design.PAGES, keys={str(v): k for k, v in design.KEY.items()}, key_address=design.KEYS, library=LIBRARY, live=d.live)
 
 
 if __name__ == "__main__":
@@ -149,6 +145,6 @@ if __name__ == "__main__":
     for name, data in made.items():
         (out / (name + ".bin")).write_bytes(data)
     MAP.write_text(json.dumps(addresses(d), indent=1) + "\n")
-    font.WIDTHS.write_text(json.dumps({"chars": font.CHARS, "widths": font.widths()}, indent=0) + "\n")
+    FONT.write_text(json.dumps(font.measures(), indent=0) + "\n")
     print("letters: " + ", ".join("%s %d bytes" % (n, len(v)) for n, v in made.items() if n.startswith("font")))
     print("%d pages %d bytes, %d icons %d bytes" % (len(d.pages), len(made["library"]), len(d.icons), len(made["icons"])))

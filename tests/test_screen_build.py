@@ -44,7 +44,7 @@ def test_nothing_of_neodens_changes():
     screens = design.design().pages
     before, _ = build.touch_records(touch)
     after, _ = build.touch_records(build.add_touch(touch, screens))
-    assert [r for r in after if r[1] not in range(40, 49)] == before
+    assert [r for r in after if r[1] not in range(40, 47)] == before
     assert len(after) == len(before) + sum(len(s.touch) for s in screens)
     new = build.add_fields(fields, screens)
     assert new[:16 + 4 * 40] == fields[:16 + 4 * 40]
@@ -65,21 +65,22 @@ def test_used_page_is_refused():
 def test_everything_fits_and_nothing_overlaps():
     for p in design.design().pages:
         for x, y, w, h, key in p.areas:
-            assert 0 <= x and 0 <= y and x + w <= 1024 and y + h <= 600 and min(w, h) >= 56, (p.title, key)
+            assert 0 <= x and 0 <= y and x + w <= 1024 and y + h <= 600 and min(w, h) >= 72, (p.title, key)
         for i, (x, y, w, h, a) in enumerate(p.areas):
             for x2, y2, w2, h2, b in p.areas[i + 1:]:
                 assert x + w <= x2 or x2 + w2 <= x or y + h <= y2 or y2 + h2 <= y, (p.title, a, b)
 
 
-def test_every_page_but_the_arm_sheet_has_stop():
-    for p in design.design().pages:
-        assert ("stop" in [a[4] for a in p.areas]) != p.modal
+def test_every_page_has_stop_arm_and_the_menu_in_the_same_place():
+    pages = [{a[4]: a[:4] for a in p.areas} for p in design.design().pages]
+    for key in ("stop", "arm", "tab_job", "tab_load", "tab_move", "tab_machine"):
+        assert len({p[key] for p in pages}) == 1, key
 
 
 def test_live_addresses_do_not_overlap_and_match_the_driver():
     d = design.design()
     assert build.addresses(d) == json.loads(build.MAP.read_text())
-    spans = sorted((v["address"], v["address"] + v["words"]) for v in d.live.values() if v["kind"] != "font")
+    spans = sorted((v["address"], v["address"] + v["words"]) for v in d.live.values())
     assert all(a[1] <= b[0] for a, b in zip(spans, spans[1:]))
     assert spans[0][0] >= 0x2000 and spans[-1][1] <= 0x8000      # install and touch buffers start at 8000
     assert not any(a < design.KEYS + 0x20 and b > design.KEYS for a, b in spans)
@@ -88,4 +89,4 @@ def test_live_addresses_do_not_overlap_and_match_the_driver():
 def test_records_have_the_size_the_display_expects():
     for p in design.design().pages:
         assert all(len(f) == 32 for f in p.fields)
-        assert all(len(t) == (48 if t[15] == 8 else 32) for t in p.touch)
+        assert all(len(t) == 32 for t in p.touch)

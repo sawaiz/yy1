@@ -99,16 +99,6 @@ def check(run, link, panel, machine, jobs):
         touch(2, at)
         run(.25)
 
-    def hold(seconds):
-        at = spots[page(), "hold"]
-        touch(1, at)
-        end = time.monotonic() + seconds
-        while time.monotonic() < end:
-            touch(3, at)
-            run(.1)
-        touch(2, at)
-        run(.3)
-
     def expect(what, true, limit=20):
         end = time.monotonic() + limit
         while not true() and time.monotonic() < end:
@@ -126,12 +116,11 @@ def check(run, link, panel, machine, jobs):
     expect("three slots confirmed on the Load page", lambda: len(panel.loading.loaded) == 3)
     press("tab_job")
     press("main")
-    expect("Start asks to arm first", lambda: page() == P["arm"] and not machine.armed)
-    hold(.8)
-    expect("a short hold doesn't arm", lambda: not machine.armed, 1)
-    hold(2.8)
-    expect("a full hold arms", lambda: machine.armed and page() == P["machine"])
-    press("tab_job")
+    expect("the main button arms", lambda: machine.armed)
+    press("arm")
+    expect("Disarm works with one tap", lambda: not machine.armed)
+    press("arm")
+    expect("Arm works with one tap", lambda: machine.armed)
     press("main")
     expect("the main button homes", lambda: machine.homed)
     press("main")

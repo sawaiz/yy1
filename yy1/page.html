@@ -2,88 +2,85 @@
 <html lang="en"><head><meta charset="utf-8"><title>YY1</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--fill:#e5e5ea;--line:#d1d1d6;--ink:#1c1c1e;--dim:#636366;--blue:#0066d6;--green:#207a37;--orange:#b34700;--red:#d70015;--bluet:#dcebfb;--greent:#dff3e4;--oranget:#fdebd9;--redt:#fde3e5}
+:root{color-scheme:dark;--bg:#000;--raised:#1a201d;--line:#2c3530;--ink:#f4f7f5;--dim:#a3aea8;--green:#17653a;--bright:#58c486;--amber:#f0a630;--red:#9c1f1f;--redt:#ff8a80}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Helvetica Neue",sans-serif;-webkit-text-size-adjust:100%}
-nav{position:fixed;z-index:2;background:var(--card);display:flex}
-nav button{background:none;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:500;min-height:54px;padding:6px 4px}
-nav button[aria-current]{color:var(--blue);background:var(--bluet)}
-svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-main{max-width:1000px;margin:0 auto;padding:16px 16px 104px}
-header{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;align-items:center;gap:12px;padding:10px 0;margin-bottom:6px}
-h1{font-size:30px;letter-spacing:-.01em;margin:0;flex:1}h2{font-size:15px;color:var(--dim);margin:0 0 8px;font-weight:600}
-button,.file{font:inherit;font-weight:600;border:0;border-radius:12px;background:var(--fill);color:var(--ink);min-height:48px;padding:10px 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
-button:active,.file:active{filter:brightness(.86)}button:disabled{opacity:.4;cursor:default}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.main{background:var(--blue);color:#fff}.bad{background:var(--redt);color:var(--red)}#stop{background:var(--red);color:#fff;min-width:112px}
-.card{background:var(--card);border-radius:14px;padding:18px;margin-bottom:14px}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.grid>.card{margin:0}#nozzles .card{margin:0 0 14px}
-.grid{margin-bottom:14px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>.main{flex:1;min-width:200px}
-.pill{border-radius:99px;padding:6px 14px;font-size:15px;font-weight:600;background:var(--fill);color:var(--dim);white-space:nowrap}
-.pill.blue{background:var(--bluet);color:var(--blue)}.pill.green{background:var(--greent);color:var(--green)}.pill.orange{background:var(--oranget);color:var(--orange)}.pill.red{background:var(--redt);color:var(--red)}
-.big{font-size:64px;line-height:1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.big small{font-size:28px;font-weight:500;color:var(--dim);letter-spacing:0}
-.dim{color:var(--dim)}.name{font-size:21px;font-weight:600;overflow-wrap:anywhere}
-progress{appearance:none;-webkit-appearance:none;width:100%;height:12px;border:0;border-radius:6px;background:var(--fill);overflow:hidden;display:block;margin:14px 0 8px}
-progress::-webkit-progress-bar{background:var(--fill)}progress::-webkit-progress-value{background:var(--green)}progress::-moz-progress-bar{background:var(--green)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+nav{position:fixed;z-index:2;background:var(--bg);display:flex}
+nav button{background:none;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;font-weight:500;min-height:60px;padding:6px 4px}
+nav button[aria-current]{color:var(--ink);background:var(--green)}
+svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:square;flex:none}
+main{max-width:1000px;margin:0 auto;padding:0 16px 110px}
+header{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;align-items:center;gap:12px;margin-bottom:16px;border-bottom:2px solid var(--line);min-height:64px}
+h1{font-size:26px;font-weight:500;margin:0}h2,.cap{font-size:14px;color:var(--dim);margin:0 0 8px;font-weight:500;text-transform:uppercase;letter-spacing:.08em}
+button,.file{font:inherit;font-weight:500;border:0;border-radius:0;background:var(--raised);color:var(--ink);min-height:52px;padding:10px 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+button:active,.file:active{filter:brightness(1.5)}button:disabled{opacity:.45;cursor:default}
+:focus-visible,.file:focus-within{outline:3px solid var(--bright);outline-offset:2px}
+.main{background:var(--green);font-size:20px;min-height:64px}#stop{background:var(--red);font-weight:700;min-width:96px;min-height:60px}
+#arm{background:var(--green);min-width:112px;min-height:60px}#arm.on{background:var(--bg);color:var(--bright);box-shadow:inset 0 0 0 2px var(--bright)}
+.card{border-bottom:2px solid var(--line);padding:0 0 18px;margin-bottom:18px}
+.grid{display:grid;gap:0 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.row>.main{flex:1;min-width:200px}
+#state{flex:1;font-size:15px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;color:var(--dim)}#state:before{content:"";display:inline-block;width:12px;height:12px;background:currentColor;margin-right:10px}
+.good{color:var(--bright)!important}.warn{color:var(--amber)!important}.bad{color:var(--redt)!important}
+.figures{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.figures b{display:block;font-size:clamp(26px,7vw,60px);line-height:1.1;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dim{color:var(--dim)}.name{font-size:22px;font-weight:500;overflow-wrap:anywhere;margin:0}
+#bar{display:flex;gap:2px;height:30px;margin:14px 0 0}#bar i{flex:1;background:var(--raised)}#bar i.on{background:var(--green)}
 ul{list-style:none;margin:0;padding:0}li{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}li:first-child{border-top:0}li>.grow{flex:1;min-width:0;overflow-wrap:anywhere}
-.slot{font-size:26px;font-weight:700;min-width:44px;font-variant-numeric:tabular-nums}
-#alert{background:var(--redt);color:var(--red);border-radius:12px;padding:12px 16px;margin-bottom:14px;font-weight:500}
-.notice{background:var(--oranget)}.notice.stop{background:var(--redt)}
-input[type=password],input[type=text]{font:inherit;width:100%;min-height:48px;padding:10px 14px;border:1px solid #8e8e93;border-radius:12px;margin:6px 0 12px;background:#fff}
-.pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center;margin:12px 0}.pad button{height:64px;padding:0;background:var(--bluet);color:var(--blue)}.pad .home{background:var(--fill);color:var(--ink)}
-.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px}.seg button{flex:1;background:none;min-height:44px;padding:6px;font-weight:500}.seg button[aria-pressed=true]{background:#fff;font-weight:700}
-.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.four button{padding:0}
-.switch[aria-checked=true]{background:var(--greent);color:var(--green)}dl{display:grid;grid-template-columns:auto 1fr;margin:0;gap:12px 20px}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}dt{color:var(--dim)}
-#view{background:#1c1c1e;border-radius:14px;width:100%;display:block}img{max-width:100%;border-radius:12px}
-dialog{border:0;border-radius:18px;padding:24px;max-width:440px;width:calc(100% - 32px)}dialog::backdrop{background:#0006}dialog h1{margin-bottom:8px}dialog li{border:0;padding:8px 0}dialog button{width:100%;margin-top:10px}
-@media(min-width:760px){nav{left:0;top:0;bottom:0;width:104px;flex-direction:column;gap:6px;padding:12px 8px;border-right:1px solid var(--line)}nav button{min-height:76px;font-size:14px}main{padding:8px 24px 32px 128px;max-width:1128px}}
-@media(max-width:759px){nav{left:0;right:0;bottom:0;border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}nav button{flex:1;min-width:0}h1{font-size:25px}#stop{min-width:88px;padding:10px 12px}}
+.slot{font-size:30px;font-weight:700;min-width:48px;font-variant-numeric:tabular-nums}
+#alert{border:2px solid var(--redt);color:var(--redt);padding:12px 16px;margin-bottom:16px}
+input[type=password]{font:inherit;width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--dim);border-radius:0;margin:6px 0 12px;background:var(--raised);color:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,88px);gap:8px;justify-content:center;margin:12px 0}.pad button{height:88px;padding:0}.pad .home{background:var(--green)}
+.seg{display:flex;gap:8px}.seg button{flex:1}.seg button[aria-pressed=true],.switch[aria-checked=true]{background:var(--green)}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.four button{padding:0;min-height:64px}
+dl{display:grid;grid-template-columns:auto 1fr;margin:0;gap:12px 20px}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}dt{color:var(--dim)}
+dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:24px;max-width:440px;width:calc(100% - 32px)}dialog::backdrop{background:#000c}dialog h1{margin-bottom:8px}dialog li{border:0;padding:8px 0}dialog button{width:100%;margin-top:10px}
+@media(min-width:760px){nav{left:0;top:0;bottom:0;width:112px;flex-direction:column;border-right:2px solid var(--line)}nav button{min-height:104px;font-size:17px}main{padding:0 24px 32px 136px;max-width:1136px}#stop{position:fixed;left:0;bottom:0;width:112px;height:112px;font-size:22px}}
+@media(max-width:759px){nav{left:0;right:0;bottom:0;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;min-width:0}header{gap:8px}#arm,#stop{min-width:84px;padding:10px}#title{display:none}#state{font-size:13px;letter-spacing:.03em}}
 </style></head><body>
 <svg hidden><symbol id="i-job" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/></symbol><symbol id="i-load" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/><path d="M12 21h9"/></symbol>
-<symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol><symbol id="i-manual" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+<symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
 <symbol id="i-machine" viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></symbol>
 <symbol id="i-ccw" viewBox="0 0 24 24"><path d="M5 5v5h5M5.500 10a7.500 7.500 0 1 1-.5 5"/></symbol><symbol id="i-cw" viewBox="0 0 24 24"><path d="M19 5v5h-5M18.500 10a7.500 7.500 0 1 0 .5 5"/></symbol></svg>
 <nav id="tabs" aria-label="Pages" hidden></nav>
 <main>
-<header><h1 id="title">YY1</h1><span id="state" class="pill" role="status" hidden></span><button id="stop" hidden>Stop</button></header>
+<header><h1 id="title">YY1</h1><span id="state" role="status" hidden></span><button id="arm" hidden>Arm</button><button id="stop" hidden>Stop</button></header>
 <div id="alert" role="alert" hidden></div>
 <section id="login" class="card"><h2>Connect</h2><label for="token">Access token</label><input id="token" type="password" autocomplete="off"><button id="save" class="main">Connect</button></section>
 <section data-tab="job" hidden>
- <div id="problem" class="card notice" hidden><p class="name" id="why"></p><p id="detail"></p><div class="row"><button class="main" id="retry">Try again</button><button id="skip2">Skip part</button><button class="bad" id="end">End job</button></div></div>
+ <div id="problem" class="card" hidden><p class="name warn" id="why" style="font-size:28px"></p><p id="detail"></p><div id="sizes" class="row" style="gap:12px 40px;margin-bottom:16px"><div><span class="cap">Expected</span><div class="name" id="expected"></div></div><div><span class="cap">Measured</span><div class="name warn" id="measured"></div></div><div><span class="cap">Nozzle</span><div class="name" id="holding"></div></div></div>
+  <div class="row"><button class="main" id="retry"></button><button id="putback">Put in tray</button><button id="discard">Throw away</button><button id="skip2">Skip part</button><button id="end">End job</button></div></div>
  <div id="nojob" class="card"><p class="name">No job yet</p><p class="dim">Add a placement file in the YY1's own CSV format.</p></div>
- <div id="hasjob"><div class="card"><div class="dim" id="jobname"></div><p class="big" style="margin:10px 0 0"><span id="placed"></span> <small>of <span id="total"></span> placed</small></p><progress id="bar" aria-label="Job progress"></progress><div class="row dim" style="justify-content:space-between"><span id="left"></span><span id="rejects"></span></div></div>
- <div class="grid"><div class="card"><h2>Now</h2><div class="name" id="part"></div><div class="dim" id="where"></div><div id="doing" style="color:var(--blue)"></div></div><div class="card"><h2>Up next</h2><ul id="next"></ul></div></div>
- <div class="row" style="margin-bottom:14px"><button id="go" class="main"></button><button id="skip">Skip part</button></div></div>
+ <div id="hasjob"><div class="card"><div class="dim" id="jobname" style="margin-bottom:10px"></div><div class="figures"><div><span class="cap">Time left</span><b id="left"></b></div><div><span class="cap">Placed</span><b id="placed"></b></div><div><span class="cap">Done at</span><b id="doneat"></b></div></div><div id="bar" role="progressbar" aria-label="Job progress" aria-valuemin="0"></div></div>
+ <div class="grid"><div class="card"><h2>Now</h2><p class="name" id="part"></p><div class="dim" id="where"></div><div id="doing" class="good"></div><div id="check" class="dim"></div><div id="rejects" class="warn"></div></div><div class="card"><h2>Next</h2><ul id="next"></ul></div></div>
+ <div class="row" style="margin-bottom:18px"><button id="go" class="main"></button><button id="skip" style="min-height:64px">Skip part</button></div></div>
  <label class="file">Add a placement file<input id="file" type="file" accept=".csv" style="position:absolute;opacity:0;width:1px;height:1px"></label>
 </section>
 <section data-tab="load" hidden><div class="card"><h2 id="loadcount"></h2><ul id="slots"></ul></div><p class="dim">The YY1 can't tell what is in a slot. This list is what someone has confirmed.</p></section>
-<section data-tab="camera" hidden><div class="grid"><svg id="view" viewBox="-22 -19 44 38" role="img" aria-label="Expected and measured part outline"></svg><div class="card"><p id="verdict" class="pill" style="display:inline-block;margin:0 0 14px"></p><dl id="look"></dl><p id="looknote" class="dim"></p></div></div>
- <div class="row"><button id="again" class="main">Look again</button><button id="discard" class="bad">Throw away</button></div></section>
-<section data-tab="manual" hidden><div class="grid"><div class="card"><h2 id="pos"></h2><div class="pad" id="pad"></div><div class="seg" id="steps" role="group" aria-label="Step size"></div></div><div><div id="nozzles"></div><div class="card row" style="justify-content:space-between"><b>Air pump</b><button class="switch" role="switch" data-switch="pump"></button></div></div></div></section>
+<section data-tab="move" hidden><div class="grid"><div class="card"><h2 id="pos"></h2><div class="pad" id="pad"></div><div class="seg" id="steps" role="group" aria-label="Step size"></div></div><div><div id="nozzles"></div><div class="card row" style="justify-content:space-between"><b>Air pump</b><button class="switch" role="switch" data-switch="pump"></button></div></div></div></section>
 <section data-tab="machine" hidden><div class="card"><dl id="info"></dl></div><div class="card row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Agent control</b><div class="dim">An agent can work only while the machine is armed. It can never arm it.</div></div><button class="switch" role="switch" id="agent"></button></div>
- <div class="row" style="margin-bottom:14px"><button id="arm" class="main">Arm machine</button><button id="disarm">Disarm</button><button id="homeb">Home machine</button></div><div class="card"><h2>Recent events</h2><ul id="events"></ul></div></section>
+ <div class="row" style="margin-bottom:14px"><button id="homeb" class="main">Home machine</button></div><div class="card"><h2>Recent events</h2><ul id="events"></ul></div></section>
 </main>
 <dialog id="sheet" aria-labelledby="ask"><h1 id="ask">Ready to move?</h1><p>You may not be able to see the machine. It can start at any time once armed, and the only sure way to cut the motors is its power switch.</p><ul><li>Hands and tools are off the bed</li><li>The lid is closed</li><li>Someone can reach the power switch</li></ul><button id="armyes" class="main">Arm machine</button><button id="armno">Cancel</button></dialog>
 <script>
 const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const icon=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('class','i');s.setAttribute('aria-hidden','true');const u=document.createElementNS(s.namespaceURI,'use');u.setAttribute('href','#i-'+n);s.append(u);return s};
-const TABS={job:'Job',load:'Load',camera:'Camera',manual:'Manual',machine:'Machine'},TITLES={load:'Load parts'};
+const TABS={job:'Job',load:'Load',move:'Move',machine:'Machine'},TITLES={load:'Load parts'};
 let token=sessionStorage.getItem('yy1')||'',tab='job',step=1,last=0,S=null,L=null,job=null,errorUntil=0,slotsShown='';
 async function call(path,body,method){const r=await fetch('/api/'+path,{method:method||(body===undefined?'GET':'POST'),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
  const j=await r.json();if(!r.ok){const e=Error(j.error||JSON.stringify(j.detail));e.status=r.status;throw e}return j}
 function fail(text){$('alert').textContent=text;$('alert').hidden=!text;errorUntil=text?Date.now()+8000:0}
 const on=(id,f)=>$(id).onclick=async()=>{fail('');try{await f()}catch(x){fail(x.message)}refresh()};
-function show(t){tab=t;for(const s of document.querySelectorAll('[data-tab]'))s.hidden=s.dataset.tab!=t;for(const b of $('tabs').children)b.dataset.to==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$('title').textContent=TITLES[t]||TABS[t];refresh()}
+function show(t){tab=t;for(const s of document.querySelectorAll('[data-tab]'))s.hidden=s.dataset.tab!=t;for(const b of $('tabs').children)b.dataset.to==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$('title').textContent=TITLES[t]||TABS[t];scrollTo(0,0);refresh()}
 for(const[k,v]of Object.entries(TABS)){const b=el('button');b.dataset.to=k;b.append(icon(k),v);b.onclick=()=>show(k);$('tabs').append(b)}
 $('save').onclick=()=>{token=$('token').value.trim();sessionStorage.setItem('yy1',token);last=0;$('events').replaceChildren();fail('');refresh()};
 $('token').onkeydown=e=>{if(e.key=='Enter')$('save').click()};
-on('stop',()=>call('stop',{}));on('homeb',()=>call('home',{}));on('disarm',()=>call('disarm',{}));on('agent',()=>call('agent',{on:!S.agent_allowed}));
-on('arm',()=>$('sheet').showModal());on('armno',()=>$('sheet').close());on('armyes',async()=>{$('sheet').close();await call('arm',{confirmed:true})});
-on('again',()=>{const l=S.last_look;if(!l||!S.held[l.nozzle])throw Error('No part is held');return call('inspect',{nozzle:l.nozzle,footprint:l.footprint,angle:l.angle})});
-on('discard',()=>{const n=[1,2].find(n=>S.held[n]);if(!n)throw Error('No part is held');return call('discard/'+n,{})});
-const act=a=>()=>call(`jobs/${job.id}/${a}`,{});on('retry',act('start'));on('skip',act('skip'));on('skip2',act('skip'));on('end',act('cancel'));
-on('go',()=>!S.armed&&job.state!='running'?$('sheet').showModal():job.state=='running'?act('pause')():!S.homed?call('home',{}):act('start')());
+on('stop',()=>call('stop',{}));on('homeb',()=>call('home',{}));on('agent',()=>call('agent',{on:!S.agent_allowed}));
+on('arm',()=>$('arm').className=='on'?call('disarm',{}):$('sheet').showModal());on('armno',()=>$('sheet').close());on('armyes',async()=>{$('sheet').close();await call('arm',{confirmed:true})});
+const held=()=>{const h=[1,2].filter(n=>S.held[n]);return h.find(n=>S.held[n].for)||h[0]};
+on('discard',()=>call('discard/'+held(),{}));on('putback',()=>call('put_back/'+held(),{}));
+const act=a=>()=>call(`jobs/${job.id}/${a}`,{});const start=()=>!S.armed?$('sheet').showModal():!S.homed?call('home',{}):act('start')();on('retry',start);on('skip',act('skip'));on('skip2',act('skip'));on('end',act('cancel'));
+on('go',()=>job.state=='running'?act('pause')():start());
 $('file').onchange=async e=>{fail('');const f=e.target.files[0];try{if(f)await call('jobs',{name:f.name,csv:await f.text()})}catch(x){fail(x.message)}e.target.value='';refresh()};
 function jogger(name,sym,axis,sign,cls){const b=el('button',cls);b.setAttribute('aria-label',name);b.append(icon(sym));b.onclick=async()=>{fail('');try{await call('jog',{axis,distance:sign*(axis.startsWith('down')?Math.min(step,5):step)})}catch(x){fail(x.message)}refresh()};return b}
 const home=el('button','home');home.setAttribute('aria-label','Home machine');home.append(icon('home'));home.onclick=()=>$('homeb').click();
@@ -97,35 +94,35 @@ function flip(b,on,text){b.setAttribute('aria-checked',on);b.textContent=text+(o
 const pairs=(id,rows)=>$(id).replaceChildren(...rows.flatMap(([a,b])=>[el('dt','',a),el('dd','',b)]));
 const PROBLEM={pick:"The part wasn't picked up",vision:"The camera isn't sure",empty:'A slot is empty',nozzle:'Change the nozzle',other:'The job is paused'};
 function current(jobs){const a=jobs.filter(j=>['running','pausing','paused'].includes(j.state)),r=jobs.filter(j=>j.state=='ready'),d=jobs.filter(j=>j.state=='done');return a.at(-1)||r.at(-1)||d.at(-1)||null}
-function draw(){const p=job&&job.state=='paused'&&job.problem,busy=S.busy||job&&['running','pausing'].includes(job.state);
- const[text,c]=S.stopped?['Stopped','red']:p?['Needs you','orange']:job&&job.state=='paused'?['Paused','orange']:busy?['Working','blue']:S.armed?['Ready','green']:['Not armed',''];
- $('state').textContent=text;$('state').className='pill '+c;
- $('problem').hidden=!(p||S.stopped);$('problem').className='card notice'+(S.stopped?' stop':'');for(const i of['retry','skip2','end'])$(i).hidden=!p||!!S.stopped;
- $('why').textContent=S.stopped?'The YY1 has stopped':PROBLEM[p]||'';$('detail').textContent=S.stopped?S.stopped[0].toUpperCase()+S.stopped.slice(1)+'. Clear the bed, arm the machine, then home it. The motors may still be powered.':job&&job.reason||'';
+const size=v=>v?`${v[0].toFixed(1)} x ${v[1].toFixed(1)} mm`:'-',time=s=>{const m=Math.max(1,Math.ceil(s/60));return m<100?m+' min':`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}`};
+function bar(done,total){const n=Math.min(total,50),f=total?Math.floor(done*n/total):0,b=$('bar');if(b.children.length!=n)b.replaceChildren(...Array.from({length:n},()=>el('i')));[...b.children].forEach((x,i)=>x.className=i<f?'on':'');b.setAttribute('aria-valuemax',total);b.setAttribute('aria-valuenow',done)}
+function draw(){const p=job&&job.state=='paused'&&job.problem,busy=S.busy||job&&['running','pausing'].includes(job.state),n=held(),h=n&&S.held[n],l=S.last_look;
+ const[text,c]=S.stopped?['Stopped','bad']:p?['Needs you','warn']:job&&job.state=='paused'?['Paused','warn']:busy?['Working','good']:S.armed?['Ready','good']:['Not armed',''];
+ $('state').textContent=text;$('state').className=c;$('arm').textContent=S.armed?'Disarm':'Arm';$('arm').className=S.armed?'on':'';
+ const next=!S.armed?'Arm first':!S.homed?'Home first':'';
+ $('problem').hidden=!(p||S.stopped);for(const i of['retry','skip2','end'])$(i).hidden=!p||!!S.stopped;$('discard').hidden=!h||!!S.stopped;$('putback').hidden=!h||!h.tray||!!S.stopped;$('sizes').hidden=p!='vision'||!!S.stopped;
+ $('retry').textContent=next||(p=='nozzle'?'Continue':p=='vision'&&h?'Look again':'Try again');$('expected').textContent=size(l&&l.expected);$('measured').textContent=size(l&&l.size);$('holding').textContent=h?n+', has a part':'Empty';
+ $('why').className='name '+(S.stopped?'bad':'warn');$('why').textContent=S.stopped?'The YY1 has stopped':PROBLEM[p]||'';$('detail').textContent=S.stopped?S.stopped[0].toUpperCase()+S.stopped.slice(1)+'. Clear the bed, arm the machine, then home it. The motors may still be powered.':job&&job.reason?job.reason[0].toUpperCase()+job.reason.slice(1):'';
  $('nojob').hidden=!!job;$('hasjob').hidden=!job;
- if(job){const n=job.coming[0];$('jobname').textContent=job.name;$('placed').textContent=job.placed;$('total').textContent=job.total;$('bar').max=job.total||1;$('bar').value=job.placed+job.skipped;
-  $('left').textContent=job.state=='done'?'Finished':job.seconds_left==null?'':job.seconds_left>=90?`About ${Math.round(job.seconds_left/60)} min left`:'About a minute left';$('rejects').textContent=job.rejects?job.rejects+' thrown away':'';
-  $('part').textContent=n?`${n.designator}  ${n.comment}`:'Nothing left';$('where').textContent=n?`Slot ${n.feeder}, nozzle ${n.nozzle}`:'';$('doing').textContent=job.state=='pausing'?'Pausing after this part':S.doing;
+ if(job){const w=job.coming[0],run=busy&&job.state!='paused'&&job.state!='ready',s=job.seconds_left;$('jobname').textContent=job.name;$('placed').textContent=job.placed+'/'+(job.total-job.left_out);bar(job.through,job.total);
+  $('left').textContent=job.state=='done'?'0 min':s==null?'-':time(s);$('doneat').textContent=run&&s!=null?new Date(Date.now()+s*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}):'-';
+  $('rejects').textContent=job.rejects?job.rejects+' thrown away':'';$('part').textContent=w?`${w.designator}  ${w.comment}`:job.state=='done'?'Finished':'';$('where').textContent=w?`Slot ${w.feeder}, nozzle ${w.nozzle}`:'';$('doing').textContent=job.state=='pausing'?'Pausing after this part':S.doing;
+  $('check').textContent=l&&w&&l.footprint==w.footprint&&l.verdict!='looking'?{good:'Camera check is good',unsure:"Camera isn't sure",bad:'Camera rejected it'}[l.verdict]+(l.size?', '+size(l.size):''):'';
   $('next').replaceChildren(...job.coming.slice(1).map(x=>{const li=el('li');li.append(el('span','grow',`${x.designator}  ${x.comment}`),el('span','dim','Slot '+x.feeder));return li}));
-  $('go').hidden=job.state=='done'||job.state=='pausing';$('go').textContent=job.state=='running'?'Pause':!S.armed?'Arm to start':!S.homed?'Home first':job.state=='paused'?'Continue':'Start';$('skip').hidden=job.state!='paused'||!!p}
+  $('go').hidden=job.state=='done'||job.state=='pausing'||!!p;$('go').textContent=job.state=='running'?'Pause':!S.armed?'Arm to start':!S.homed?'Home first':job.state=='paused'?'Continue':'Start';$('skip').hidden=job.state!='paused'||!!p}
  const P=S.position;$('pos').textContent=`X ${P.X.toFixed(2)}   Y ${P.Y.toFixed(2)}   Z ${P.Z.toFixed(2)}`;
- for(const b of document.querySelectorAll('[data-switch]'))flip(b,S.actuators[b.dataset.switch],b.dataset.switch=='pump'?'Pump':'Vacuum');flip($('agent'),S.agent_allowed,'Agents');$('disarm').disabled=!S.armed;$('arm').disabled=S.armed;
- pairs('info',[['Machine',S.simulated?'Simulated':'YY1'],['Armed',S.armed?'Yes':'No'],['Homed',S.homed?'Yes':'No'],['Main board can',S.capabilities.join(', ')||'nothing extra']]);look()}
-function look(){const l=S.last_look,v=$('view'),box=(w,h,x,y,c)=>`<rect x="${x-w/2}" y="${-y-h/2}" width="${w}" height="${h}" fill="none" stroke="${c}" stroke-width=".25"/>`;let g='<path d="M-20 0H20M0-17V17" stroke="#636366" stroke-width=".08"/>';
- const T={looking:['Looking',''],good:['Good to place','green'],unsure:['Not sure','orange'],bad:["Don't place",'red']}[l?l.verdict:'']||['No part checked yet',''];$('verdict').textContent=T[0];$('verdict').className='pill '+T[1];
- const ok=l&&l.verdict=='good',size=s=>s?`${s[0].toFixed(1)} × ${s[1].toFixed(1)} mm`:'–';
- if(l&&l.expected){const k=24/Math.max(...l.expected);g+=box(l.expected[0]*k,l.expected[1]*k,0,0,'#8e8e93');if(ok){const s=l.size||l.expected;g+=box(s[0]*k,s[1]*k,l.x*k,l.y*k,'#ffd60a')}}v.innerHTML=g;
- pairs('look',l?[['Part',l.footprint||'–'],['Expected',size(l.expected)],['Measured',size(l.size)],['Offset',ok?`${l.x.toFixed(2)}, ${l.y.toFixed(2)} mm`:'–'],['Turned',ok?l.turned.toFixed(1)+'°':'–'],['Nozzle '+l.nozzle,S.held[l.nozzle]?'Part held':'No part']]:[]);$('looknote').textContent=l&&l.note||'The live picture is on the small camera screen at the machine.'}
+ for(const b of document.querySelectorAll('[data-switch]'))flip(b,S.actuators[b.dataset.switch],b.dataset.switch=='pump'?'Pump':'Vacuum');flip($('agent'),S.agent_allowed,'Agent');
+ pairs('info',[['Machine',S.simulated?'Simulated':'YY1'],['Armed',S.armed?'Yes':'No'],['Homed',S.homed?'Yes':'No'],['Main board can',S.capabilities.join(', ')||'nothing extra']])}
 function slots(){const now=JSON.stringify(L);if(now==slotsShown)return;slotsShown=now;const done=L.needs.filter(n=>n.loaded).length;$('loadcount').textContent=L.needs.length?`${done} of ${L.needs.length} loaded`:'Nothing to load. Add a job first.';
  $('slots').replaceChildren(...[...L.needs].sort((a,b)=>a.loaded-b.loaded||a.slot-b.slot).map(n=>{const li=el('li'),g=el('div','grow'),b=el('button',n.loaded?'switch':'main',n.loaded?'Loaded':'Mark loaded');if(n.loaded)b.setAttribute('aria-checked','true');
-  g.append(el('div','name',n.part),el('div','dim',`${n.footprint}, ${n.count} needed, ${n.kind=='tape'?`tape, ${n.advance} mm for each part`:'tray'}, turned ${n.angle}°`));if(n.conflict)g.append(el('div','pill orange','Two different parts use this slot'));
+  g.append(el('div','name',n.part),el('div','dim',`${n.footprint}, ${n.count} needed, ${n.kind=='tape'?`tape, ${n.advance} mm for each part`:'tray'}, turned ${n.angle}°`));if(n.conflict)g.append(el('div','warn','Two different parts use this slot'));
   b.disabled=n.conflict;b.setAttribute('aria-label',`Slot ${n.slot}: `+b.textContent);b.onclick=async()=>{fail('');try{L=n.loaded?await call('loading/'+n.slot,undefined,'DELETE'):await call('loading/'+n.slot,{part:n.part,footprint:n.footprint});slots()}catch(x){fail(x.message)}};
   li.append(el('span','slot',n.slot),g,b);return li}))}
-async function refresh(){if(!token)return;try{S=await call('status');job=current(S.jobs);for(const i of['tabs','stop','state'])$(i).hidden=false;if(!$('login').hidden){$('login').hidden=true;show(tab)}
+async function refresh(){if(!token)return;try{S=await call('status');job=current(S.jobs);for(const i of['tabs','stop','state','arm'])$(i).hidden=false;if(!$('login').hidden){$('login').hidden=true;show(tab)}
  draw();if(tab=='load'){L=await call('loading');slots()}
  for(const e of await call('events?after='+last)){if(e.id<=last)continue;last=e.id;const li=el('li');li.append(el('span','dim',new Date(e.time*1000).toLocaleTimeString()),el('span','grow',e.message));$('events').prepend(li)}while($('events').children.length>50)$('events').lastChild.remove();
  if(errorUntil&&Date.now()>errorUntil)fail('')}
- catch(x){if(x.status==401){$('login').hidden=false;$('tabs').hidden=$('state').hidden=true;for(const s of document.querySelectorAll('[data-tab]'))s.hidden=true;fail('That token was not accepted.');token=''}
-  else{$('state').textContent='No connection';$('state').className='pill red';fail('No connection to the YY1. If something is wrong, use its power switch.')}}}
+ catch(x){if(x.status==401){$('login').hidden=false;$('tabs').hidden=$('state').hidden=$('arm').hidden=true;for(const s of document.querySelectorAll('[data-tab]'))s.hidden=true;fail('That token was not accepted.');token=''}
+  else{$('state').textContent='No connection';$('state').className='bad';fail('No connection to the YY1. If something is wrong, use its power switch.')}}}
 setInterval(refresh,1000);refresh();
 </script></body></html>

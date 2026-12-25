@@ -23,6 +23,10 @@ class CameraError(Exception):
 class Rejected(Exception):
     """The camera works, but what it saw is not the expected part."""
 
+    def __init__(self, text, size=None):
+        super().__init__(text)
+        self.size = size              # the last outline it did see, in mm
+
 
 def decode(x, y, w, h, a, wide):
     """Counts to mm and degrees, or None if they cannot be a measurement.
@@ -74,13 +78,14 @@ class StockUpCamera:
             raise CameraError("the camera check needs the part's size; add it to footprints")
         wide = max(size) > cfg.wide_view_mm
         tolerance = min(cfg.size_tolerance_mm, max(0.15, 0.2 * min(size)))
-        good, notes = [], []
+        good, notes, outline = [], [], None
         for sweep in range(2):
             for threshold in cfg.up_thresholds:
                 seen = self.look(threshold, wide)
                 if isinstance(seen, str):
                     notes.append("%d: %s" % (threshold, seen))
                     continue
+                outline = [round(v, 2) for v in seen["size"]]
                 if not right_size(seen, size, tolerance):
                     notes.append("%d: %.1f x %.1f mm" % ((threshold,) + seen["size"]))
                     continue
@@ -108,7 +113,7 @@ class StockUpCamera:
         text = "%s (expected %g x %g mm; by threshold %s)" % (why, *size, ", ".join(notes))
         if all("mm" not in n and "ok" not in n and "nothing" not in n for n in notes):
             raise CameraError(text)
-        raise Rejected(text)
+        raise Rejected(text, outline)
 
     def rest(self):
         """Light off. After a stop the board refuses this, which is fine."""
