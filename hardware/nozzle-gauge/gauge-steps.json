@@ -1,0 +1,756 @@
+{
+ "commands": [
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     0,
+     0,
+     0
+    ],
+    "length": 124,
+    "width": 44,
+    "height": 1.6,
+    "name": "Plate",
+    "body_name": "Gauge"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      0,
+      0,
+      0.8
+     ],
+     [
+      0,
+      44,
+      0.8
+     ],
+     [
+      124,
+      0,
+      0.8
+     ],
+     [
+      124,
+      44,
+      0.8
+     ]
+    ],
+    "radius": 3,
+    "name": "Corners"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Slots"
+   }
+  },
+  {
+   "command": "sketch.slot.center_to_center",
+   "params": {
+    "p0": [
+     8,
+     37.1
+    ],
+    "p1": [
+     8,
+     50
+    ],
+    "width": 4.2
+   }
+  },
+  {
+   "command": "sketch.slot.center_to_center",
+   "params": {
+    "p0": [
+     20,
+     37.2
+    ],
+    "p1": [
+     20,
+     50
+    ],
+    "width": 4.4
+   }
+  },
+  {
+   "command": "sketch.slot.center_to_center",
+   "params": {
+    "p0": [
+     32,
+     37.3
+    ],
+    "p1": [
+     32,
+     50
+    ],
+    "width": 4.6
+   }
+  },
+  {
+   "command": "sketch.slot.center_to_center",
+   "params": {
+    "p0": [
+     44,
+     37.4
+    ],
+    "p1": [
+     44,
+     50
+    ],
+    "width": 4.8
+   }
+  },
+  {
+   "command": "sketch.slot.center_to_center",
+   "params": {
+    "p0": [
+     56,
+     37.5
+    ],
+    "p1": [
+     56,
+     50
+    ],
+    "width": 5.0
+   }
+  },
+  {
+   "command": "sketch.slot.center_to_center",
+   "params": {
+    "p0": [
+     68,
+     37.6
+    ],
+    "p1": [
+     68,
+     50
+    ],
+    "width": 5.2
+   }
+  },
+  {
+   "command": "sketch.slot.center_to_center",
+   "params": {
+    "p0": [
+     80,
+     37.7
+    ],
+    "p1": [
+     80,
+     50
+    ],
+    "width": 5.4
+   }
+  },
+  {
+   "command": "sketch.slot.center_to_center",
+   "params": {
+    "p0": [
+     92,
+     37.8
+    ],
+    "p1": [
+     92,
+     50
+    ],
+    "width": 5.6
+   }
+  },
+  {
+   "command": "sketch.slot.center_to_center",
+   "params": {
+    "p0": [
+     104,
+     37.9
+    ],
+    "p1": [
+     104,
+     50
+    ],
+    "width": 5.8
+   }
+  },
+  {
+   "command": "sketch.slot.center_to_center",
+   "params": {
+    "p0": [
+     116,
+     38.0
+    ],
+    "p1": [
+     116,
+     50
+    ],
+    "width": 6.0
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 1.6,
+    "operation": "cut",
+    "name": "Neck slots"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Holes"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     9.5,
+     17
+    ],
+    "radius": 3.0
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     24.5,
+     17
+    ],
+    "radius": 3.5
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     39.5,
+     17
+    ],
+    "radius": 4.0
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     54.5,
+     17
+    ],
+    "radius": 4.5
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     69.5,
+     17
+    ],
+    "radius": 5.0
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     84.5,
+     17
+    ],
+    "radius": 5.5
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     99.5,
+     17
+    ],
+    "radius": 6.0
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     114.5,
+     17
+    ],
+    "radius": 6.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 1.6,
+    "operation": "cut",
+    "name": "Flange holes"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     6.0,
+     -7,
+     0
+    ],
+    "length": 6,
+    "width": 8,
+    "height": 1.6,
+    "operation": "join",
+    "name": "Groove step 1.6"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     23.6,
+     -7,
+     0
+    ],
+    "length": 6,
+    "width": 8,
+    "height": 2.0,
+    "operation": "join",
+    "name": "Groove step 2"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     41.2,
+     -7,
+     0
+    ],
+    "length": 6,
+    "width": 8,
+    "height": 2.4,
+    "operation": "join",
+    "name": "Groove step 2.4"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     58.800000000000004,
+     -7,
+     0
+    ],
+    "length": 6,
+    "width": 8,
+    "height": 2.8,
+    "operation": "join",
+    "name": "Groove step 2.8"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     76.4,
+     -7,
+     0
+    ],
+    "length": 6,
+    "width": 8,
+    "height": 3.2,
+    "operation": "join",
+    "name": "Groove step 3.2"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     94.0,
+     -7,
+     0
+    ],
+    "length": 6,
+    "width": 8,
+    "height": 3.6,
+    "operation": "join",
+    "name": "Groove step 3.6"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     111.60000000000001,
+     -7,
+     0
+    ],
+    "length": 6,
+    "width": 8,
+    "height": 4.0,
+    "operation": "join",
+    "name": "Groove step 4"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 1.6,
+    "name": "Labels"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "4.2",
+    "at": [
+     8,
+     29.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "4.4",
+    "at": [
+     20,
+     29.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "4.6",
+    "at": [
+     32,
+     29.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "4.8",
+    "at": [
+     44,
+     29.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "5.0",
+    "at": [
+     56,
+     29.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "5.2",
+    "at": [
+     68,
+     29.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "5.4",
+    "at": [
+     80,
+     29.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "5.6",
+    "at": [
+     92,
+     29.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "5.8",
+    "at": [
+     104,
+     29.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "6.0",
+    "at": [
+     116,
+     29.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "6",
+    "at": [
+     9.5,
+     24.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "7",
+    "at": [
+     24.5,
+     24.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "8",
+    "at": [
+     39.5,
+     24.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "9",
+    "at": [
+     54.5,
+     24.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "10",
+    "at": [
+     69.5,
+     24.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "11",
+    "at": [
+     84.5,
+     24.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "12",
+    "at": [
+     99.5,
+     24.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "13",
+    "at": [
+     114.5,
+     24.8
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "1.6",
+    "at": [
+     9.0,
+     3
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "2.0",
+    "at": [
+     26.6,
+     3
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "2.4",
+    "at": [
+     44.2,
+     3
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "2.8",
+    "at": [
+     61.800000000000004,
+     3
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "3.2",
+    "at": [
+     79.4,
+     3
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "3.6",
+    "at": [
+     97.0,
+     3
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.text",
+   "params": {
+    "text": "4.0",
+    "at": [
+     114.60000000000001,
+     3
+    ],
+    "height": 3.2,
+    "align": "center",
+    "font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 0.6,
+    "operation": "join",
+    "name": "Raised labels"
+   }
+  }
+ ]
+}

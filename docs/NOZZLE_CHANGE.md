@@ -124,3 +124,19 @@ Asked for by the owner, who has more nozzles than places and sees free space aro
 - NeoDen's own firmware would still know only places 1 to 3, so those should stay where they are.
 - Both heads must reach every place: nozzle 2 sits 21 mm to the right of nozzle 1.
 - **To measure:** screw hole spacing, a nozzle's groove and flange, and the free space, with photos from above and the side.
+
+### First step: a test gauge
+The parts that grip a nozzle can't be measured well enough from photos, so there is a small [nozzle gauge](../hardware/nozzle-gauge/README.md) to print first. The holder waits for its readings.
+
+Estimates from one photo of SN 1645, good to about 0.5 mm at best:
+
+| Stock holder | Estimate |
+|---|---|
+| Slot width | 5 mm |
+| Nozzle centre to the closed end of the slot | 4 mm |
+| Lip thickness | 2 to 3.5 mm |
+| Height of the posts | 26 to 31 mm |
+| Screws | **Three**, about 29 mm and 47 mm apart |
+| Free space to the right, up to the blue strip tray | About 25 mm |
+
+One more place fits before the blue tray, with about 1 mm to spare. Places 5 and 6 would need the tray moved about 50 mm. The number of places is still open. The screw spacing needs checking before the full holder is printed.
