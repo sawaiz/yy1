@@ -44,7 +44,7 @@ def test_nothing_of_neodens_changes():
     screens = design.design().pages
     before, _ = build.touch_records(touch)
     after, _ = build.touch_records(build.add_touch(touch, screens))
-    assert [r for r in after if r[1] not in range(40, 47)] == before
+    assert [r for r in after if r[1] not in range(40, 48)] == before
     assert len(after) == len(before) + sum(len(s.touch) for s in screens)
     new = build.add_fields(fields, screens)
     assert new[:16 + 4 * 40] == fields[:16 + 4 * 40]
@@ -71,9 +71,17 @@ def test_everything_fits_and_nothing_overlaps():
                 assert x + w <= x2 or x2 + w2 <= x or y + h <= y2 or y2 + h2 <= y, (p.title, a, b)
 
 
+def test_the_main_board_has_the_same_page_map():
+    assert build.header(design.design(), json.loads(build.FONT.read_text())["widths"]) == build.HEADER.read_text()
+
+
 def test_every_page_has_stop_arm_and_the_menu_in_the_same_place():
     pages = [{a[4]: a[:4] for a in p.areas} for p in design.design().pages]
-    for key in ("stop", "arm", "tab_job", "tab_load", "tab_move", "tab_machine"):
+    assert len({p["stop"] for p in pages}) == 1
+    start = [p for p in pages if "arm" not in p]             # the main board's own page: Stop and one button, nothing that needs the Pi
+    assert [set(p) for p in start] == [{"stop", "all_off"}]
+    pages = [p for p in pages if p not in start]
+    for key in ("arm", "tab_job", "tab_load", "tab_move", "tab_machine"):
         assert len({p[key] for p in pages}) == 1, key
 
 

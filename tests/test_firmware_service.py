@@ -33,7 +33,7 @@ class Twin(Link):
     def command(self, line, timeout=60.0):
         real = self.link.command(line, timeout)
         self.lines.append(line)
-        if line == "M115":
+        if line in ("M115", "M122"):
             return real
         simulated = self.board.command(line)
         if line.startswith(("M105", "M820")):
@@ -59,7 +59,7 @@ def test_whole_job_through_the_firmware(tmp_path, stock_camera):
     machine = Machine(cfg, Twin(fw.link, board), None if stock_camera else SimCamera(board),
                       codes.append)
     try:
-        assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "holder"}
+        assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "holder", "checksum", "health", "screen"}
         machine.arm(codes[-1])
         machine.home()
         runner = JobRunner(machine)

@@ -130,7 +130,7 @@ Switch off, remove the probe, and check that the stock machine still homes and p
 ### Chosen setup: Pi on the debug pads, powered by USB
 
 The Pi will use `D C G` for flashing, debugging and commands, with its own USB power adapter. The display
-stays plugged into the main board. The command link over these pads **is not written yet**. Until it is,
+stays plugged into the main board. The command link over these pads is [built](STARTUP.md) but **not tried on a real Pi yet**. Until it is,
 parts 3 and 4 are the way to send commands, and only for bench tests.
 
 ![Pi wiring](images/pi-debug-wiring.svg)

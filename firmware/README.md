@@ -16,7 +16,11 @@ protocol the Pi service uses.
   holding the part. During homing it stops instead.
 - Each side of the gantry homes on its own switch, and homing refuses if they differ by over 3 mm.
 - Input shaping can cancel vibration after X/Y moves. Off until the machine has been measured.
+- It shows its own [start page](../docs/STARTUP.md) until the Pi is there, and takes the screen back when the Pi goes quiet.
+- Stop on the touchscreen is handled here, so it works even if the Pi has frozen.
+- After 15 minutes without the Pi, everything is switched off.
 - If the firmware itself hangs for about two seconds, the chip resets with everything off.
+- The last events survive a crash, and `M122` lists them.
 - Both Y motors get every pulse.
 - Nothing moves at power-up. The first `G28` has to be asked for.
 
@@ -25,7 +29,8 @@ and the peelers and vibrator switch off. Position is forgotten, so it has to hom
 
 ## Commands
 
-115200 baud, 8N1. Each line gets `COMPLETE` or `error: ...`.
+Through the mailbox on the `D C G` pads; the serial port belongs to the touchscreen. Each line gets `COMPLETE` or `error: ...`.
+A line may end in `*HH`, the exclusive-or of all characters before it. A wrong one is refused and nothing is done.
 
 | Command | Does |
 |---|---|
@@ -38,6 +43,7 @@ and the peelers and vibrator switch off. Position is forgotten, so it has to hom
 | `M800 E` | 1 holds the nozzle angle, 0 parks at zero and powers down |
 | `M105 N1` / `N2` | Is a part on the nozzle? |
 | `M114`, `M115`, `M119` | Position, version, raw switch inputs |
+| `M122` | Health: time since start, last reset, screen, and the last 16 events |
 | `M203`, `M204` | Show or set top speed (mm/min) and acceleration (mm/s²). Lost at reset |
 | `M593 X Y D` | Input shaping: frequency per axis in Hz (5 to 200, 0 = off) and damping (0 to 0.5). Lost at reset |
 | `M810 A S` | Turn one motor by up to 160 steps. A: 0 X, 1 Y left, 2 Y right, 3 Z, 4 and 5 nozzles |
@@ -46,6 +52,8 @@ and the peelers and vibrator switch off. Position is forgotten, so it has to hom
 | `M830 X Y U V` | Head position with nozzle 1 (X, Y) and nozzle 2 (U, V) over the holder's gap. Forgotten at reset |
 | `M831 H S D F Z` | Half a nozzle change. H: head 1 or 2. S: place 1 to 3. D: 1 leave, 0 fetch. F: speed while down, 960 if left out. Z: greatest depth, for rehearsals |
 | `M832` | A person has freed the nozzle and brought both level. Needed after a stop inside the holder |
+| `M850 S` | 1 lends the touchscreen to the Pi, 0 takes it back |
+| `M851 S` | How far the Pi is, for the start page: 1 starting its software, 2 needs its settings file |
 | `M18` | Motors off |
 
 Starting limits are cautious guesses: X 10000 mm/min at 1500 mm/s², Y 4000 at 800.
@@ -56,7 +64,8 @@ Camera light commands (`M800 T`, `B`) are refused: those pins are the stock came
 
 - The motion, homing and protocol code, compiled for this computer, by counting every step pulse
 - A whole job from the Pi service through that code
-- The ARM image in QEMU: start-up, interrupts, serial, and one step through the real step timer
+- The ARM image in QEMU: start-up, interrupts, the mailbox read and written as a debugger does, one step through the real step timer, and a forced crash being recorded
+- Start-up, a lost Pi and a restarted display, with the real Pi service and a simulated touchscreen
 
 **Only the real board can show:** pin wiring and directions, continuous stepping from the timer
 (QEMU's model of it is broken), the crystal measurement at start-up, and speeds the motors can follow.

@@ -53,6 +53,32 @@ can take several minutes. Then:
 `rpi-connect status` should say you are signed in and `Remote update: allowed`. `enable-linger` keeps
 Connect running when nobody is logged in.
 
+## 4. Install the control service
+
+From a copy of this repository on the Pi. It writes nothing to the YY1. Not tried on a Pi yet.
+
+    git clone -b smooth-text https://github.com/sawaiz/yy1 && cd yy1
+    sudo tools/pi/install.sh
+
+It installs OpenOCD and two services: `yy1-link` talks to the main board, `yy1` runs the web page, the jobs and the touchscreen.
+Positions go in `/etc/yy1.toml`. Until that file says `calibrated = true`, the service waits and moves nothing.
+
+    journalctl -fu yy1 -u yy1-link
+
+## 5. Start our firmware from memory
+
+The YY1 still starts NeoDen's firmware. Build ours on the computer and copy it over:
+
+    make -C firmware build/yy1ram.bin
+    scp firmware/build/yy1ram.bin pnp@yy1.local:
+
+Then on the Pi, with the bed clear and a hand near the power switch:
+
+    sudo python3 yy1/tools/pi/run_from_ram.py yy1ram.bin
+
+It asks before doing anything, and refuses if NeoDen's firmware is busy. Flash is not written. **Switching the YY1 off and on brings
+NeoDen's firmware back, and the machine then homes itself.**
+
 ## Rules for our own updates
 
 - Never update or restart while the machine is armed or running a job.

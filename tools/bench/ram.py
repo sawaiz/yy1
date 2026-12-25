@@ -19,18 +19,21 @@ s.open();t=s.target
 assert t.read32(0xE0042000)&0xfff==0x413
 t.reset_and_halt();t.write_memory_block8(0x20000000,list(img));assert bytes(t.read_memory_block8(0x20000000,len(img)))==img
 t.write_core_register('primask',1);t.write_core_register('sp',sym['_estack']);t.write_core_register('pc',sym['reset_handler']&~1);t.write_core_register('xpsr',0x01000000);t.resume()
-time.sleep(.3);tail=0
+time.sleep(.3)
+BOX=sym['mailbox'];UP,DOWN=BOX+24,BOX+72                       # ring: name, buffer, size, write, read, flags
 def push(b):
-    h=t.read32(sym['bench_in_head'])
-    for i,c in enumerate(b):t.write8(sym['bench_in']+(h+i)%256,c)
-    t.write32(sym['bench_in_head'],h+len(b))
+    buf,size,w=(t.read32(DOWN+o) for o in(4,8,12))
+    for c in b:t.write8(buf+w,c);w=(w+1)%size
+    t.write32(DOWN+12,w)
+def pull():
+    buf,size,w,r=(t.read32(UP+o) for o in(4,8,12,16));out=b''
+    while r!=w:out+=bytes([t.read8(buf+r)]);r=(r+1)%size
+    t.write32(UP+16,r);return out
 def ask(line,wait=60):
     """Heartbeats while waiting: if this script dies, the firmware's own watchdog stops the machine."""
-    global tail
     push(line.encode()+b'\n');t0=hb=time.time();out=b''
     while time.time()-t0<wait:
-        n=t.read32(sym['bench_out_head'])
-        while tail<n:out+=bytes([t.read8(sym['bench_out']+tail%4096)]);tail+=1
+        out+=pull()
         if out.endswith(b'COMPLETE\n') or b'error:' in out and out.endswith(b'\n'):break
         if time.time()-hb>.2:push(b'\x05');hb=time.time()
         time.sleep(.004)

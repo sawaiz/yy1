@@ -26,13 +26,14 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Network service, job runner, web page, agent tools | Works in simulation |
 | Size, agreement and vacuum checks on the up-camera | Works in simulation, no real part measured yet |
 | Input shaping, pause when the Pi goes quiet | Works in simulation |
-| Link through the `D C G` debug pads | Tried from a computer with a Debug Probe; not built for the Pi |
+| Link from the Pi through the `D C G` debug pads | [Built](docs/STARTUP.md), tried in simulation and a chip emulator, not on a real Pi |
+| Start page before the Pi is on, and when it is lost | [Built](docs/STARTUP.md), same |
 | Live text on NeoDen's job list page | Works on the real screen, from a test tool |
 | Our own touchscreen pages | [Loaded and working on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display), driving a simulated machine. Not yet linked to the real one |
 | Automatic nozzle changes | [Built](docs/NOZZLE_CHANGE.md), tried only in simulation |
 | Down-camera (board marks), Wi-Fi inside the display | Not built |
 
-259 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
+274 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
 
 ## How it fits together
 

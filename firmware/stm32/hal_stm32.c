@@ -3,6 +3,8 @@
  * out here because no vendor headers are used; numbers are from RM0090.
  */
 #include "../src/hal.h"
+#include "../src/journal.h"
+#include "../src/mailbox.h"
 
 #include <stddef.h>
 
@@ -71,6 +73,7 @@ static const struct pin in_pin[INPUTS] = {
 static volatile uint32_t milliseconds;
 static uint32_t sysclk = 16000000, apb1 = 16000000, apb2 = 16000000;
 static const char *cause = "power";
+static bool crystal_good;
 
 void firmware_main(void);
 void reset_handler(void);
@@ -206,23 +209,18 @@ tim2_handler(void)
 
 /* ---- time, serial, the rest ---- */
 
-#ifdef BENCH                                    /* the debugger stands in for the serial line */
-volatile uint8_t bench_in[256], bench_out[4096];
-volatile uint32_t bench_in_head, bench_in_tail, bench_out_head;
-#endif
-
 static void
 systick_handler(void)
 {
+    uint8_t byte;
+
     milliseconds++;
 #ifdef EMULATOR
     for (int i = 0; i < 50 && emulated_timer; i++)
         motion_isr();
 #endif
-#ifdef BENCH
-    while (bench_in_head != bench_in_tail)
-        proto_rx(bench_in[bench_in_tail++ % sizeof bench_in]);
-#endif
+    while (mailbox_get(CH_COMMANDS, &byte))
+        proto_rx(byte);
     proto_tick();
 }
 
@@ -233,11 +231,47 @@ usart3_handler(void)
         camera_rx((uint8_t)USART3(0x04));
 }
 
+/* The display's line. With SERIAL_HOST it carries the commands instead, for the emulator. */
 static void
 usart1_handler(void)
 {
-    if (USART1(0x00) & (1u << 5 | 1u << 3))     /* data or overrun; the read clears both */
-        proto_rx((uint8_t)USART1(0x04));
+    uint32_t status = USART1(0x00);
+
+    if (status & (1u << 5 | 1u << 3)) {         /* data or overrun; the read clears both */
+        uint8_t got = (uint8_t)USART1(0x04);
+#ifdef SERIAL_HOST
+        proto_rx(got);
+#else
+        screen_rx(got);
+#endif
+    }
+    if (status & 1u << 7 && USART1(0x0C) & 1u << 7) {
+        uint8_t next;
+        if (screen_next(&next))
+            USART1(0x04) = next;
+        else
+            USART1(0x0C) &= ~(1u << 7);
+    }
+}
+
+void
+hal_screen_send(void)
+{
+#ifndef SERIAL_HOST
+    USART1(0x0C) |= 1u << 7;                    /* interrupt when ready for a byte */
+#endif
+}
+
+void
+hal_screen_speed(bool fast)
+{
+#ifdef SERIAL_HOST
+    (void)fast;
+#else
+    uint32_t baud = fast ? 806400 : 115200;
+
+    USART1(0x08) = (apb2 + baud / 2) / baud;
+#endif
 }
 
 uint32_t
@@ -256,9 +290,10 @@ hal_idle(void)
 void
 hal_tx(char c)
 {
-#ifdef BENCH
-    bench_out[bench_out_head % sizeof bench_out] = (uint8_t)c;
-    bench_out_head++;
+#ifndef SERIAL_HOST
+    for (uint32_t begin = milliseconds; !mailbox_put(CH_COMMANDS, (uint8_t)c);)
+        if (milliseconds - begin > 20)          /* full, so nobody is reading: drop it */
+            return;
     return;
 #endif
     while (!(USART1(0x00) & 1u << 7))
@@ -293,6 +328,12 @@ void
 hal_unlock(uint32_t state)
 {
     __asm__ volatile("msr primask, %0" :: "r"(state) : "memory");
+}
+
+bool
+hal_clock_good(void)
+{
+    return crystal_good;
 }
 
 const char *
@@ -370,6 +411,7 @@ start_clocks(void)
         sysclk = 168000000;
         apb1 = 42000000;
         apb2 = 84000000;
+        crystal_good = crystal != 0;
     }
 }
 
@@ -445,9 +487,11 @@ hal_init(void)
 }
 
 /* All outputs low, motors free, then wait for the watchdog to reset us. */
-static void
-fault_handler(void)
+__attribute__((used, noreturn)) static void
+fault(const uint32_t *frame)
 {
+    uintptr_t at = (uintptr_t)frame;
+
     __asm__ volatile("cpsid i");
     TIM2(0x00) = 0;
     for (int i = 0; i < OUTPUTS; i++)
@@ -456,8 +500,15 @@ fault_handler(void)
         hal_enable(g, false);
         hal_vref(g, false);
     }
+    journal_note(EV_FAULT, at >= 0x20000000u && at < 0x2001FFE0u ? frame[6] : 0);   /* where it was */
     for (;;)
         ;
+}
+
+__attribute__((naked)) static void
+fault_handler(void)
+{
+    __asm__ volatile("mrs r0, msp\n b fault");
 }
 
 static void (*const vectors[16 + 82])(void);

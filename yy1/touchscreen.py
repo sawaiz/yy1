@@ -73,7 +73,8 @@ class Touchscreen:
         """Select our picture library and clear what an earlier run left behind."""
         self.link.write(0xDE, bytes([0x5A, 0]) + MAP["library"].to_bytes(2, "big"))
         self.shown.clear()
-        self.update({n: None if v["kind"] == "state" else [] if v["kind"] == "blocks" else "" for n, v in LIVE.items() if "same_as" not in v})
+        self.update({n: None if v["kind"] == "state" else [] if v["kind"] == "blocks" else "" for n, v in LIVE.items()
+                     if "same_as" not in v and not n.startswith(("boot_", "lamp_"))})      # the main board draws those
 
     def update(self, values):
         """Send only what changed. Returns how many items were sent."""
@@ -138,4 +139,7 @@ def example():
                 position="X 120.00  Y 210.00  Z 0.00", step_size=1, vacuum1=0, vacuum2=1, pump=1,
                 address="http://yy1.local", wifi="Connected", mainboard="Our firmware 0.3", agent=1,
                 problem=1, detail1="Right size not seen often enough. The part is still held.", detail2="32 of 49 placed, about 6 min left",
-                expected="12.1 x 11.1 mm", measured="8.4 x 3.0 mm", holding="2, has a part", discard=2, retry=1, reason="Stopped from the touchscreen")
+                expected="12.1 x 11.1 mm", measured="8.4 x 3.0 mm", holding="2, has a part", discard=2, retry=1, reason="Stopped from the touchscreen",
+                boot_time="0:42", boot_version="Firmware 0.5, last start: power", lamp_headline=0, boot_headline="Starting the controller",
+                boot_advice="This usually takes a minute or two. Nothing moves until it's ready.", lamp_board=1, boot_board="Ready", lamp_needle=1, boot_needle="Up",
+                lamp_part=0, boot_part="None held", lamp_camera=1, boot_camera="Heard", lamp_controller=0, boot_controller="Pi is on, starting its software")

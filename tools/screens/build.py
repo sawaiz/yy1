@@ -2,9 +2,10 @@
 
     python tools/screens/build.py BACKUP_FOLDER OUTPUT_FOLDER
 
-Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 46, with their pressed looks at 60 to 66. Pictures go in
+Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 47, with their pressed looks at 60 to 67. Pictures go in
 blank files 57 to 59, icons in blank file 61, letters in blank files 18 to 21, and entries are added after NeoDen's own in files 13 (touch) and 14 (fields). No existing
-entry is changed. Addresses are written to yy1/touchscreen.json, which the display driver reads.
+entry is changed. Addresses are written to yy1/touchscreen.json, which the display driver reads,
+and for the start page to firmware/src/screen_map.h.
 """
 import json
 import pathlib
@@ -18,6 +19,7 @@ import font
 SIZE = 0x40000
 LIBRARY, LIBRARY_FILES = 57, 3
 MAP = pathlib.Path(__file__).parents[2] / "yy1" / "touchscreen.json"
+HEADER = pathlib.Path(__file__).parents[2] / "firmware" / "src" / "screen_map.h"
 FONT = MAP.with_name("font.json")
 FIRST_FREE, LAST_FREE = 37, 100
 def crc16(data):
@@ -136,6 +138,47 @@ def addresses(d):
     return dict(pages=design.PAGES, keys={str(v): k for k, v in design.KEY.items()}, key_address=design.KEYS, library=LIBRARY, live=d.live)
 
 
+
+def header(d, widths):
+    """What the main board needs to draw the start page by itself."""
+    rows = ["headline", "board", "needle", "part", "camera", "controller"]
+    texts = rows + ["advice", "time", "version"]
+    items = ["boot_" + t for t in texts]
+    table = lambda size: "\n".join("      " + " ".join("%d," % widths[size][chr(c)] for c in range(r, min(r + 16, 127))) for r in range(32, 127, 16))
+    places = "\n".join("    { 0x%04X, %d, %d, %d, %d, %d, %d, %d }," % (v["address"], v["x"], v["y"], v["width"], v["align"], v["size"] == 36, v["file"], v["first"])
+                       for v in (d.live[t] for t in items))
+    return """/* Made by tools/screens/build.py from the page design. Don't edit. */
+#ifndef SCREEN_MAP_H
+#define SCREEN_MAP_H
+#include <stdint.h>
+#define SCREEN_PAGE     %d
+#define SCREEN_LIBRARY  %d
+#define SCREEN_KEYS     0x%04X
+#define SCREEN_KEY_STOP %d
+#define SCREEN_KEY_OFF  %d
+/* The first SCREEN_LAMPS texts have a lamp beside them. */
+enum { %s, SCREEN_TEXTS };
+#define SCREEN_LAMPS    %d
+enum { LAMP_GREY, LAMP_GREEN, LAMP_AMBER };
+struct screen_text { uint16_t address, x, y, width; uint8_t right, large, file; uint16_t first; };
+#ifdef SCREEN_MAP_DATA
+static const uint16_t screen_lamp[SCREEN_LAMPS] = { %s };
+static const struct screen_text screen_text[SCREEN_TEXTS] = {
+%s
+};
+static const uint8_t screen_width[2][95] = {    /* 24 and 36 px letters, space to ~ */
+    {
+%s
+    }, {
+%s
+    }
+};
+#endif
+#endif
+""" % (design.START, LIBRARY, design.KEYS, design.KEY["stop"], design.KEY["all_off"], ", ".join("SCREEN_" + t.upper() for t in texts), len(rows),
+       ", ".join("0x%04X" % d.live["lamp_" + r]["address"] for r in rows), places, table("24"), table("36"))
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         raise SystemExit(__doc__)
@@ -145,6 +188,7 @@ if __name__ == "__main__":
     for name, data in made.items():
         (out / (name + ".bin")).write_bytes(data)
     MAP.write_text(json.dumps(addresses(d), indent=1) + "\n")
+    HEADER.write_text(header(d, font.measures()["widths"]))
     FONT.write_text(json.dumps(font.measures(), indent=0) + "\n")
     print("letters: " + ", ".join("%s %d bytes" % (n, len(v)) for n, v in made.items() if n.startswith("font")))
     print("%d pages %d bytes, %d icons %d bytes" % (len(d.pages), len(made["library"]), len(d.icons), len(made["icons"])))

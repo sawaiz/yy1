@@ -6,7 +6,8 @@
   "machine": 43,
   "empty": 44,
   "problem": 45,
-  "stopped": 46
+  "stopped": 46,
+  "start": 47
  },
  "keys": {
   "1": "stop",
@@ -41,7 +42,8 @@
   "30": "tab_job",
   "31": "tab_load",
   "32": "tab_move",
-  "33": "tab_machine"
+  "33": "tab_machine",
+  "34": "all_off"
  },
  "key_address": 12032,
  "library": 57,
@@ -574,6 +576,165 @@
    "length": 60,
    "x": 138,
    "y": 182,
+   "width": 862,
+   "size": 24,
+   "align": 0,
+   "file": 20,
+   "first": 101
+  },
+  "boot_time": {
+   "kind": "text",
+   "address": 16160,
+   "words": 51,
+   "length": 16,
+   "x": 860,
+   "y": 22,
+   "width": 140,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 0
+  },
+  "lamp_headline": {
+   "kind": "state",
+   "address": 8736,
+   "words": 1,
+   "first": 44,
+   "count": 3
+  },
+  "boot_headline": {
+   "kind": "text",
+   "address": 16212,
+   "words": 183,
+   "length": 60,
+   "x": 168,
+   "y": 98,
+   "width": 832,
+   "size": 36,
+   "align": 0,
+   "file": 20,
+   "first": 0
+  },
+  "boot_advice": {
+   "kind": "text",
+   "address": 16396,
+   "words": 183,
+   "length": 60,
+   "x": 138,
+   "y": 154,
+   "width": 862,
+   "size": 24,
+   "align": 0,
+   "file": 20,
+   "first": 101
+  },
+  "lamp_board": {
+   "kind": "state",
+   "address": 8738,
+   "words": 1,
+   "first": 47,
+   "count": 3
+  },
+  "boot_board": {
+   "kind": "text",
+   "address": 16580,
+   "words": 180,
+   "length": 59,
+   "x": 488,
+   "y": 215,
+   "width": 512,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 0
+  },
+  "lamp_needle": {
+   "kind": "state",
+   "address": 8740,
+   "words": 1,
+   "first": 50,
+   "count": 3
+  },
+  "boot_needle": {
+   "kind": "text",
+   "address": 16760,
+   "words": 180,
+   "length": 59,
+   "x": 488,
+   "y": 261,
+   "width": 512,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 0
+  },
+  "lamp_part": {
+   "kind": "state",
+   "address": 8742,
+   "words": 1,
+   "first": 53,
+   "count": 3
+  },
+  "boot_part": {
+   "kind": "text",
+   "address": 16940,
+   "words": 180,
+   "length": 59,
+   "x": 488,
+   "y": 307,
+   "width": 512,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 0
+  },
+  "lamp_camera": {
+   "kind": "state",
+   "address": 8744,
+   "words": 1,
+   "first": 56,
+   "count": 3
+  },
+  "boot_camera": {
+   "kind": "text",
+   "address": 17120,
+   "words": 180,
+   "length": 59,
+   "x": 488,
+   "y": 353,
+   "width": 512,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 0
+  },
+  "lamp_controller": {
+   "kind": "state",
+   "address": 8746,
+   "words": 1,
+   "first": 59,
+   "count": 3
+  },
+  "boot_controller": {
+   "kind": "text",
+   "address": 17300,
+   "words": 180,
+   "length": 59,
+   "x": 488,
+   "y": 399,
+   "width": 512,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 0
+  },
+  "boot_version": {
+   "kind": "text",
+   "address": 17480,
+   "words": 183,
+   "length": 60,
+   "x": 138,
+   "y": 444,
    "width": 862,
    "size": 24,
    "align": 0,

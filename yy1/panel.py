@@ -203,7 +203,7 @@ class Panel:
         p = m.position
         note = self.note[1] if self.screen.clock() < self.note[0] else ""
         held = self._holding()
-        out = {**self.fixed, "state": self._state(job), "arm": m.armed, "step_size": self.step, "agent": m.agent_allowed,
+        out = {**self.fixed, **({} if m.connected else {"mainboard": "Not answering"}), "state": self._state(job), "arm": m.armed, "step_size": self.step, "agent": m.agent_allowed,
                "banner": sentence(note) or (job.name if job else ""), "reason": sentence(m.stopped),
                "position": "X %.2f  Y %.2f  Z %.2f" % (p["X"], p["Y"], p["Z"]),
                "discard": 0 if not held else 2 if m.held[held]["tray"] else 1, "holding": "%d, has a part" % held if held else "Empty",

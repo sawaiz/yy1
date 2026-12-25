@@ -1,0 +1,16 @@
+[Unit]
+Description=YY1 control service
+# Not after the network: the screen and a running job don't need it.
+After=yy1-link.service
+Wants=yy1-link.service
+
+[Service]
+User=yy1
+WorkingDirectory=/opt/yy1
+ExecStart=/opt/yy1/.venv/bin/python -m yy1 --probe --config /etc/yy1.toml --host 0.0.0.0 --port 80
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

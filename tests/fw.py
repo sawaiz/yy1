@@ -1,4 +1,5 @@
 """Run the desktop build of the firmware and look at the pulses it makes."""
+import mmap
 import struct
 import subprocess
 from pathlib import Path
@@ -14,17 +15,51 @@ STEP, DIR, OUT, VREF, ENABLE = range(5)
 X, YL, YR, Z, H1, H2 = range(6)
 
 
+class Screen:
+    """The simulated touchscreen, through the memory it shares with the firmware process."""
+
+    def __init__(self, path):
+        with open(path, "r+b") as f:
+            self.memory = mmap.mmap(f.fileno(), 0)
+
+    def read(self, address, words):
+        return self.memory[2 * address:2 * (address + words)]
+
+    @property
+    def page(self):
+        return int.from_bytes(self.read(0x85, 1), "big") if self.read(0x84, 1) == b"\x5A\x01" else None
+
+    def press(self, key):
+        self.memory[0x20001] = key
+
+    def power(self, on):
+        self.memory[0x20000] = on
+
+    @property
+    def fast(self):
+        return self.memory[0x20002] == 1
+
+
 class Firmware:
-    def __init__(self, tmp_path, speed=200, start="8000,8000,0", fault=None, camera=None):
+    def __init__(self, tmp_path, speed=200, start="8000,8000,0", fault=None, camera=None, screen=False, abandon=None):
         self.trace_path = tmp_path / "trace.bin"
         args = [str(HOST), "--speed", str(speed), "--trace", str(self.trace_path), "--start", start]
         if fault:
             args += ["--fault", fault]
         if camera:
             args += ["--camera", camera]
+        if abandon:
+            args += ["--abandon", str(abandon)]
+        self.screen = None
+        if screen:
+            path = tmp_path / "screen.bin"
+            path.write_bytes(bytes(0x20000) + b"\1" + bytes(63))        # memory, then: powered, key, speed
+            args += ["--screen", str(path)]
+            self.screen = Screen(path)
         self.start = [int(v) for v in start.split(",")]
         self.process = subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
         self.port = self.process.stdout.readline().strip()
+        self.pi_screen = self.process.stdout.readline().strip() if screen else None
         self.link = SerialLink(self.port)
 
     def close(self):

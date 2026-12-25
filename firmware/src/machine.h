@@ -28,5 +28,8 @@ const char *machine_output(int output, bool on, uint32_t ms);
 const char *machine_hold_rotation(bool on);
 const char *machine_jog(int motor, int32_t steps);
 void machine_motors_off(void);
+void machine_all_off(void);             /* motors, pump, valves and the rest */
+bool machine_anything_on(void);
+bool machine_part_held(void);
 void machine_idle(uint32_t idle_ms);    /* time since the last command */
 #endif

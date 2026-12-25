@@ -7,13 +7,16 @@
 
 #include "camera.h"
 #include "hal.h"
+#include "journal.h"
 #include "machine.h"
 #include "proto.h"
+#include "screen.h"
 
 #define LINE_MAX_LEN    250
 #define QUEUE           4
 
 uint32_t proto_host_timeout_ms = 1000;
+int32_t proto_abandoned_ms = 900000;             /* 15 minutes without a word: switch off */
 
 static char queue[QUEUE][LINE_MAX_LEN + 1];
 static volatile uint8_t q_head, q_tail;         /* head: being written by proto_rx */
@@ -22,6 +25,8 @@ static bool too_long;
 static volatile bool overrun, busy, watchdog;
 static volatile bool deserted;                  /* host went quiet: pause, but stay homed */
 static volatile uint32_t last_heard;
+static volatile bool lost, screen_stop, new_stage;
+static volatile uint8_t stage;
 
 /* ---- interrupt side ---- */
 
@@ -41,10 +46,15 @@ proto_rx(uint8_t byte)
 {
     last_heard = hal_ms();
     if (byte == 0x18) {
+        if (busy || machine_homed)              /* the host repeats it; once is enough here */
+            journal_note(EV_STOP, 0);
         halt(ABORT_STOP);
         return;
     }
     if (byte == 0x05) {
+        if (!watchdog && lost)
+            journal_note(EV_HOST_BACK, 0);
+        lost = false;
         watchdog = true;
         return;
     }
@@ -70,13 +80,38 @@ proto_rx(uint8_t byte)
 void
 proto_tick(void)
 {
+    screen_tick();
+    if (screen_stop) {
+        screen_stop = false;
+        journal_note(EV_STOP, 1);
+        halt(ABORT_STOP);
+    }
     if (watchdog && hal_ms() - last_heard > proto_host_timeout_ms) {
         watchdog = false;                       /* until the host is back */
+        lost = true;
+        stage = 0;
+        fill = 0;                               /* half a line would spoil the next one */
+        too_long = false;
+        journal_note(EV_HOST_LOST, machine_homed);
         if (machine_homed)
             deserted = true;                    /* let the move in hand finish */
         else
             halt(ABORT_TIMEOUT);
     }
+}
+
+void proto_screen_stop(void) { screen_stop = true; }
+bool proto_host_online(void) { return watchdog; }
+bool proto_host_lost(void) { return lost; }
+int proto_host_stage(void) { return stage; }
+
+bool
+proto_host_new_stage(void)
+{
+    bool is = new_stage;
+
+    new_stage = false;
+    return is;
 }
 
 /* ---- output ---- */
@@ -407,19 +442,84 @@ do_swap(const struct words *w)
                         has(w, 'F') ? get(w, 'F') : 960, has(w, 'Z') ? get(w, 'Z') : 28);
 }
 
+/* M122: how this chip is doing, then what happened lately, which outlives a crash. */
+static void
+do_health(void)
+{
+    const struct entry *e;
+
+    put("ok UP:");
+    put_int((int32_t)(hal_ms() / 1000));
+    put(" RESET:");
+    put(hal_reset_cause());
+    put(" STARTS:");
+    put_int((int32_t)journal_starts());
+    put(" CLOCK:");
+    put_int(hal_clock_good());
+    put(" HOMED:");
+    put_int(machine_homed);
+    put(" SCREEN:");
+    put(screen_lent() ? "lent" : screen_ready() ? "ready" : "none");
+    put(" UPCAM:");
+    put_int(camera_heard());
+    put("\n");
+    for (unsigned i = 0; (e = journal_entry(i)) != NULL; i++) {
+        put("log ");
+        put_int((int32_t)e->start);
+        put(" ");
+        put_int((int32_t)e->ms);
+        put(" ");
+        put(journal_name(e->what));
+        put(" ");
+        if (e->what == EV_HUNG) {
+            hal_tx((char)(e->detail >> 16));
+            put_int((int32_t)(e->detail & 0xFFFF));
+        } else if (e->what == EV_FAULT) {
+            put("0x");
+            for (int shift = 28; shift >= 0; shift -= 4)
+                hal_tx("0123456789abcdef"[e->detail >> shift & 15]);
+        } else if (e->what == EV_START) {
+            hal_tx((char)e->detail);
+        } else {
+            put_int((int32_t)e->detail);
+        }
+        put("\n");
+    }
+}
+
+/* A line may end in *HH, the exclusive-or of everything before it. */
+static bool
+intact(char *line)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    uint8_t sum = 0;
+
+    for (; *line && *line != '*'; line++)
+        sum ^= (uint8_t)*line;
+    if (!*line)
+        return true;
+    if (line[1] != hex[sum >> 4] || line[2] != hex[sum & 15] || line[3])
+        return false;
+    *line = 0;
+    return true;
+}
+
 static const char *
-execute(const char *line)
+execute(char *line)
 {
     struct words w;
     const char *error;
     char code;
     int n = 0;
 
+    if (!intact(line))
+        return "bad checksum";
     error = parse(line, &w, &code, &n);
     if (error)
         return error;
     if (code == 0)
         return NULL;                            /* blank line or comment */
+    journal_doing(code, n);
     if (code == 'G' && (n == 0 || n == 1))
         return do_move(&w, n == 1);
     if (code == 'G' && n == 28)
@@ -430,11 +530,12 @@ execute(const char *line)
         case 105: return do_sensor(&w);
         case 114: do_position(); return NULL;
         case 115:
-            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,holder RESET:");
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,holder,checksum,health,screen RESET:");
             put(hal_reset_cause());
             put("\n");
             return NULL;
         case 119: do_inputs(); return NULL;
+        case 122: do_health(); return NULL;
         case 203: return do_tune(&w, false);
         case 204: return do_tune(&w, true);
         case 593: return do_shaper(&w);
@@ -444,6 +545,17 @@ execute(const char *line)
         case 830: return do_holder(&w);
         case 831: return do_swap(&w);
         case 832: return w.seen ? "bad gcode" : machine_holder_clear();
+        case 850:                               /* lend the touchscreen to the Pi, or take it back */
+            if (!only(&w, "S") || !has(&w, 'S'))
+                return "bad gcode";
+            return screen_lend(get(&w, 'S') != 0) ? NULL : "display not answering";
+        case 851:                               /* 1 starting its software, 2 needs its settings */
+            if (!only(&w, "S") || !(get(&w, 'S') == 1 || get(&w, 'S') == 2))
+                return "bad gcode";
+            new_stage = lost || stage != (uint8_t)get(&w, 'S');
+            stage = (uint8_t)get(&w, 'S');
+            lost = false;
+            return NULL;
         case 810:
             if (!only(&w, "AS") || !has(&w, 'A') || !has(&w, 'S'))
                 return "bad gcode";
@@ -496,10 +608,16 @@ proto_poll(void)
     hal_unlock(lock);
     if (!busy) {
         machine_idle(hal_ms() - last_command);
+        if (screen_take_off_tap()
+            || (!watchdog && (int32_t)(hal_ms() - last_heard) > proto_abandoned_ms && machine_anything_on())) {
+            journal_note(EV_ALL_OFF, 0);
+            machine_all_off();
+        }
         hal_idle();
         return;
     }
     error = motion_aborted ? "stopped" : execute(queue[q_tail]);
+    journal_doing(0, 0);
 
     lock = hal_lock();
     q_tail = (uint8_t)((q_tail + 1) % QUEUE);

@@ -9,6 +9,9 @@
  * --fault: x-dead, y-dead (left side), y-none (both sides), z-dead, x-stuck, needle-stuck, needle-dead
  * --camera: good, silent, short, extra, restart. A stand-in for the stock up-camera, which like
  * the real one ignores an exposure command that comes too soon after a view command.
+ * --screen FILE: a stand-in for the touchscreen. FILE holds its memory (128 KB) and then control words, shared
+ * with the test: 0 powered, 1 a key to press, 2 speed (0 = 115200, 1 = 806400). The Pi's end of the screen
+ * stream is a second pseudo-terminal, printed on the second line.
  * The trace holds 16-byte records: ticks (u64), kind, a, b (u8), padding.
  */
 #define _DARWIN_C_SOURCE
@@ -20,12 +23,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
 
 #include "../src/hal.h"
+#include "../src/mailbox.h"
 #include "../src/proto.h"
+#include "../src/screen_map.h"
 
 enum { T_STEP, T_DIR, T_OUT, T_VREF, T_ENABLE };
 
@@ -38,7 +44,7 @@ static double speed = 1;
 static double real_start;
 static const char *fault = "", *camera = "good";
 static FILE *trace;
-static int wire;
+static int wire, pi_screen = -1;
 
 void firmware_main(void);
 
@@ -134,6 +140,8 @@ void hal_unlock(uint32_t s) { (void)s; }
 const char *hal_reset_cause(void) { return "host"; }
 
 static void camera_tick(void);
+static void display_tick(void);
+static int terminal(void);
 
 static void
 listen_and_pace(void)
@@ -165,6 +173,7 @@ hal_idle(void)
     next_ms += TIMER_HZ / 1000;
     ms++;
     camera_tick();
+    display_tick();
     proto_tick();
     listen_and_pace();
 }
@@ -176,6 +185,93 @@ hal_tx(char c)
         fflush(trace);
     while (write(wire, &c, 1) < 0 && (errno == EAGAIN || errno == EINTR))
         ;
+}
+
+/* ---- touchscreen ---- */
+
+#define SCREEN_BYTES 0x20000
+static uint8_t *display;                        /* its memory, then the control words */
+static bool our_fast;
+static uint8_t dframe[260], dreply[270];
+static unsigned dfill, dlength;
+static uint32_t dreply_at;
+
+void hal_screen_send(void) {}
+void hal_screen_speed(bool fast) { our_fast = fast; }
+bool hal_clock_good(void) { return true; }
+
+static void
+display_take(uint8_t byte)
+{
+    if (dfill == 0 && byte != 0x5A)
+        return;
+    if (dfill == 1 && byte != 0xA5) {
+        dfill = 0;
+        return;
+    }
+    dframe[dfill++] = byte;
+    if (dfill < 4 || dfill < 3u + dframe[2])
+        return;
+    dfill = 0;
+    unsigned where = 2u * (unsigned)(dframe[4] << 8 | dframe[5]), n = dframe[2];
+    memcpy(dreply, "\x5A\xA5\x03\x82OK", 6);
+    dlength = 6;
+    dreply_at = ms + 3;
+    if (dframe[3] == 0x82) {
+        memcpy(display + where, dframe + 6, n - 3);
+        if (where == 0x18)                         /* register 0C: speed */
+            display[SCREEN_BYTES + 2] = dframe[9] == 4;
+    } else if (dframe[3] == 0x83) {
+        n = dframe[6];
+        dreply[2] = (uint8_t)(4 + 2 * n);
+        memcpy(dreply + 3, dframe + 3, 4);
+        memcpy(dreply + 7, display + where, 2 * n);
+        dlength = 7 + 2 * n;
+    }
+}
+
+static void
+display_tick(void)
+{
+    static bool was_on;
+    uint8_t *control, byte;
+    bool heard;
+
+    if (!display)
+        return;
+    if (pi_screen >= 0) {                       /* as OpenOCD would move it */
+        unsigned char c;
+        struct pollfd p = { .fd = pi_screen, .events = POLLIN };
+        while (poll(&p, 1, 0) > 0 && p.revents & POLLIN && mailbox_offer(CH_SCREEN, NULL)
+               && read(pi_screen, &c, 1) == 1)
+            mailbox_offer(CH_SCREEN, &c);
+        while (mailbox_take(CH_SCREEN, &c))
+            (void)!write(pi_screen, &c, 1);
+    }
+    control = display + SCREEN_BYTES;
+    if (!control[0]) {
+        was_on = false;
+    } else if (!was_on) {                       /* loses its memory and its speed with the power */
+        memset(display, 0, SCREEN_BYTES);
+        control[2] = 0;
+        dfill = dlength = 0;
+        was_on = true;
+    }
+    heard = control[0] && control[2] == our_fast;
+    for (int i = 0; i < (our_fast ? 80 : 11) && screen_next(&byte); i++)
+        if (heard)
+            display_take(byte);
+    if (control[1] && heard) {
+        const uint8_t key[] = { 0x5A, 0xA5, 6, 0x83, SCREEN_KEYS >> 8, SCREEN_KEYS & 255, 1, 0, control[1] };
+        control[1] = 0;
+        for (unsigned i = 0; i < sizeof key; i++)
+            screen_rx(key[i]);
+    }
+    if (dlength && ms >= dreply_at) {
+        for (unsigned i = 0; heard && i < dlength; i++)
+            screen_rx(dreply[i]);
+        dlength = 0;
+    }
 }
 
 /* ---- up-camera ---- */
@@ -244,11 +340,27 @@ camera_tick(void)
     }
 }
 
+static int
+terminal(void)
+{
+    struct termios raw;
+    int slave, master = posix_openpt(O_RDWR | O_NOCTTY);
+
+    if (master < 0 || grantpt(master) || unlockpt(master))
+        exit(1);
+    slave = open(ptsname(master), O_RDWR | O_NOCTTY);   /* keeps the line up between clients */
+    if (slave < 0 || tcgetattr(slave, &raw))
+        exit(1);
+    cfmakeraw(&raw);
+    tcsetattr(slave, TCSANOW, &raw);
+    puts(ptsname(master));
+    return master;
+}
+
 int
 main(int argc, char **argv)
 {
-    struct termios raw;
-    int slave;
+    const char *shared = NULL;
 
     at[M_X] = 8000;
     at[M_YL] = at[M_YR] = 8000;
@@ -261,6 +373,10 @@ main(int argc, char **argv)
             fault = argv[i + 1];
         } else if (!strcmp(argv[i], "--camera")) {
             camera = argv[i + 1];
+        } else if (!strcmp(argv[i], "--abandon")) {      /* ms, instead of 15 minutes */
+            proto_abandoned_ms = atoi(argv[i + 1]);
+        } else if (!strcmp(argv[i], "--screen")) {
+            shared = argv[i + 1];
         } else if (!strcmp(argv[i], "--start")) {
             int n = sscanf(argv[i + 1], "%d,%d,%d,%d", &at[M_X], &at[M_YL], &at[M_Z], &at[M_YR]);
             if (n < 3)
@@ -273,15 +389,16 @@ main(int argc, char **argv)
     }
     if (speed > 1)                              /* the host's heartbeat runs in real time */
         proto_host_timeout_ms = (uint32_t)(1000 * speed);
-    wire = posix_openpt(O_RDWR | O_NOCTTY);
-    if (wire < 0 || grantpt(wire) || unlockpt(wire))
-        return 1;
-    slave = open(ptsname(wire), O_RDWR | O_NOCTTY);     /* keeps the line up between clients */
-    if (slave < 0 || tcgetattr(slave, &raw))
-        return 1;
-    cfmakeraw(&raw);
-    tcsetattr(slave, TCSANOW, &raw);
-    puts(ptsname(wire));
+    wire = terminal();
+    if (shared) {
+        int file = open(shared, O_RDWR);
+        if (file < 0)
+            return 1;
+        display = mmap(NULL, SCREEN_BYTES + 64, PROT_READ | PROT_WRITE, MAP_SHARED, file, 0);
+        if (display == MAP_FAILED)
+            return 1;
+        pi_screen = terminal();
+    }
     fflush(stdout);
     real_start = seconds();
     firmware_main();

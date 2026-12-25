@@ -58,6 +58,7 @@ DOING = {"home": "Homing", "move": "Moving", "jog": "Moving", "feed": "Advancing
          "_inspect": "Checking with the camera", "place": "Placing", "discard": "Throwing the part away",
          "locate_board": "Finding the board", "change_nozzle": "Changing the nozzle", "rehearse_change": "Rehearsing a nozzle change"}
 HOLDER_X = {True: {1: 0.0, 2: 0.0, 3: 47.5}, False: {1: -15.0, 2: 15.0, 3: 32.5}}      # open point, place; from the gap
+HEALTH_S = 5.0                   # how often to ask the main board how it is
 JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
 
 
@@ -124,6 +125,8 @@ class Machine:
         self.last_look = None
         self._last_used = time.monotonic()
         self.homed = False
+        self.connected = True
+        self.board = {}                       # the main board's own report
         self.position = dict.fromkeys("XYZIJ", 0.0)
         self.actuators = dict.fromkeys(ACTUATORS, False)
         self.held = {1: None, 2: None}
@@ -187,26 +190,91 @@ class Machine:
         self.armed = False
         self.homed = False
         self.stopped = reason
-        self.link.realtime(STOP)
+        try:
+            self.link.realtime(STOP)
+        except OSError as error:              # the board stops by itself a second after the link goes
+            self.log("error", "stop could not be sent: %s" % error)
         # Repeat, in case the byte landed just before a command started.
         deadline = time.monotonic() + 2.0
         while self._in_flight and time.monotonic() < deadline:
             time.sleep(0.02)
-            self.link.realtime(STOP)
+            with contextlib.suppress(OSError):
+                self.link.realtime(STOP)
         self.log("stop", reason)
         return {"stopped": not self._in_flight,
                 "can_interrupt_moves": "stop" in self.caps}
 
     def _housekeeping(self):
+        look, retry = time.monotonic() + HEALTH_S, 0.0
         while not self._closing.wait(0.25):
             try:
-                if "watchdog" in self.caps:
+                if "watchdog" in self.caps and not self.link.lost:
                     self.link.realtime(HEARTBEAT)
             except Exception as error:
-                self.disarm("link lost: %s" % error)
+                self._link_down("link lost: %s" % error)
+            now = time.monotonic()
+            if self.link.lost:
+                self._link_down("the main board isn't answering")
+                if now > retry:
+                    self._link_back()
+                    retry = time.monotonic() + 2
+            elif now > look and "health" in self.caps:
+                self._health()
+                look = time.monotonic() + HEALTH_S
             if (self.cfg.arm_idle_s and self.armed and self._depth == 0
                     and time.monotonic() - self._last_used > self.cfg.arm_idle_s):
                 self.disarm("disarmed after being idle")
+
+    def _link_down(self, reason):
+        if self.connected:
+            self.connected = False
+            self.homed = False
+            self.stopped = reason
+            self.armed = False
+            self.log("link", reason)
+
+    def _link_back(self):
+        try:
+            self.link.resync()
+        except LinkError:
+            return
+        with self._lock:
+            self.connected = True
+            self.homed = False                # whatever happened meanwhile, home first
+        self.log("link", "the main board is back")
+        self._health()
+
+    def _health(self):
+        """Ask the board how it is. Finds out if it restarted while nobody was talking to it."""
+        if not self._lock.acquire(blocking=False):
+            return                            # busy: its commands will tell
+        try:
+            lines = self.link.command("M122", timeout=3)
+        except LinkError:
+            return
+        finally:
+            self._lock.release()
+        words = dict(w.split(":", 1) for line in lines if line.startswith("ok ") for w in line.split()[1:] if ":" in w)
+        log = [line[4:] for line in lines if line.startswith("log ")]
+        before, self.board = self.board, {**{k.lower(): v for k, v in words.items()}, "log": log}
+        try:
+            restarted = before and int(self.board["up"]) < int(before["up"])
+        except (KeyError, ValueError):
+            return
+        if restarted:
+            self.homed = False
+            self.stopped = "the main board restarted (%s)" % self.board.get("reset", "unknown reason")
+            self.disarm(self.stopped)
+            self.log("link", self.stopped)
+        elif self.homed and self.board.get("homed") == "0":
+            self.homed = False                # for example Stop on the start page
+
+    def lend_screen(self, on):
+        """Ask the main board for its touchscreen, or give it back. Moves nothing, so it needs no arming."""
+        try:
+            self.link.command("M850 S%d" % bool(on), timeout=90)
+        except LinkError as error:
+            raise MachineError("main board: %s" % error) from error
 
     def close(self):
         self._closing.set()
@@ -219,6 +287,7 @@ class Machine:
                 "actuators": dict(self.actuators),
                 "held": {str(n): dict(p) if p else None for n, p in self.held.items()},
                 "board_shift": list(self.board_shift), "rack": self.rack and self.rack.as_dict(),
+                "connected": self.connected, "board": dict(self.board),
                 "capabilities": sorted(self.caps), "camera": self.camera is not None}
 
     # -- low level

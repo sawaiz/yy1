@@ -31,7 +31,7 @@ volatile bool machine_homed;
 /* Why the nozzle rotation drivers are on. Left on they overheat the head. */
 enum { HOLD_VAC1 = 1, HOLD_VAC2 = 2, HOLD_MOVED = 4, HOLD_FORCED = 8 };
 static unsigned holds;
-static bool powered;
+static bool powered, pump;
 
 /*
  * Where the nozzle holder is, and whether a nozzle may be inside it. While it
@@ -432,8 +432,11 @@ switch_output(int output, bool on)
     uint32_t lock = hal_lock();
     bool allowed = !motion_aborted;
 
-    if (allowed)
+    if (allowed) {
         hal_out(output, on);
+        if (output == OUT_PUMP)
+            pump = on;
+    }
     hal_unlock(lock);
     return allowed;
 }
@@ -550,4 +553,25 @@ machine_motors_off(void)
     }
     holds = 0;
     powered = false;
+}
+
+void
+machine_all_off(void)
+{
+    machine_motors_off();
+    for (int i = 0; i < OUTPUTS; i++)
+        hal_out(i, false);
+    pump = false;
+}
+
+bool
+machine_part_held(void)
+{
+    return (holds & HOLD_VAC1 && !hal_in(IN_NO_PART1)) || (holds & HOLD_VAC2 && !hal_in(IN_NO_PART2));
+}
+
+bool
+machine_anything_on(void)
+{
+    return machine_homed || powered || holds || pump;
 }

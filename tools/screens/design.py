@@ -14,8 +14,8 @@ BLACK, RAISED, LINE = "#000000", "#1a201d", "#2c3530"
 WHITE, SOFT, GREEN, BRIGHT = "#f4f7f5", "#a3aea8", "#17653a", "#58c486"
 RED, AMBER, WAITING = "#9c1f1f", "#f0a630", "#5a655f"
 SMALLEST = 72
-JOB, LOAD, MOVE, MACHINE, EMPTY, PROBLEM, STOPPED = range(40, 47)
-PAGES = {"job": JOB, "load": LOAD, "move": MOVE, "machine": MACHINE, "empty": EMPTY, "problem": PROBLEM, "stopped": STOPPED}
+JOB, LOAD, MOVE, MACHINE, EMPTY, PROBLEM, STOPPED, START = range(40, 48)
+PAGES = {"job": JOB, "load": LOAD, "move": MOVE, "machine": MACHINE, "empty": EMPTY, "problem": PROBLEM, "stopped": STOPPED, "start": START}
 PRESSED = 20                    # the pressed look of page 40 is picture 60, and so on
 ICON_FILE = 61
 BIG_FILE = 18                   # large figures
@@ -25,7 +25,7 @@ KEYS = 0x2F00                   # every tap reports its key number here
 TABS = ((JOB, "Job", "job"), (LOAD, "Load", "reel"), (MOVE, "Move", "move"), (MACHINE, "Machine", "gear"))
 KEY_NAMES = ["", "stop", "arm", "main", "skip", "previous", "loaded", "discard", "x-", "x+", "y-", "y+", "home", "step0", "step1", "step2",
              "vacuum1", "vacuum2", "pump", "up1", "down1", "left1", "right1", "up2", "down2", "left2", "right2", "retry", "stop_job", "agent"] \
-    + ["tab_%s" % t[1].lower() for t in TABS]
+    + ["tab_%s" % t[1].lower() for t in TABS] + ["all_off"]
 KEY = {n: i for i, n in enumerate(KEY_NAMES) if n}
 ART = {
     "play": '<path d="M7 4l13 8-13 8z" fill="C" stroke="none"/>', "pause": '<path d="M8 5v14M16 5v14" stroke-width="4"/>',
@@ -111,18 +111,21 @@ class Design:
 
 
 class Page:
-    def __init__(self, design, number, tab=None):
+    def __init__(self, design, number, tab=None, own=True):
+        """own=False: a page the main board draws without the Pi, so it has Stop but no menu and no Arm."""
         self.d, self.number, self.title = design, number, next(k for k, v in PAGES.items() if v == number)
         self.back, self.up, self.down, self.fields, self.touch, self.areas, self.previews = [], [], [], [], [], [], []
         design.pages.append(self)
         self.back.append(rect(0, 0, W, H, BLACK))
-        for i, (page, name, symbol) in enumerate(TABS):
+        for i, (page, name, symbol) in enumerate(TABS if own else ()):
             on, y = page == (tab or number), i * 116
             look = lambda back, ink: place(0, y, rect(0, 0, 112, 116, back) + art(symbol, 56, 44, 38, ink) + label(56, 94, name, 20, ink, 500, "middle"))
             self.tap("tab_" + name.lower(), 0, y, 112, 116, page, look(GREEN if on else BLACK, WHITE if on else SOFT), look(LINE, WHITE))
         stop = rect(0, 464, 112, 136, RED) + art("stop", 56, 516, 46) + label(56, 576, "Stop", 24, WHITE, 700, "middle")
         self.tap("stop", 0, 464, 112, 136, None, stop, stop + rect(0, 464, 112, 136, "#ffffff", 'fill-opacity="0.25"'))
         self.line(112, 0, 2, H)
+        if not own:
+            return
         self.line(114, 72, 910, 2)
         self.states("state", 138, 16, 190, 40, [rect(0, 13, 14, 14, c) + caption(26, 27, s, c) for s, c in (
             ("Not armed", SOFT), ("Ready", BRIGHT), ("Working", BRIGHT), ("Paused", AMBER), ("Needs you", AMBER), ("Stopped", "#ff8a80"))])
@@ -290,6 +293,25 @@ def design():
         p.back.append(label(138, 284 + i * 44, t, 30))
     p.back.append(label(138, 440, "The motors may still be powered, and a part may still be on the nozzle.", 24, AMBER))
     p.button("home", 138, 480, 862, 100, "Home machine", "home", GREEN, 32)
+
+    p = Page(d, START, own=False)
+    p.back.append(art("gear", 56, 60, 44, SOFT) + label(138, 48, "NeoDen YY1", 28, SOFT, 500))
+    p.text("boot_time", 860, 22, 140, 24, WHITE, 1)
+    p.line(114, 72, 910, 2)
+    lamp = [rect(0, 0, 14, 14, c) for c in (SOFT, BRIGHT, AMBER)]
+    p.states("lamp_headline", 138, 116, 14, 14, lamp)
+    p.text("boot_headline", 168, 98, 832, 36)
+    p.text("boot_advice", 138, 154, 862, 24, SOFT)
+    p.line(114, 204, 910, 2)
+    for i, (words, name) in enumerate((("Main board", "board"), ("Feeder needle", "needle"), ("Part on a nozzle", "part"),
+                                       ("Up-camera", "camera"), ("Controller", "controller"))):
+        y = 206 + i * 46
+        p.back.append(label(138, y + 32, words, 24, SOFT))
+        p.states("lamp_" + name, 460, y + 16, 14, 14, lamp)
+        p.text("boot_" + name, 488, y + 9, 512)
+        p.line(114, y + 46, 910, 1)
+    p.text("boot_version", 138, 444, 862, 24, SOFT)
+    p.button("all_off", 138, 484, 862, 96, "Switch motors, pump and vacuum off", "power", RAISED, 28)
     return d
 
 

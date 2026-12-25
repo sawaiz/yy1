@@ -24,6 +24,7 @@ static volatile uint8_t count;                  /* sticks at 255 */
 static volatile uint32_t last_byte;
 static uint8_t view;
 static bool lit;
+static volatile bool heard;
 
 void
 camera_rx(uint8_t byte)
@@ -33,6 +34,13 @@ camera_rx(uint8_t byte)
     if (count < 255)
         count++;
     last_byte = hal_ms();
+    heard = true;
+}
+
+bool
+camera_heard(void)
+{
+    return heard;
 }
 
 static void

@@ -84,7 +84,7 @@ coordinates and rotation offsets per footprint, and shows the result over the bo
 ## Order of work
 
 1. ~~Up-camera measurements in our firmware~~ Built. Next: a real nRF9151 ([REAL_TESTS.md](REAL_TESTS.md))
-2. Commands over the `D C G` pads, with the job runner on the Pi
+2. ~~Commands over the `D C G` pads, with the job runner on the Pi~~ [Built](STARTUP.md). Next: try it on the real Pi
 3. KiCad import and the Load page
 4. First power-up from [BRINGUP.md](BRINGUP.md)
 5. Shaper measurement and tuning

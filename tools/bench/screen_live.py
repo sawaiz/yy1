@@ -7,7 +7,6 @@ Needs our pages on the display (screen_install.py). The main board is held still
 """
 import pathlib
 import sys
-import threading
 import time
 
 ROOT = pathlib.Path(__file__).parents[2]
@@ -18,69 +17,12 @@ from ports import Bench  # noqa: E402
 
 from yy1 import touchscreen as t  # noqa: E402
 from yy1.config import Config  # noqa: E402
+from yy1.display import DisplayLink as Link  # noqa: E402
 from yy1.jobs import JobRunner  # noqa: E402
 from yy1.loading import Loading  # noqa: E402
 from yy1.machine import Machine  # noqa: E402
 from yy1.panel import Panel  # noqa: E402
 from yy1.sim import SimBoard, SimCamera, SimWorld  # noqa: E402
-
-
-class Link:
-    """The display's memory over serial. Button presses that arrive in between are kept, never dropped."""
-
-    def __init__(self, port):
-        self.port, self.raw, self.events, self.acks, self.answer = port, b"", [], 0, None
-        self.lock = threading.RLock()
-
-    def poll(self):
-        with self.lock:
-            self.raw += self.port.read()
-            while len(self.raw) >= 3:
-                if self.raw[:2] != b"\x5A\xA5":
-                    self.raw = self.raw[1:]
-                    continue
-                size = self.raw[2]
-                if len(self.raw) < 3 + size:
-                    break
-                frame, self.raw = self.raw[3:3 + size], self.raw[3 + size:]
-                if frame[:1] == b"\x82":
-                    self.acks += 1
-                elif frame[:1] == b"\x83" and len(frame) >= 4:
-                    address, data = int.from_bytes(frame[1:3], "big"), frame[4:]
-                    if self.answer == (address, frame[3]):
-                        self.answer = data
-                    else:
-                        self.events.append((address, data))
-
-    def _send(self, body, done):
-        for _ in range(4):
-            self.port.send(bytes([0x5A, 0xA5, len(body)]) + body)
-            end = time.monotonic() + .4
-            while time.monotonic() < end:
-                self.poll()
-                if done():
-                    return
-                time.sleep(.003)
-        raise OSError("the display isn't answering")
-
-    def write(self, address, data):
-        with self.lock:
-            for i in range(0, len(data), 240):
-                self.acks = 0
-                self._send(b"\x82" + (address + i // 2).to_bytes(2, "big") + data[i:i + 240], lambda: self.acks)
-
-    def read(self, address, words):
-        with self.lock:
-            self.answer = (address, words)
-            self._send(b"\x83" + address.to_bytes(2, "big") + bytes([words]), lambda: isinstance(self.answer, bytes))
-            answer, self.answer = self.answer, None
-            return answer
-
-    def take(self):
-        self.poll()
-        with self.lock:
-            events, self.events = self.events, []
-        return events
 
 
 def check(run, link, panel, machine, jobs):

@@ -83,6 +83,8 @@ Done on SN 1645 on 25 December 2026, over the display's own serial line, with Ne
 
 Drawings from the same source as the files, with example values.
 
+An eighth page, for [starting up](STARTUP.md), is drawn by the main board itself. It is built but not loaded yet.
+
 ### The design
 
 A control console: black, thin lines, dark green for the main action and for progress. Amber means it needs you, and red is only for Stop. The
@@ -109,7 +111,7 @@ A control console: black, thin lines, dark green for the main action and for pro
 
 ### How it works
 
-- **Pages** 40 to 46, with their pressed looks as pictures 60 to 66. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
+- **Pages** 40 to 47, with their pressed looks as pictures 60 to 67. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
   `5A00 0039` to register `0xDE` selects our pictures; `5A00 0020` selects NeoDen's. After a power cycle the display uses NeoDen's again.
 - **Fields and buttons** are added to files 14 and 13. All of NeoDen's entries stay as they were. The display reads these two files only when it
   starts, so it needs a restart: `5A A5 07 82 0004 55AA 5AA5`.
