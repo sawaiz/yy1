@@ -130,6 +130,15 @@ touch areas of at least 56 pixels (about 8 mm), and a word or symbol beside ever
 
 The on-screen Stop works only while a controller is listening. It never replaces the power switch.
 
+### Design options
+
+**Drawings only, waiting for a choice.** Black with dark green, no Camera page, and the camera's result shown on the job and problem pages. The smallest
+touch area is 76 px (about 11 mm). Drawn and checked by [`options.py`](../tools/screens/options.py).
+
+| A: Tiles | B: Console | C: Glance |
+|---|---|---|
+| ![Option A](images/options/option-a.png) | ![Option B](images/options/option-b.png) | ![Option C](images/options/option-c.png) |
+
 ### Live text
 
 **Not loaded on the real display yet.** This is on the `smooth-text` branch until it is.
