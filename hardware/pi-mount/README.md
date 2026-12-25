@@ -6,12 +6,22 @@ Holds a Raspberry Pi Zero W on the YY1's main board (`TY309 v1.4`), wired to the
 ![Parts](../../docs/images/pi-mount-parts.jpg)
 
 ## You need
-- `pi-mount.stl` in PLA: 0.2 mm layers, 3 walls, no supports, flat side down as it opens
+- `pi-mount.stl`, printed in PETG as below
 - 2 resistors, 100 Ω, 1/4 W
-- 2 screws, **M2.5 x 8 mm**. They cut their own thread, so stop when snug
+- 2 screws, **M2.5 x 8 or 10 mm**, and 2 plain M2.5 nuts (5 mm across flats, 2 mm thick; not lock nuts)
 - Hook-up wire, 22 to 26 AWG, and thin heat-shrink
-- 1 screw for the board: the same thread as the one you take out (probably M3), but 3 mm longer
+- 1 screw for the board: the same thread as the one you take out (probably M3), but 3 mm longer, or 3.5 mm with a washer
 - A small piece of **thin** double-sided tape, 0.2 mm or less. Not VHB foam, which would tilt the block
+
+## Print it
+For a Prusa Core One with the 0.4 mm nozzle, in PETG:
+
+1. Open the STL as it is, flat side down. Use `0.20mm STRUCTURAL`, 4 perimeters, 40% infill, no supports. PETG can bond too hard to a smooth sheet, so use a textured or satin one.
+2. Slice, drag the layer slider to **11.4 mm**, right-click its `+` and choose **Add pause print**. The pause must come *before* the 11.4 mm layer prints.
+3. At the pause, press a nut flat into each six-sided pocket. It must sit **below** the plastic around it, or the nozzle will hit it. If it doesn't, leave it out and stop the print.
+4. Resume. The next layers seal the nuts in.
+
+Try a nut in the pocket before you commit: they are 5.25 mm across, set by `NUT` in `make_steps.py`. If the layer height isn't 0.2 mm, pause at the first layer above 11.2 mm.
 
 ## Wiring
 ![Wiring](../../docs/images/pi-debug-wiring.svg)
@@ -33,33 +43,28 @@ Holds a Raspberry Pi Zero W on the YY1's main board (`TY309 v1.4`), wired to the
 6. Put thin tape under the large foot, so the block can't turn, and fit the longer screw. Stop when snug: check that it clamps the block and doesn't bottom out.
 7. Join the three wires to the resistor tops and the `G` wire. Cover every joint with heat-shrink: the holes are only 2.54 mm apart.
 8. Check with a meter from the Pi's pins: about 100 Ω from 18 to `D` and from 16 to `C`, near zero from 14 to `G`, and no short between any two.
-9. Screw the Pi on, with the wires lying under it.
+9. Screw the Pi on, with the wires lying under it. Stop when snug.
 
 ![Where it sits](../../docs/images/pi-mount-board-fit.jpg)
 
 Green: where the block touches the board. White: the board's screw. Blue: the Pi. The photo is of another YY1 with the same board version ([mdepx](https://github.com/mdepx/neodenyy1)).
 
 ## Wi-Fi
-**The rear cover is metal, so expect weak Wi-Fi with it closed.** No spot on this board avoids that. The cover's two cut-outs don't help: they sit over the pump, for its air tubes, about 60 mm to the side of the board.
+**If the rear cover is plastic, the Pi's own antenna should work inside the case.** If it is metal, expect a weak signal with it closed. To tell them apart, use a multimeter on bare spots, such as inside a screw hole: metal beeps. A magnet only finds steel, not aluminium.
 
-Test it first: run the Pi in place and compare `iw dev wlan0 link` with the cover off and on. Better than about -65 dBm with the cover on is comfortable. Worse than about -75 dBm needs one of these:
+Either way, run the Pi in place and compare `iw dev wlan0 link` with the cover off and on. Better than about -65 dBm with it on is comfortable. If it is worse than about -75 dBm, use a USB Wi-Fi adapter on a short cable, run out where the air tubes leave.
 
-| Fix | Changes | Notes |
-|---|---|---|
-| **USB Wi-Fi adapter outside** | None to the YY1 or Pi | A micro USB adapter cable in the Pi's `USB` socket, run out where the tubes leave. Simplest and strongest |
-| **Printed plastic cover** | Swaps the metal cover, which you keep | Clears the way for the Pi's own antenna. About 320 mm long, so it prints in two halves. Not designed yet: it needs caliper sizes |
-
-Nothing is printed within 8 mm below the antenna, which is on the lower edge between the HDMI and USB sockets. Keep cables off it.
+Nothing is printed within 10 mm below the antenna, which is on the lower edge between the HDMI and USB sockets. Keep cables off it.
 
 ## Power
 **For now, use the Pi's own power USB socket.** For later, the best 5 V point looks like the red and black wires of the `Display` cable (`P10`), to Pi pins 4 and 6. It is labelled 5 V but hasn't been measured, so do the [load test](../../docs/BRINGUP.md) first. **Never connect USB power and the internal 5 V at the same time.**
 
 ## What was checked
-- In CAD, nothing collides: the mount, a [Zero W](../reference/README.md), the [YY1 board](../reference/README.md), a USB power plug, the screw head, and 1.2 mm of solder under the HDMI and power sockets. See `pi-mount-assembly.step`.
+- In CAD, nothing collides: the mount, a [Zero W](../reference/README.md), the [YY1 board](../reference/README.md), a USB power plug, the screw head with a washer, two 10 mm Pi screws, space for the resistors, and 1.2 mm of solder under the HDMI and power sockets. See `pi-mount-assembly.step`.
+- PrusaSlicer 3.0 beta, Core One 0.4 HF, Generic PETG, preset walls and infill: about 20 minutes, 6 g, no supports. The only open span is the one over the nuts. 4 perimeters and 40% infill take a little longer.
+- The screw holes are closed at the bottom, so a 10 mm screw can't reach the 24 V joints under that end.
 - Two 2.5 mm resistor bodies side by side have only 0.04 mm between them. Touching bodies are fine, touching leads are not.
 - The position on the board comes from a photo, so allow about 0.5 mm. The slot in the tab takes up some of that, and step 5 is what proves it.
-- The top of the Pi ends up about 17 mm above the board. Our 3D model puts the rear cover about 59 mm above it.
-
-PLA softens at about 60 °C. Feel the mount after the first long run, and print it in PETG if it gets warm.
+- The top of the Pi ends up about 20 mm above the board. Our 3D model puts the rear cover about 59 mm above it.
 
 Sizes are at the top of `make_steps.py`, which writes the build steps for [SolidCraft](https://pypi.org/project/solidcraft/).
