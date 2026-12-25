@@ -41,7 +41,7 @@ def test_arming_code_is_single_use_and_locks_out(make_rig):
 def test_part_really_lands_on_target(make_rig, seed, slot, nozzle, rotation):
     rig = make_rig(speed=2000, seed=seed).ready()
     m = rig.machine
-    m.locate_board(3, 3)
+    m.locate_board([(3, 3)])
     m.pick(slot, nozzle)
     m.inspect(nozzle, "NRF9151", rotation)
     m.place(nozzle, 42.5, 61.25, rotation)

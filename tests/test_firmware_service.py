@@ -1,5 +1,6 @@
 """The Pi service driving the real firmware core through a serial port."""
 import math
+import re
 import subprocess
 import threading
 import time
@@ -28,7 +29,7 @@ class Twin(Link):
     """
 
     def __init__(self, link, board):
-        self.link, self.board, self.lines = link, board, []
+        self.link, self.board, self.lines, self.marks_seen = link, board, [], 0
 
     def command(self, line, timeout=60.0):
         real = self.link.command(line, timeout)
@@ -38,6 +39,10 @@ class Twin(Link):
         simulated = self.board.command(line)
         if line.startswith(("M105", "M820")):
             return simulated                     # only the simulator has parts
+        if line.startswith("M822"):              # both have the marks, and the firmware counts its own steps
+            got, meant = ([int(n) for n in re.findall(r":(\d+)", r[0])] for r in (real, simulated))
+            assert len(got) == len(meant) and all(abs(a - b) < 60 for a, b in zip(got, meant))
+            self.marks_seen += bool(got)
         assert len(real) == len(simulated)
         return real
 
@@ -45,32 +50,36 @@ class Twin(Link):
         self.link.realtime(byte)
         self.board.realtime(byte)
 
+    def show_marks(self, marks):
+        self.board.show_marks(marks)
+
     def close(self):
         self.link.close()
 
 
 @pytest.mark.parametrize("stock_camera", [False, True])
 def test_whole_job_through_the_firmware(tmp_path, stock_camera):
-    fw = Firmware(tmp_path, speed=100)
     cfg = Config(calibrated=True, settle_s=0)
     world = SimWorld(cfg, speed=5000)
-    board = SimBoard(world, ("stop", "watchdog", "upcam", "holder"))
+    world.board_turn = 0.8
+    spots = [(3.0, 3.0), (150.0, 3.0), (3.0, 180.0)]
+    fw = Firmware(tmp_path, speed=100, marks=[world.on_bed(*m) for m in spots])
+    board = SimBoard(world, ("stop", "watchdog", "upcam", "downcam", "holder"))
     codes = []
     machine = Machine(cfg, Twin(fw.link, board), None if stock_camera else SimCamera(board),
                       codes.append)
     try:
-        assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "holder", "checksum", "health", "screen"}
+        assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "downcam", "holder", "checksum", "health", "screen"}
         machine.arm(codes[-1])
         machine.home()
         runner = JobRunner(machine)
-        # The stock down-camera cannot find board marks yet.
-        text = "\n".join(l for l in EXAMPLE.splitlines()
-                         if not (stock_camera and l.startswith("Fiducial")))
-        job = runner.load("board", text)
+        job = runner.load("board", EXAMPLE.replace("OverallOffsetY,0,", "OverallOffsetY,0,2-X,150,2-Y,3,3-X,3,3-Y,180", 1))
+        assert job.file.marks == tuple(spots)
         runner.start(job.id)
         assert wait_for(lambda: job.state in ("done", "paused", "stopped"), 60)
         assert job.state == "done", job.reason
         assert len(world.placed) == 4 and not world.crashes and not world.dropped
+        assert job.board["turn"] == pytest.approx(0.8, abs=.02) and machine.link.marks_seen == (9 if stock_camera else 0)
 
         # Where the firmware's pulses really put the nozzle when each part let go.
         steps, outputs = fw.replay()
@@ -83,7 +92,7 @@ def test_whole_job_through_the_firmware(tmp_path, stock_camera):
             ox, oy = cfg.nozzle_offsets[nozzle]
             x = at[X] / 160 + ox - cfg.board_origin[0]
             y = 368 - at[YL] / 160 + oy - cfg.board_origin[1]
-            assert math.hypot(x - want.x, y - want.y) < 1.2      # part offset + board shift
+            assert math.hypot(x - want.x, y - want.y) < 1.9      # part offset + board shift and turn
             assert (at[Z] > 0) == (nozzle == 2) and abs(at[Z]) > 1319
         final = steps[-1][1]
         assert final[H1] == final[H2] == 0       # parked, so the drivers could switch off

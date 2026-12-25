@@ -19,6 +19,7 @@ import time
 
 from . import shake
 from .link import HEARTBEAT, STOP, LinkError
+from .marks import StockDownCamera, fit_board, on_board
 from .rack import NozzleProblem, Rack
 from .sim import rotate, wrap
 from .upcam import CameraError, Rejected, StockUpCamera
@@ -43,6 +44,14 @@ class VisionRejected(MachineError):
     pass
 
 
+class MarkError(MachineError):
+    """A board mark is missing or not where it should be."""
+
+
+class NotThere(MarkError):
+    """No mark here; it may be a little further along."""
+
+
 class FeederEmpty(MachineError):
     pass
 
@@ -60,6 +69,9 @@ DOING = {"home": "Homing", "move": "Moving", "jog": "Moving", "feed": "Advancing
          "locate_board": "Finding the board", "change_nozzle": "Changing the nozzle", "rehearse_change": "Rehearsing a nozzle change",
          "_shake": "Shake test"}
 HOLDER_X = {True: {1: 0.0, 2: 0.0, 3: 47.5}, False: {1: -15.0, 2: 15.0, 3: 32.5}}      # open point, place; from the gap
+SQUARE = {"x": 0.0, "y": 0.0, "turn": 0.0, "marks": 0, "error": 0.0}
+ARC_STEP = 3.5                   # mm between looks along the arc; the camera sees 4.8 to each side
+NUDGE = 0.5                      # mm to one side, to check that a mark stays put on the bed
 HEALTH_S = 5.0                   # how often to ask the main board how it is
 JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
 
@@ -108,6 +120,7 @@ class Machine:
         self.caps = link.capabilities()
         if camera is None and "upcam" in self.caps:
             self.camera = StockUpCamera(self._send, cfg)
+        self.mark_camera = camera if hasattr(camera, "find_mark") else StockDownCamera(self._send, cfg) if "downcam" in self.caps else None
         if not link.simulated and "stop" not in self.caps and not cfg.allow_no_stop:
             raise MachineError("this firmware cannot stop a move in progress; "
                                "set allow_no_stop = true to accept that")
@@ -134,7 +147,7 @@ class Machine:
         self.actuators = dict.fromkeys(ACTUATORS, False)
         self.held = {1: None, 2: None}
         self.used = collections.Counter()     # parts taken per tray feeder
-        self.board_shift = (0.0, 0.0)
+        self.board_fit = dict(SQUARE)         # how the board really lies
         self.events = collections.deque(maxlen=500)
         self._event_id = 0
         self._closing = threading.Event()
@@ -312,7 +325,7 @@ class Machine:
                 "agent_allowed": self.agent_allowed, "last_look": self.last_look, "position": dict(self.position),
                 "actuators": dict(self.actuators),
                 "held": {str(n): dict(p) if p else None for n, p in self.held.items()},
-                "board_shift": list(self.board_shift), "rack": self.rack and self.rack.as_dict(),
+                "board_fit": dict(self.board_fit), "rack": self.rack and self.rack.as_dict(),
                 "shake": {"running": self.shaking, "text": self.shake_text},
                 "connected": self.connected, "board": dict(self.board),
                 "capabilities": sorted(self.caps), "camera": self.camera is not None}
@@ -601,13 +614,14 @@ class Machine:
         if part.get("angle_lost"):
             raise MachineError("the nozzle motors rested, so the part may have turned: check it with the camera or throw it away")
         dx = dy = 0.0
-        turn = wrap(rotation - part["feeder_angle"])
+        lies = rotation + self.board_fit["turn"]
+        turn = wrap(lies - part["feeder_angle"])
         seen = part["measured"]
         if seen:
-            turn = wrap(seen["nozzle_angle"] + rotation - seen["angle"])
+            turn = wrap(seen["nozzle_angle"] + lies - seen["angle"])
             dx, dy = rotate(seen["x"], seen["y"], turn - seen["nozzle_angle"])
-        self._nozzle_to(nozzle, cfg.board_origin[0] + self.board_shift[0] + x - dx,
-                        cfg.board_origin[1] + self.board_shift[1] + y - dy, speed, angle=turn)
+        bx, by = on_board(self.board_fit, x, y)
+        self._nozzle_to(nozzle, cfg.board_origin[0] + bx - dx, cfg.board_origin[1] + by - dy, speed, angle=turn)
         self._check_still_held(nozzle, "on the way to the board")
         self._lower(nozzle, height)
         self._release(nozzle)
@@ -848,19 +862,100 @@ class Machine:
         self.log("shake", "shake test finished")
         return True
 
+    def check_marks(self, marks):
+        """The marks as a tuple of (x, y) on the board, or an error."""
+        marks = tuple((float(x), float(y)) for x, y in marks)
+        if len(marks) > 3:
+            raise MachineError("use one, two or three marks")
+        for x, y in marks:
+            finite(x=x, y=y)
+            if not (0 <= x <= self.cfg.board_size[0] and 0 <= y <= self.cfg.board_size[1]):
+                raise MachineError("a mark at %g, %g is outside the board area" % (x, y))
+        for i, a in enumerate(marks):
+            for b in marks[:i]:
+                if math.dist(a, b) < self.cfg.mark_apart_mm:
+                    raise MachineError("marks have to be at least %g mm apart" % self.cfg.mark_apart_mm)
+        return marks
+
+    def forget_board(self):
+        """Take the board to lie exactly where the config says."""
+        self.board_fit = dict(SQUARE)
+
     @operation
-    def locate_board(self, x, y):
-        """Correct the board position from a fiducial at board x, y."""
-        if not self.camera:
-            raise MachineError("no camera link yet")
-        cfg = self.cfg
-        self._travel(cfg.board_origin[0] + x, cfg.board_origin[1] + y)
-        seen = self._camera_call(self.camera.find_fiducial)
-        if seen["confidence"] < cfg.min_confidence or math.hypot(seen["x"], seen["y"]) > 3:
-            raise VisionRejected("fiducial not found at %.2f, %.2f" % (x, y))
-        self.board_shift = (seen["x"], seen["y"])
-        self.log("fiducial", "board shifted by %.3f, %.3f" % self.board_shift)
-        return {"shift_x": seen["x"], "shift_y": seen["y"]}
+    def locate_board(self, marks):
+        """Find the marks at these board positions and correct for how the board lies."""
+        marks = self.check_marks(marks)
+        if not marks:
+            raise MachineError("no marks given")
+        if not self.mark_camera:
+            raise MachineError("this main-board firmware cannot read the down-camera")
+        cfg, (ox, oy) = self.cfg, self.cfg.board_origin
+        self.forget_board()                   # an old answer must not outlive a failed search
+        self.link.show_marks(marks)
+        first, found, guess = marks[0], [], dict(SQUARE)
+        # Nearest first: each one makes the guess for the next, which a turned board moves further, better.
+        for mark in sorted(marks, key=lambda m: math.dist(m, first)):
+            problem = None
+            for lies in self._guesses(guess, found, mark):
+                x, y = on_board(lies, *mark)
+                try:
+                    x, y = self._find_mark("the mark at %g, %g" % mark, ox + x, oy + y)
+                    break
+                except NotThere as error:
+                    problem = problem or MarkError(str(error))
+            else:
+                raise problem
+            found.append((mark, (x - ox, y - oy)))
+            guess = fit_board(found)
+        if guess["error"] > cfg.mark_fit_mm:
+            raise MarkError("the marks don't fit the board: %.2f mm off. Is it the right board, with the right marks?" % guess["error"])
+        if abs(guess["turn"]) > cfg.max_board_turn:
+            raise MarkError("the board is turned %.1f degrees: straighten it" % guess["turn"])
+        self.board_fit = guess
+        self.log("marks", "board shifted by %.3f, %.3f mm" % (guess["x"], guess["y"]) +
+                 (", turned by %.3f degrees, %.3f mm left over" % (guess["turn"], guess["error"]) if len(marks) > 1
+                  else ". One mark cannot show a turn"))
+        return dict(guess)
+
+    def _guesses(self, guess, found, mark):
+        """Ways the board may lie. After one mark, the next can be anywhere on an arc around it."""
+        yield guess
+        if len(found) != 1:
+            return
+        (first, seen), = found
+        step = math.degrees(ARC_STEP / math.dist(first, mark))
+        for n in range(1, math.ceil(self.cfg.max_board_turn / step) + 1):
+            for turn in (n * step, -n * step):
+                dx, dy = rotate(*first, turn)
+                yield {**guess, "x": seen[0] - dx, "y": seen[1] - dy, "turn": turn}
+
+    def _find_mark(self, name, x, y):
+        """Where a mark really is on the bed: centre it, look again, then look from beside it."""
+        cfg, at, spot = self.cfg, (x, y), None
+        for _ in range(4):
+            seen = self._see_mark(name, *at)
+            if math.dist(seen, (x, y)) > cfg.mark_search_mm:
+                raise NotThere("%s seems to be %.1f mm away from where it should be" % (name, math.dist(seen, (x, y))))
+            if spot and math.dist(seen, spot) <= cfg.mark_agree_mm:
+                break
+            at = spot = seen
+        else:
+            raise MarkError("the camera keeps changing its mind about %s" % name)
+        beside = self._see_mark(name, at[0] + NUDGE, at[1] + NUDGE)
+        if math.dist(beside, seen) > 2 * cfg.mark_agree_mm:
+            raise MarkError("%s moved with the camera: dirt on the lens, or the wrong camera scale" % name)
+        return seen
+
+    def _see_mark(self, name, x, y):
+        self._travel(x, y)
+        time.sleep(0 if self.link.simulated else self.cfg.settle_s)
+        try:
+            dx, dy = self.mark_camera.find_mark()
+        except CameraError as error:
+            raise MachineError("down-camera: %s" % error) from error
+        except Rejected as error:
+            raise NotThere("can't see %s (%s)" % (name, error)) from error
+        return x + dx, y + dy
 
     def reload_feeder(self, slot):
         self._feeder(slot)

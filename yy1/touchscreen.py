@@ -140,6 +140,6 @@ def example():
                 address="http://yy1.local", wifi="Connected", shake_text="Homes first, then counts down 10 seconds.", mainboard="Our firmware 0.6", agent=1,
                 problem=1, detail1="Right size not seen often enough. The part is still held.", detail2="32 of 49 placed, about 6 min left",
                 expected="12.1 x 11.1 mm", measured="8.4 x 3.0 mm", holding="2, has a part", discard=2, retry=1, reason="Stopped from the touchscreen",
-                boot_time="0:42", boot_version="Firmware 0.7, last start: power", lamp_headline=0, boot_headline="Starting the controller",
+                boot_time="0:42", boot_version="Firmware 0.8, last start: power", lamp_headline=0, boot_headline="Starting the controller",
                 boot_advice="This usually takes a minute or two. Nothing moves until it's ready.", lamp_board=1, boot_board="Ready", lamp_needle=1, boot_needle="Up",
                 lamp_part=0, boot_part="None held", lamp_camera=1, boot_camera="Heard", lamp_controller=0, boot_controller="Pi is on, starting its software")

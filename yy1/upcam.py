@@ -122,8 +122,5 @@ class StockUpCamera:
         except Exception:
             pass
 
-    def find_fiducial(self):
-        raise CameraError("the stock down-camera is not supported yet")
-
     def image(self, which):
         raise CameraError("the stock cameras cannot send pictures")

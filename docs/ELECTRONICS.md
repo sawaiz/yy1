@@ -8,7 +8,7 @@ Every part that can be seen on the main board (`TY309 v1.4`), what NeoDen's firm
   from what the firmware does.
 - **NeoDen's:** every pin access in the SN 1645 dump, and its set-up code run in an emulator ([`pins.py`](../tools/stock/pins.py),
   [`current.py`](../tools/stock/current.py)).
-- **Ours:** firmware 0.7, `firmware/stm32/hal_stm32.c`.
+- **Ours:** firmware 0.8, `firmware/stm32/hal_stm32.c`.
 
 ## Outputs
 
@@ -34,7 +34,7 @@ Every part that can be seen on the main board (`TY309 v1.4`), what NeoDen's firm
 | Two vacuum sensors | PB3, PD4 | On or off only | Same. **No firmware measures a vacuum level:** the chip's analogue inputs are never used |
 | Touchscreen, `P10` | PA9, PA10 | Yes | Yes |
 | Up-camera, `P9` | PC10, PC11 | Yes | Yes |
-| **Down-camera, `P8`** | PD5, PD6 | Sends and receives | **Only sends.** So no board marks yet |
+| **Down-camera, `P8`** | PD5, PD6 | Sends and receives | Sends, and **receives from 0.8**. Not tried on the machine |
 | **SD card slot** | PC8, PC12, PD2 | Job files | **Not used:** jobs come from the Pi |
 | SD card inserted | PC2 | Yes | Not used |
 | `D C G` | PA13, PA14 | Left on | The link to the Pi |
@@ -69,7 +69,7 @@ at 100 %, so **0.7 still has to show that it loses no steps** at our own speeds.
 
 | Feature | State |
 |---|---|
-| Board marks with the down-camera | Not started. The biggest gap. [How NeoDen does it](DOWN_CAMERA.md) |
+| Board marks with the down-camera | Written in 0.8, in simulation only. [Details](DOWN_CAMERA.md#what-ours-does) |
 | Calibration pages | Partly: ideas in [IDEAS.md](IDEAS.md) |
 | Current that follows the speed | Fixed values for now |
 | Jobs from the SD card, settings kept in the chip | Replaced by the Pi |

@@ -129,4 +129,4 @@ differ from the stock ones at the home position (stock X 2.0, Y 367.0; ours are 
 | 5 | Moves always finish or are stopped; the target cannot change |
 | Gantry squaring | Same method, but refuses if the sides differ by over 3 mm |
 | 8 to 14 | The Python importer reads signs, quotes and full names |
-| 3, 4, 6, 7 | Up-camera answers must be exactly 10 bytes, the right size, and agree across thresholds. Big parts need vacuum. The down-camera is not done |
+| 3, 4, 6, 7 | Up-camera answers must be exactly 10 bytes, the right size, and agree across thresholds. Big parts need vacuum. Board marks have to stay put when the head moves, and fit each other |

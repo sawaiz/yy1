@@ -93,17 +93,41 @@ checksum. An answer is dropped after about 1 s if nothing more arrives and nobod
 
 Whether the camera ever really sends such answers isn't known. In our tests it stayed silent when it found nothing **[real]**.
 
-## What ours should do
+## What ours does
 
-Nothing below is built yet.
+Written in firmware 0.8 (`M822`) and the Pi service (`yy1/marks.py`). **It has only run in simulation.** Loose parts are not done yet.
 
-1. **Receive on PD6**, the way the up-camera already works, with the buffer cleared before each question.
-2. **Use the same commands and scales**, starting with NeoDen's five searches.
-3. **Look twice.** Centre the mark, look again, and reject it if the two disagree or it is too far away.
-4. **Use two or three marks** so that turning and stretch are corrected too.
-5. **Save the mark from the measurement**, not from where the head was jogged to.
-6. **Refuse a count of 0** for loose parts, and turn the part by its real angle.
-7. **Check the scale and direction first** by moving the head a known distance over one mark. Real mark answers haven't been seen yet: no mark was in view when we tried.
+At every start and resume of a job:
+
+1. Move the camera to where the first mark should be and try NeoDen's five searches, beginning with the one that worked last.
+2. Centre the mark and look again. The two looks have to agree within 0.05 mm.
+3. Move 0.5 mm aside and look once more. **The mark has to stay where it is on the bed.** This catches a stuck answer, dirt on the lens,
+   and a wrong camera scale or direction.
+4. Do the same for the other marks. If the second isn't where expected, look along the arc where a turned board would put it.
+5. Work out the shift and turn that fit best, and apply them to every part's position and angle.
+
+| Marks | Shift | Turn | Wrong board noticed |
+|---|---|---|---|
+| 1 | Yes | No | No |
+| 2 | Yes | Yes | If their distance is over 0.3 mm out |
+| 3 | Yes | Yes | Yes |
+
+The job pauses before picking anything if a mark isn't seen, the first is over 3 mm from its place, the marks don't fit each other within
+0.15 mm, or the board is turned over 3 degrees. "Try again" looks once more. Skipping a part doesn't get past it.
+
+**Choosing marks:** use two or three, as far apart as possible and at least 20 mm. The first should be the one nearest the board's origin,
+because a turn moves it least. Stretch is measured but not corrected.
+
+**Where to enter them:** on the web page under Job, Board marks; through the API (`POST /api/jobs/ID/marks`); or in the placement file, by adding
+`2-X,..,2-Y,..,3-X,..,3-Y,..` to the end of the `Fiducial` line. Whether NeoDen's firmware still reads such a file hasn't been checked.
+
+### First real test
+
+Someone at the power switch, nothing on the nozzles.
+
+1. Put a board with a clean mark under the camera by jogging, and send `M822 S150 K10 L69`. If the answer is `NONE`, try K 8, 17 and 23.
+2. Jog 1 mm in X and ask again: X should change by 2500 counts, and fall when the head moves right. In Y it should rise when the head moves back.
+3. Only then start a job with marks, with no parts in the feeders.
 
 ## Repeat it
 

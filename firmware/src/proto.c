@@ -422,26 +422,17 @@ do_current(const struct words *w)
     return NULL;
 }
 
-/* M820 S<threshold> W<1 wide, 0 close>: one look by the up-camera, in its own counts. */
 static const char *
-do_look(const struct words *w)
+say_look(enum cam_result result, const uint16_t *answer, const char *field)
 {
-    static const char field[] = "XYWHA";
-    uint16_t answer[5];
-    float s = get(w, 'S');
-
-    if (!only(w, "SW") || !has(w, 'S') || !has(w, 'W'))
-        return "bad gcode";
-    if (!(s >= 1 && s <= 255))
-        return "S must be 1 to 255";
-    switch (camera_measure((uint8_t)s, get(w, 'W') != 0, answer)) {
+    switch (result) {
     case CAM_STOPPED: return "stopped";
     case CAM_NONE: put("ok NONE\n"); break;
     case CAM_GARBLED: put("ok GARBLED\n"); break;
     case CAM_RESTARTED: put("ok RESTARTED\n"); break;
     case CAM_OK:
         put("ok");
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; field[i]; i++) {
             hal_tx(' ');
             hal_tx(field[i]);
             hal_tx(':');
@@ -450,6 +441,41 @@ do_look(const struct words *w)
         put("\n");
     }
     return NULL;
+}
+
+/* M820 S<threshold> W<1 wide, 0 close>: one look by the up-camera, in its own counts. */
+static const char *
+do_look(const struct words *w)
+{
+    uint16_t answer[5];
+    float s = get(w, 'S');
+
+    if (!only(w, "SW") || !has(w, 'S') || !has(w, 'W'))
+        return "bad gcode";
+    if (!(s >= 1 && s <= 255))
+        return "S must be 1 to 255";
+    return say_look(camera_measure((uint8_t)s, get(w, 'W') != 0, answer), answer, "XYWHA");
+}
+
+/* M822 S<threshold> K<kind> L<last>: look for one board mark with the down-camera. K and L are passed on as
+ * NeoDen sends them (8, 10, 17 or 23, and 69); what they mean is unknown. */
+static const char *
+do_mark(const struct words *w)
+{
+    static const char name[] = "SKL";
+    uint8_t value[3];
+    uint16_t answer[4];
+
+    if (!only(w, name))
+        return "bad gcode";
+    for (int i = 0; i < 3; i++) {
+        if (!has(w, name[i]))
+            return "bad gcode";
+        if (!(get(w, name[i]) >= 1 && get(w, name[i]) <= 255))
+            return "S, K and L must be 1 to 255";
+        value[i] = (uint8_t)get(w, name[i]);
+    }
+    return say_look(camera_mark(value[1], value[0], value[2], answer), answer, "XYPQ");
 }
 
 /* M830 X Y U V: head position with nozzle 1 (X, Y) and nozzle 2 (U, V) over the holder's gap. */
@@ -493,7 +519,9 @@ do_health(void)
     put(" SCREEN:");
     put(screen_lent() ? "lent" : screen_ready() ? "ready" : "none");
     put(" UPCAM:");
-    put_int(camera_heard());
+    put_int(camera_heard(CAM_UP));
+    put(" DOWNCAM:");
+    put_int(camera_heard(CAM_DOWN));
     put(" PUMP:");
     put_int(machine_pump_on());
     put(" VAC1:");
@@ -571,7 +599,7 @@ execute(char *line)
         case 105: return do_sensor(&w);
         case 114: do_position(); return NULL;
         case 115:
-            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,holder,checksum,health,screen RESET:");
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,holder,checksum,health,screen RESET:");
             put(hal_reset_cause());
             put("\n");
             return NULL;
@@ -584,6 +612,7 @@ execute(char *line)
         case 800: return do_actuate(&w);
         case 820: return do_look(&w);
         case 821: return camera_rest() ? NULL : "stopped";
+        case 822: return do_mark(&w);
         case 830: return do_holder(&w);
         case 831: return do_swap(&w);
         case 832: return w.seen ? "bad gcode" : machine_holder_clear();

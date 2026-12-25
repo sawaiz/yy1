@@ -41,6 +41,9 @@ class Link:
         """Send one byte without waiting for the command in progress."""
         raise NotImplementedError
 
+    def show_marks(self, marks):
+        """Only the simulator draws the marks a job looks for."""
+
     def close(self):
         pass
 

@@ -10,6 +10,8 @@
  * noise (now and then a home switch reads wrong for one look)
  * --camera: good, silent, short, extra, restart. A stand-in for the stock up-camera, which like
  * the real one ignores an exposure command that comes too soon after a view command.
+ * --marks "X,Y;X,Y": where board marks really are, in mm. The stand-in for the down-camera reports the one in view,
+ * but only to search kind 10, so that the caller has to try more than one. It misbehaves as --camera says too.
  * --screen FILE: a stand-in for the touchscreen. FILE holds its memory (128 KB) and then control words, shared
  * with the test: 0 powered, 1 a key to press, 2 speed (0 = 115200, 1 = 806400). The Pi's end of the screen
  * stream is a second pseudo-terminal, printed on the second line.
@@ -293,15 +295,66 @@ static uint8_t cam_frame[8], cam_reply[40];
 static unsigned cam_fill, cam_length, cam_exposure;
 static uint32_t cam_due, cam_view_at;
 static bool cam_wide, cam_lit, head_light = true;
-static uint32_t head_frame;
+
+/* ---- down-camera ---- */
+
+static float mark[8][2];
+static int marks;
+static uint8_t head_frame[8], head_reply[40];
+static unsigned head_fill, head_length, head_exposure;
+static uint32_t head_due, head_view_at;
+static bool head_wide = true;
+
+static void
+head_tx(uint8_t byte)
+{
+    head_frame[head_fill++] = byte;
+    if (head_frame[0] != 0x55) {
+        head_fill = 0;
+        return;
+    }
+    if (head_fill < 2 || head_fill < 2u + head_frame[1])
+        return;
+    head_fill = 0;
+    switch (head_frame[2]) {
+    case 0x35: head_light = head_frame[3]; break;
+    case 0x32: head_wide = !head_frame[3]; head_view_at = ms; break;
+    case 0x37:
+        if (ms - head_view_at >= 100)
+            head_exposure = head_frame[3];
+        break;
+    case 0x01:
+        if (!head_light || cam_lit || head_wide || head_exposure != 100 || head_frame[4] != 10 || !strcmp(camera, "silent"))
+            break;
+        for (int i = 0; i < marks; i++) {
+            double x = mark[i][0] - at[M_X] / 160.0, y = mark[i][1] - (368 - at[M_YL] / 160.0);
+            unsigned v[4] = { 0, 0, 700, 700 };
+            if (x < -4.7 || x > 4.7 || y < -4.7 || y > 4.7)
+                continue;
+            v[0] = (unsigned)(12000.5 + x * 2500);
+            v[1] = (unsigned)(12000.5 - y * 2500);
+            for (int k = 0; k < 4; k++) {
+                head_reply[2 * k] = (uint8_t)v[k];
+                head_reply[2 * k + 1] = (uint8_t)(v[k] >> 8);
+            }
+            head_length = !strcmp(camera, "short") ? 7 : !strcmp(camera, "extra") ? 9 : 8;
+            if (!strcmp(camera, "restart")) {
+                head_length = 26;
+                memcpy(head_reply, "camera start successfull\r\n", 26);
+                camera = "good";
+                head_exposure = 0;
+            }
+            head_due = ms + 200;
+            break;
+        }
+    }
+}
 
 void
 hal_cam_tx(int which, uint8_t byte)
 {
     if (which == CAM_DOWN) {
-        head_frame = head_frame << 8 | byte;
-        if (head_frame >> 8 == 0x550235)
-            head_light = byte;
+        head_tx(byte);
         return;
     }
     cam_frame[cam_fill++] = byte;
@@ -348,8 +401,13 @@ camera_tick(void)
 {
     if (cam_length && ms >= cam_due) {
         for (unsigned i = 0; i < cam_length; i++)
-            camera_rx(cam_reply[i]);
+            camera_rx(CAM_UP, cam_reply[i]);
         cam_length = 0;
+    }
+    if (head_length && ms >= head_due) {
+        for (unsigned i = 0; i < head_length; i++)
+            camera_rx(CAM_DOWN, head_reply[i]);
+        head_length = 0;
     }
 }
 
@@ -386,6 +444,10 @@ main(int argc, char **argv)
             fault = argv[i + 1];
         } else if (!strcmp(argv[i], "--camera")) {
             camera = argv[i + 1];
+        } else if (!strcmp(argv[i], "--marks")) {
+            for (char *s = argv[i + 1]; s && marks < 8; s = strchr(s, ';') ? strchr(s, ';') + 1 : NULL)
+                if (sscanf(s, "%f,%f", &mark[marks][0], &mark[marks][1]) == 2)
+                    marks++;
         } else if (!strcmp(argv[i], "--abandon")) {      /* ms, instead of 15 minutes */
             proto_abandoned_ms = atoi(argv[i + 1]);
         } else if (!strcmp(argv[i], "--screen")) {

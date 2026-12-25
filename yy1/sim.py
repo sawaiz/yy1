@@ -13,6 +13,7 @@ import time
 import zlib
 
 from .link import HEARTBEAT, STOP, Link, LinkError
+from .upcam import Rejected
 
 WATCHDOG_S = 1.0
 ACTUATORS = "PVWDLRSTBE"
@@ -33,6 +34,10 @@ class SimWorld:
         self.speed = speed            # 1 = real time, 100 = 100x faster
         self.random = random.Random(seed)
         self.board_error = (self.random.uniform(-0.4, 0.4), self.random.uniform(-0.4, 0.4))
+        self.board_turn = 0.0         # degrees about the board's origin
+        self.marks = None             # board marks that are really there; None = the ones a job asks for
+        self.asked_marks = ()
+        self.mark_view = None         # replaces what the down-camera sees, see mark_offset
         self.tape_ready = {s: False for s, f in cfg.feeders.items() if f.kind == "tape"}
         self.empty = set()            # slots with no parts left
         self.taken = set()            # (slot, index) already picked from trays
@@ -49,6 +54,19 @@ class SimWorld:
 
     def sleep(self, seconds):
         time.sleep(seconds / self.speed)
+
+    def on_bed(self, x, y):
+        """Where a point on the board really is."""
+        dx, dy = rotate(x, y, self.board_turn)
+        return (self.cfg.board_origin[0] + self.board_error[0] + dx, self.cfg.board_origin[1] + self.board_error[1] + dy)
+
+    def mark_offset(self, x, y):
+        """The mark nearest to a camera at x, y, from the camera's axis, or None if none is in view."""
+        seen = [(mx - x, my - y) for mx, my in (self.on_bed(*m) for m in (self.asked_marks if self.marks is None else self.marks))]
+        seen = min((s for s in seen if max(map(abs, s)) < 4.7), key=lambda s: math.hypot(*s), default=None)
+        if self.mark_view:
+            return self.mark_view(seen)
+        return seen and tuple(v + self.random.gauss(0, .003) for v in seen)
 
     def part_at(self, x, y):
         """The part under a nozzle: (slot, index, dx, dy) or None."""
@@ -92,7 +110,7 @@ class SimBoard(Link):
                 raise LinkError("bad gcode")
             code, args = "%s%d" % (words[0][0], words[0][1]), dict(words[1:])
             handler = {"G0": self._move, "G28": self._home, "M114": self._position,
-                       "M105": self._sensor, "M800": self._actuate, "M820": self._look,
+                       "M105": self._sensor, "M800": self._actuate, "M820": self._look, "M822": self._mark,
                        "M115": self._identify, "M830": self._holder, "M831": self._swap, "M832": self._free, "M18": self._off}.get(code)
             return (handler(args) or []) if handler else []
 
@@ -217,6 +235,19 @@ class SimBoard(Link):
                   math.radians(turn) * 1000)
         return ["ok X:%d Y:%d W:%d H:%d A:%d" % tuple(max(0, round(c)) for c in counts)]
 
+    def _mark(self, args):
+        """The stock down-camera's raw counts. Only search kind 10 finds these marks."""
+        if "downcam" not in self.caps:
+            raise LinkError("unknown command")
+        seen = args["K"] == 10 and self.world.mark_offset(self.pos["X"], self.pos["Y"])
+        self._run(0.2 if seen else 0.8)
+        if not seen:
+            return ["ok NONE"]
+        return ["ok X:%d Y:%d P:700 Q:700" % (round(12000 + seen[0] * 2500), round(12000 - seen[1] * 2500))]
+
+    def show_marks(self, marks):
+        self.world.asked_marks = marks
+
     def _run(self, seconds, step=None):
         """Let time pass in slices so that a stop lands mid-move."""
         done = 0.0
@@ -336,8 +367,9 @@ class SimBoard(Link):
                 if math.hypot(x - cfg.waste[0], y - cfg.waste[1]) < 8:
                     world.wasted.append(record)
                 elif down and 0 <= x - bx <= cfg.board_size[0] and 0 <= y - by <= cfg.board_size[1]:
-                    record["x"] -= bx + world.board_error[0]
-                    record["y"] -= by + world.board_error[1]
+                    ox, oy = world.on_bed(0, 0)
+                    record["x"], record["y"] = rotate(px - ox, py - oy, -world.board_turn)
+                    record["angle"] = wrap(pa - world.board_turn)
                     world.placed.append(record)
                 elif down and self._pocket(part["slot"], x, y) is not None:
                     world.taken.discard((part["slot"], self._pocket(part["slot"], x, y)))
@@ -361,7 +393,7 @@ class SimBoard(Link):
 
 
 class SimCamera:
-    """Both cameras, without the stock up-camera's quirks (see SimBoard._look)."""
+    """Both cameras, without the stock ones' quirks (see SimBoard._look and _mark)."""
 
     def __init__(self, board):
         self.board, self.world = board, board.world
@@ -384,11 +416,13 @@ class SimCamera:
         return {"x": x - cx + noise(.005), "y": y - cy + noise(.005),
                 "angle": wrap(angle + noise(.05)), "confidence": 0.95}
 
-    def find_fiducial(self):
-        """Fiducial centre relative to the down camera, assuming one is near."""
+    def find_mark(self):
+        """A board mark's centre from the down-camera's axis."""
         self.world.sleep(0.2)
-        return {"x": self.world.board_error[0], "y": self.world.board_error[1],
-                "confidence": 0.95}
+        seen = self.world.mark_offset(self.board.pos["X"], self.board.pos["Y"])
+        if not seen:
+            raise Rejected("nothing seen")
+        return seen
 
     def image(self, which):
         width, height, scale = 160, 120, 6.0

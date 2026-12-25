@@ -57,7 +57,7 @@ def main():
     parser.add_argument("--port", type=int, default=8010)
     parser.add_argument("--sim-speed", type=float, default=1.0)
     parser.add_argument("--sim-camera", choices=("ideal", "stock"), default="ideal",
-                        help="stock: the real up-camera's protocol, but no pictures or board marks")
+                        help="stock: the real cameras' protocol, but no pictures")
     parser.add_argument("--sim-armed", action="store_true", help="start armed; simulator only")
     args = parser.parse_args()
     if args.sim_armed and not args.sim:
@@ -87,7 +87,7 @@ def main():
     if args.sim and cfg.holder is None:
         cfg.holder = (20.0, 6.0)          # placeholder, like the other simulated positions
     if args.sim:
-        link = SimBoard(SimWorld(cfg, speed=args.sim_speed), ("stop", "watchdog", "upcam", "holder"))
+        link = SimBoard(SimWorld(cfg, speed=args.sim_speed), ("stop", "watchdog", "upcam", "downcam", "holder"))
         camera = SimCamera(link)
     elif args.serial:
         link = SerialLink(args.serial)

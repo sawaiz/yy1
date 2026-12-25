@@ -4,14 +4,14 @@ import threading
 import time
 
 from .jobfile import parse
-from .machine import FeederEmpty, MachineError, NozzleError, PickFailed, VisionRejected
+from .machine import FeederEmpty, MachineError, MarkError, NozzleError, PickFailed, VisionRejected
 from .rack import NozzleProblem
 
 FINISHED = ("done", "stopped", "cancelled")
 
 
 def problem_kind(error):
-    return {PickFailed: "pick", VisionRejected: "vision", FeederEmpty: "empty", NozzleError: "nozzle"}.get(type(error), "other")
+    return {PickFailed: "pick", VisionRejected: "vision", FeederEmpty: "empty", NozzleError: "nozzle", MarkError: "mark"}.get(type(error), "other")
 
 
 class Job:
@@ -23,8 +23,8 @@ class Job:
         self.pause = False
         self.changes_done = set()
         self.nozzles = None            # planned at the first start: (from this part on, head, nozzle, place for the old one)
-        self.located = False
-        self.problem = None            # what a person has to sort out: pick, vision, empty, nozzle or other
+        self.board = None              # how the board lay when its marks were last found
+        self.problem = None            # what a person has to sort out: pick, vision, empty, nozzle, mark or other
         self.began = None              # (time, index) of the last start, while it runs
         self.worked, self.through = 0.0, 0     # seconds and parts in earlier runs, so a pause doesn't lose the pace
         self.pace = None               # seconds for each part, from an earlier job, until this one has its own
@@ -54,7 +54,7 @@ class Job:
         out = {"id": self.id, "name": self.name, "state": self.state, "reason": self.reason,
                "total": len(parts), "placed": len(self.placed), "skipped": len(self.skipped),
                "rejects": self.rejects, "through": self.index, "left_out": sum(p.skip for p in parts),
-               "problem": self.problem, "seconds_left": self.seconds_left(),
+               "problem": self.problem, "marks": [list(m) for m in self.file.marks], "board": self.board, "seconds_left": self.seconds_left(),
                "coming": [{"designator": p.designator, "comment": p.comment, "footprint": p.footprint, "feeder": p.feeder,
                            "nozzle": p.head or 1} for p in self.coming()],
                "current": parts[self.index].designator if self.index < len(parts) else None}
@@ -85,6 +85,7 @@ class JobRunner:
             x, y = p.x + parsed.offset[0], p.y + parsed.offset[1]
             if not (0 <= x <= cfg.board_size[0] and 0 <= y <= cfg.board_size[1]):
                 raise MachineError("%s is outside the board area" % p.designator)
+        self.machine.check_marks(parsed.marks)
         for before, *_ in parsed.nozzle_changes:
             if not 1 <= before <= len(parsed.placements):
                 raise MachineError("a nozzle change comes before part %d, but the file has %d" % (before, len(parsed.placements)))
@@ -156,6 +157,8 @@ class JobRunner:
         with self._lock:
             if job.state != "paused":
                 raise MachineError("pause the job first")
+            if job.problem == "mark":
+                raise MachineError("the board has to be found first; skipping a part won't help")
             if any(p and p["big"] for p in self.machine.held.values()):
                 raise MachineError("a big part is still held: put it back or throw it away first")
             if job.index < len(job.file.placements):
@@ -163,6 +166,17 @@ class JobRunner:
                 job.index += 1
             job.problem, job.reason = None, "part skipped"
         self.machine.log("job", "skipped %s" % job.skipped[-1] if job.skipped else "nothing to skip")
+        return job
+
+    def set_marks(self, job_id, marks):
+        """Replace the board marks of a job that is not running."""
+        job = self.get(job_id)
+        marks = self.machine.check_marks(marks)
+        with self._lock:
+            if job.state not in ("ready", "paused"):
+                raise MachineError("job %d is %s" % (job.id, job.state))
+            job.file.marks, job.board = marks, None
+        self.machine.log("job", "job %d has %d board marks" % (job.id, len(marks)))
         return job
 
     def current(self):
@@ -176,9 +190,11 @@ class JobRunner:
     def _run(self, job, stops):
         machine = self.machine
         try:
-            if job.file.fiducial and not job.located:
-                machine.locate_board(*job.file.fiducial)
-                job.located = True
+            # At every start and resume: the board may have been moved, or another job run, in between.
+            machine.forget_board()
+            if job.file.marks:
+                job.board = None
+                job.board = machine.locate_board(job.file.marks)
             while job.index < len(job.file.placements):
                 if machine._stops != stops:
                     raise MachineError("stopped")

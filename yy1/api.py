@@ -94,6 +94,10 @@ class NewJob(BaseModel):
     csv: str
 
 
+class Marks(BaseModel):
+    marks: list[tuple[float, float]] = Field(max_length=3)
+
+
 INSTRUCTIONS = """Controls a NeoDen YY1 pick-and-place machine.
 Check get_status first. If it is not armed, ask a person to arm it; you cannot.
 Home before moving. Prefer jobs over single steps. Call stop at once if anything looks wrong.
@@ -195,6 +199,14 @@ def build_mcp(machine, jobs, loading):
     def load_job(name: str, csv: str) -> dict:
         """Load a YY1 placement file (its CSV text). Does not start it."""
         return jobs.load(name, csv).as_dict()
+
+    @act
+    def set_board_marks(job_id: int, marks: list[tuple[float, float]]) -> dict:
+        """Say where up to three board marks are, as x, y in mm on the board. The down-camera finds them at every start.
+
+        Two or three, far apart, correct the board's shift and turn. One corrects only the shift.
+        """
+        return jobs.set_marks(job_id, marks).as_dict()
 
     @act
     def start_job(job_id: int) -> dict:
@@ -417,6 +429,10 @@ def create_app(machine, token, agent_token=None, loading=None):
     @app.get("/api/jobs/{job_id}")
     def job(job_id: int):
         return jobs.get(job_id).as_dict(detail=True)
+
+    @app.post("/api/jobs/{job_id}/marks")
+    def set_marks(job_id: int, b: Marks):
+        return jobs.set_marks(job_id, b.marks).as_dict()
 
     @app.post("/api/jobs/{job_id}/{action}")
     def act(job_id: int, action: str):

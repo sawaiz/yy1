@@ -27,7 +27,7 @@
 #define AFRL  0x20
 #define AFRH  0x24
 #define USART1(o) REG(0x40011000u + (o))        /* SR 0, DR 4, BRR 8, CR1 C */
-#define USART2(o) REG(0x40004400u + (o))        /* down-camera, sending only */
+#define USART2(o) REG(0x40004400u + (o))        /* down-camera */
 #define USART3(o) REG(0x40004800u + (o))        /* up-camera */
 #define TIM2(o)   REG(0x40000000u + (o))        /* CR1 0 DIER C SR 10 EGR 14 CNT 24 PSC 28 ARR 2C */
 #define TIM4(o)   REG(0x40000800u + (o))        /* CR1 0 EGR 14 CCMR1 18 CCMR2 1C CCER 20 PSC 28 ARR 2C CCR1 34 */
@@ -43,6 +43,7 @@
 
 #define TIM2_IRQ   28
 #define USART1_IRQ 37
+#define USART2_IRQ 38
 #define USART3_IRQ 39
 
 enum { A, B, C, D, E };
@@ -227,10 +228,17 @@ systick_handler(void)
 }
 
 static void
+usart2_handler(void)
+{
+    if (USART2(0x00) & (1u << 5 | 1u << 3))
+        camera_rx(CAM_DOWN, (uint8_t)USART2(0x04));
+}
+
+static void
 usart3_handler(void)
 {
     if (USART3(0x00) & (1u << 5 | 1u << 3))
-        camera_rx((uint8_t)USART3(0x04));
+        camera_rx(CAM_UP, (uint8_t)USART3(0x04));
 }
 
 /* The display's line. With SERIAL_HOST it carries the commands instead, for the emulator. */
@@ -465,10 +473,11 @@ hal_init(void)
     GPIO(C, AFRH) = (GPIO(C, AFRH) & ~(0xFFu << 8)) | 0x77u << 8;
     pin_mode((struct pin){ C, 10 }, 2, 1);
     pin_mode((struct pin){ C, 11 }, 2, 1);
-    GPIO(D, AFRL) = (GPIO(D, AFRL) & ~(0xFu << 20)) | 0x7u << 20;
+    GPIO(D, AFRL) = (GPIO(D, AFRL) & ~(0xFFu << 20)) | 0x77u << 20;
     pin_mode((struct pin){ D, 5 }, 2, 1);
+    pin_mode((struct pin){ D, 6 }, 2, 1);
     USART2(0x08) = (apb1 + 57600) / 115200;
-    USART2(0x0C) = 1u << 13 | 1u << 3;
+    USART2(0x0C) = 1u << 13 | 1u << 5 | 1u << 3 | 1u << 2;
     USART3(0x08) = (apb1 + 57600) / 115200;
     USART3(0x0C) = 1u << 13 | 1u << 5 | 1u << 3 | 1u << 2;
 
@@ -491,10 +500,12 @@ hal_init(void)
 
     NVIC_IPR(TIM2_IRQ) = 0x10;
     NVIC_IPR(USART1_IRQ) = 0x20;
+    NVIC_IPR(USART2_IRQ) = 0x20;
     NVIC_IPR(USART3_IRQ) = 0x20;
     SCB_SHPR3 = (SCB_SHPR3 & 0x00FFFFFF) | 0x30u << 24;
     NVIC_ISER(TIM2_IRQ / 32) = 1u << TIM2_IRQ % 32;
     NVIC_ISER(USART1_IRQ / 32) = 1u << USART1_IRQ % 32;
+    NVIC_ISER(USART2_IRQ / 32) = 1u << USART2_IRQ % 32;
     NVIC_ISER(USART3_IRQ / 32) = 1u << USART3_IRQ % 32;
     SYST(4) = sysclk / 1000 - 1;
     SYST(8) = 0;
@@ -565,6 +576,7 @@ __attribute__((section(".vectors"), used)) static void (*const vectors[16 + 82])
     [15] = systick_handler,
     [EXTERNAL + TIM2_IRQ] = tim2_handler,
     [EXTERNAL + USART1_IRQ] = usart1_handler,
+    [EXTERNAL + USART2_IRQ] = usart2_handler,
     [EXTERNAL + USART3_IRQ] = usart3_handler,
 };
 

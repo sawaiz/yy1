@@ -51,7 +51,8 @@ A line may end in `*HH`, the exclusive-or of all characters before it. A wrong o
 | `M906 X Y Z E` | Show or set motor current in percent, E for both nozzle motors. 30 to NeoDen's highest (X85 Y90 Z85 E70). Starts at 85, 90, 85, 55. Lost at reset |
 | `M810 A S` | Turn one motor by up to 160 steps. A: 0 X, 1 Y left, 2 Y right, 3 Z, 4 and 5 nozzles |
 | `M820 S W` | One look by the stock up-camera. S: threshold 1 to 255. W: 1 wide, 0 close. Replies `X Y W H A` in camera counts, or `NONE`, `GARBLED`, `RESTARTED` |
-| `M821` | Up-camera light off |
+| `M821` | Up-camera light off, the head's back on |
+| `M822 S K L` | Look for one board mark with the stock down-camera. S: threshold. K: NeoDen's search kind, 8, 10, 17 or 23. L: 69. Replies `X Y P Q` in camera counts, or `NONE`, `GARBLED`, `RESTARTED` |
 | `M830 X Y U V` | Head position with nozzle 1 (X, Y) and nozzle 2 (U, V) over the holder's gap. Forgotten at reset |
 | `M831 H S D F Z` | Half a nozzle change. H: head 1 or 2. S: place 1 to 3. D: 1 leave, 0 fetch. F: speed while down, 960 if left out. Z: greatest depth, for rehearsals |
 | `M832` | A person has freed the nozzle and brought both level. Needed after a stop inside the holder |

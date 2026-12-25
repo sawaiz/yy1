@@ -388,7 +388,7 @@ Touch the motors and the driver chips after ten minutes, with the power off. Too
 - [ ] Both ends of the gantry stay level
 
 Next come measuring the camera, nozzle and feeder positions, and switching from the terminal to the Pi
-service. The up-camera works through `M820`; the down-camera is not supported yet.
+service. The up-camera works through `M820`; the down-camera through `M822`, which has only run in simulation.
 Homing and the up-camera have been tried from RAM: see [REAL_TESTS.md](REAL_TESTS.md).
 
 ## If something goes wrong

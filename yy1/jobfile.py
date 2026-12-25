@@ -47,7 +47,7 @@ class Placement:
 @dataclass
 class JobFile:
     placements: list
-    fiducial: tuple = None
+    marks: tuple = ()               # (x, y) of up to three board marks
     offset: tuple = (0.0, 0.0)
     nozzle_changes: tuple = ()      # (before component number, head, drop, pick up)
 
@@ -66,7 +66,7 @@ def parse(text):
     rows = [[c.strip() for c in r] for r in csv.reader(io.StringIO(text.lstrip("\ufeff")))]
     if not rows or rows[0][:2] != ["NEODEN", "YY1"]:
         raise JobFileError("not a YY1 file: it must start with NEODEN,YY1")
-    placements, changes, fiducial, offset, started, seen = [], [], None, (0.0, 0.0), False, set()
+    placements, changes, marks, offset, started, seen = [], [], (), (0.0, 0.0), False, set()
     for line, row in enumerate(rows[1:], 2):
         if not any(row):
             continue
@@ -92,8 +92,9 @@ def parse(text):
                 raise JobFileError("panels are not supported yet; use one board per file")
         elif row[0] == "Fiducial":
             named = dict(zip(row[1::2], row[2::2]))
-            fx, fy = (number(named.get(k, "0"), line, k) for k in ("1-X", "1-Y"))
-            fiducial = (fx, fy) if (fx or fy) else None
+            # NeoDen has one mark, and 0, 0 means none. 2-X to 3-Y are ours.
+            spots = [tuple(number(named.get("%d-%s" % (n, axis)) or "0", line, "%d-%s" % (n, axis)) for axis in "XY") for n in (1, 2, 3)]
+            marks = tuple(s for s in spots if any(s))
             offset = tuple(number(named.get(k, "0"), line, k)
                            for k in ("OverallOffsetX", "OverallOffsetY"))
         elif row[0] == "NozzleChange":
@@ -115,4 +116,4 @@ def parse(text):
             raise JobFileError("line %d: unknown row %r" % (line, row[0]))
     if not placements:
         raise JobFileError("the file has no placements")
-    return JobFile(placements, fiducial, offset, tuple(changes))
+    return JobFile(placements, marks, offset, tuple(changes))

@@ -1,9 +1,10 @@
 /*
- * The stock up-camera. Commands are 55 <length> <command> <data>; an answer
- * is ten bytes with no header, length or checksum, so everything that can be
- * told from its shape is checked here and the host checks what it means.
+ * The two stock cameras. Commands are 55 <length> <command> <data>; an answer
+ * is ten bytes from the up-camera or eight from the down-camera, with no
+ * header, length or checksum, so everything that can be told from its shape is
+ * checked here and the host checks what it means.
  *
- * The camera acknowledges nothing. On the real one, an exposure command sent
+ * The cameras acknowledge nothing. On the real ones, an exposure command sent
  * 20 ms after a view command was lost, hence the waits.
  */
 #include "camera.h"
@@ -15,32 +16,38 @@
 #define EXPOSE_MS   200
 #define LIGHT_MS    50
 #define ANSWER_MS   1500                        /* the stock limit; 185 to 235 is usual */
+#define MARK_MS     800                         /* stock allows 500 in a job, 800 when setting up */
 #define QUIET_MS    20                          /* ten bytes take under 1 ms */
 
 enum { VIEW_UNKNOWN, VIEW_CLOSE, VIEW_WIDE };
+enum { LIGHT_UNKNOWN, LIGHT_UP, LIGHT_DOWN };   /* never both: the head's shines beside nozzle 2 */
 
-static volatile uint8_t got[16];
-static volatile uint8_t count;                  /* sticks at 255 */
-static volatile uint32_t last_byte;
-static uint8_t view;
-static bool lit;
-static volatile bool heard;
+static struct port {
+    volatile uint8_t got[16];
+    volatile uint8_t count;                     /* sticks at 255 */
+    volatile uint32_t last_byte;
+    volatile bool heard;
+    uint8_t view;
+} port[2];
+static uint8_t light;
 
 void
-camera_rx(uint8_t byte)
+camera_rx(int camera, uint8_t byte)
 {
-    if (count < sizeof got)
-        got[count] = byte;
-    if (count < 255)
-        count++;
-    last_byte = hal_ms();
-    heard = true;
+    struct port *p = &port[camera];
+
+    if (p->count < sizeof p->got)
+        p->got[p->count] = byte;
+    if (p->count < 255)
+        p->count++;
+    p->last_byte = hal_ms();
+    p->heard = true;
 }
 
 bool
-camera_heard(void)
+camera_heard(int camera)
 {
-    return heard;
+    return port[camera].heard;
 }
 
 static void
@@ -55,28 +62,46 @@ send(int camera, uint8_t command, uint8_t value)
 }
 
 static bool
-set_view(bool wide)
+set_light(uint8_t which)
 {
-    view = VIEW_UNKNOWN;
-    send(CAM_UP, 0x32, wide ? 0 : 1);
+    if (light == which)
+        return true;
+    light = LIGHT_UNKNOWN;
+    send(which == LIGHT_UP ? CAM_DOWN : CAM_UP, 0x35, 0);
+    send(which == LIGHT_UP ? CAM_UP : CAM_DOWN, 0x35, 1);
+    if (!wait_ms(LIGHT_MS))
+        return false;
+    light = which;
+    return true;
+}
+
+static bool
+set_view(int camera, bool wide)
+{
+    struct port *p = &port[camera];
+
+    if (p->view == (wide ? VIEW_WIDE : VIEW_CLOSE))
+        return true;
+    p->view = VIEW_UNKNOWN;
+    send(camera, 0x32, wide ? 0 : 1);
     if (!wait_ms(VIEW_MS))
         return false;
-    send(CAM_UP, 0x37, wide ? 200 : 100);
+    send(camera, 0x37, wide ? 200 : 100);
     if (!wait_ms(EXPOSE_MS))
         return false;
-    view = wide ? VIEW_WIDE : VIEW_CLOSE;
+    p->view = wide ? VIEW_WIDE : VIEW_CLOSE;
     return true;
 }
 
 /* It prints "camera start successfull" when it powers up. */
 static bool
-restarted(void)
+restarted(const struct port *p)
 {
     static const char text[] = "camera";
 
-    for (int at = 0; at + 6 <= count && at + 6 <= (int)sizeof got; at++) {
+    for (int at = 0; at + 6 <= p->count && at + 6 <= (int)sizeof p->got; at++) {
         int i = 0;
-        while (i < 6 && got[at + i] == (uint8_t)text[i])
+        while (i < 6 && p->got[at + i] == (uint8_t)text[i])
             i++;
         if (i == 6)
             return true;
@@ -84,59 +109,76 @@ restarted(void)
     return false;
 }
 
+static void
+forget(int camera)
+{
+    port[camera].count = 0;
+    port[camera].view = VIEW_UNKNOWN;
+    light = LIGHT_UNKNOWN;
+}
+
+/* Light and view as wanted, and nothing left over from before. */
+static bool
+prepare(int camera, bool wide)
+{
+    if (port[camera].count)                     /* spoke unasked: its settings may be gone */
+        forget(camera);
+    if (!set_light(camera == CAM_UP ? LIGHT_UP : LIGHT_DOWN) || !set_view(camera, wide))
+        return false;
+    port[camera].count = 0;
+    return true;
+}
+
+/* Wait for exactly `words` 16-bit numbers. */
+static enum cam_result
+collect(int camera, uint16_t *answer, int words, uint32_t patience)
+{
+    struct port *p = &port[camera];
+    uint32_t begin = hal_ms();
+    bool right;
+
+    while (p->count == 0 && hal_ms() - begin < patience)
+        if (!wait_ms(1))
+            return CAM_STOPPED;
+    if (p->count == 0)
+        return CAM_NONE;
+    while (hal_ms() - p->last_byte <= QUIET_MS && hal_ms() - begin < patience + 500)
+        if (!wait_ms(1))
+            return CAM_STOPPED;
+    if (restarted(p)) {
+        forget(camera);
+        return CAM_RESTARTED;
+    }
+    right = p->count == 2 * words;
+    for (int i = 0; right && i < words; i++)
+        answer[i] = (uint16_t)(p->got[2 * i] | p->got[2 * i + 1] << 8);
+    p->count = 0;
+    return right ? CAM_OK : CAM_GARBLED;
+}
+
 enum cam_result
 camera_measure(uint8_t threshold, bool wide, uint16_t answer[5])
 {
-    uint32_t begin;
-
-    if (count) {                                /* spoke unasked: settings may be gone */
-        view = VIEW_UNKNOWN;
-        lit = false;
-    }
-    if (!lit) {
-        send(CAM_DOWN, 0x35, 0);                /* it shines beside nozzle 2; stock does this too */
-        send(CAM_UP, 0x35, 1);
-        if (!wait_ms(LIGHT_MS))
-            return CAM_STOPPED;
-        lit = true;
-    }
-    if (view != (wide ? VIEW_WIDE : VIEW_CLOSE) && !set_view(wide))
+    if (!prepare(CAM_UP, wide))
         return CAM_STOPPED;
-
-    count = 0;
     send(CAM_UP, 0x02, threshold);
-    begin = hal_ms();
-    while (count == 0 && hal_ms() - begin < ANSWER_MS)
-        if (!wait_ms(1))
-            return CAM_STOPPED;
-    if (count == 0)
-        return CAM_NONE;
-    while (hal_ms() - last_byte <= QUIET_MS && hal_ms() - begin < ANSWER_MS + 500)
-        if (!wait_ms(1))
-            return CAM_STOPPED;
-    if (restarted()) {
-        view = VIEW_UNKNOWN;
-        lit = false;
-        count = 0;
-        return CAM_RESTARTED;
-    }
-    if (count != 10) {
-        count = 0;
-        return CAM_GARBLED;
-    }
-    for (int i = 0; i < 5; i++)
-        answer[i] = (uint16_t)(got[2 * i] | got[2 * i + 1] << 8);
-    count = 0;
-    return CAM_OK;
+    return collect(CAM_UP, answer, 5, ANSWER_MS);
+}
+
+enum cam_result
+camera_mark(uint8_t kind, uint8_t threshold, uint8_t last, uint16_t answer[4])
+{
+    const uint8_t ask[8] = { 0x55, 6, 1, 0, kind, threshold, last, 0 };
+
+    if (!prepare(CAM_DOWN, false))
+        return CAM_STOPPED;
+    for (unsigned i = 0; i < sizeof ask; i++)
+        hal_cam_tx(CAM_DOWN, ask[i]);
+    return collect(CAM_DOWN, answer, 4, MARK_MS);
 }
 
 bool
 camera_rest(void)
 {
-    if (view != VIEW_CLOSE && !set_view(false))
-        return false;
-    send(CAM_UP, 0x35, 0);
-    send(CAM_DOWN, 0x35, 1);
-    lit = false;
-    return true;
+    return set_view(CAM_UP, false) && set_light(LIGHT_DOWN);
 }

@@ -272,7 +272,7 @@ def design():
 
     p = Page(d, PROBLEM, JOB)
     p.states("problem", 138, 84, 862, 60, [label(0, 44, t, 42, AMBER, 500) for t in (
-        "The part wasn't picked up", "The camera isn't sure", "A slot is empty", "Check the nozzle", "The job is paused")])
+        "The part wasn't picked up", "The camera isn't sure", "A slot is empty", "Check the nozzle", "The job is paused", "A board mark is missing")])
     p.text("part", 138, 150, 862, 36)
     p.text("detail1", 138, 198, 862, 24, SOFT)
     p.text("detail2", 138, 230, 862, 24, SOFT)

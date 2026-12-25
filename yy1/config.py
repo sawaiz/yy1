@@ -66,6 +66,13 @@ class Config:
     agree_mm: float = 0.08
     agree_deg: float = 1.5
     wide_view_mm: float = 6.0     # longest side above this uses the wide view
+    # Board marks, seen by the stock down-camera.
+    down_threshold: int = 150     # NeoDen's default: 50 + 2 x 50 %
+    mark_search_mm: float = 3.0   # a mark further than this from where it should be is refused
+    mark_agree_mm: float = 0.05   # looks at one mark have to agree this well
+    mark_fit_mm: float = 0.15     # and the marks with each other
+    mark_apart_mm: float = 20.0   # closer marks cannot show a turn
+    max_board_turn: float = 3.0   # degrees
     big_part_mm: float = 5.0      # longest side above this always needs vacuum
     arm_idle_s: float = 0.0       # disarm after this long without use; 0 = only by hand
     # Nozzle holder. Bed position of the gap between places 1 and 2; None = change nozzles by hand.

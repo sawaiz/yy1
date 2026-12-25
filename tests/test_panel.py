@@ -78,6 +78,16 @@ def test_loading_walks_through_every_slot(ui):
     assert ui.shown("slot") == "27"
 
 
+def test_missing_mark(ui):
+    job = ui.jobs.load("demo.csv", EXAMPLE)
+    ui.machine.arm_by_person("test")
+    ui.machine.home()
+    job.state, job.problem, job.reason = "paused", "mark", "can't see the mark at 3, 3"
+    assert ui.shown("problem") == 5 and ui.page() == "problem" and ui.shown("retry") == 0
+    ui.press("skip")
+    assert wait_for(lambda: "found first" in ui.shown("banner")) and job.index == 0
+
+
 def test_problem_page_and_skip(ui):
     job = ui.jobs.load("demo.csv", EXAMPLE)
     ui.machine.arm_by_person("test")

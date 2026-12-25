@@ -185,7 +185,7 @@ words(int item, uint8_t *lamp)
         *lamp = machine_part_held() ? LAMP_AMBER : LAMP_GREY;
         return machine_part_held() ? "Held by vacuum" : "None held";
     case SCREEN_CAMERA:
-        if (camera_heard())
+        if (camera_heard(CAM_UP))
             return "Heard";
         *lamp = LAMP_GREY;
         return "Not heard yet";

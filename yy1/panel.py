@@ -12,7 +12,7 @@ from . import touchscreen as t
 from .machine import MachineError
 
 STEPS = (0.1, 1, 10)
-PROBLEMS = ("pick", "vision", "empty", "nozzle", "other")
+PROBLEMS = ("pick", "vision", "empty", "nozzle", "other", "mark")
 JOB_FAMILY = ("job", "empty", "problem", "stopped")
 NOTE_SECONDS = 5
 

@@ -101,7 +101,7 @@ def test_needs_arming_and_homing(make_rig):
 
 def test_parse_reads_the_native_format():
     job = parse(EXAMPLE.replace("\n", "\r\n"))
-    assert job.fiducial == (3.0, 3.0) and job.nozzle_changes == ()
+    assert job.marks == ((3.0, 3.0),) and job.nozzle_changes == ()
     assert job.placements[4].mode == 4 and job.placements[4].footprint == "LGA-NRF9151"
 
 

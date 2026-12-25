@@ -38,7 +38,7 @@ void hal_screen_speed(bool fast);           /* 115200 or 806400 baud, once the l
 /* Called by the hardware layer. Step timer above UART above millisecond tick. */
 void motion_isr(void);
 void proto_rx(uint8_t byte);
-void camera_rx(uint8_t byte);
+void camera_rx(int camera, uint8_t byte);
 void screen_rx(uint8_t byte);
 bool screen_next(uint8_t *byte);           /* next byte for the display */
 void proto_tick(void);
