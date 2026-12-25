@@ -4,13 +4,14 @@ import threading
 import time
 
 from .jobfile import parse
-from .machine import FeederEmpty, MachineError, PickFailed, VisionRejected
+from .machine import FeederEmpty, MachineError, NozzleError, PickFailed, VisionRejected
+from .rack import NozzleProblem
 
 FINISHED = ("done", "stopped", "cancelled")
 
 
 def problem_kind(error):
-    return {PickFailed: "pick", VisionRejected: "vision", FeederEmpty: "empty"}.get(type(error), "other")
+    return {PickFailed: "pick", VisionRejected: "vision", FeederEmpty: "empty", NozzleError: "nozzle"}.get(type(error), "other")
 
 
 class Job:
@@ -21,6 +22,7 @@ class Job:
         self.placed, self.skipped, self.rejects = [], [], 0
         self.pause = False
         self.changes_done = set()
+        self.nozzles = None            # planned at the first start: (from this part on, head, nozzle, place for the old one)
         self.located = False
         self.problem = None            # what a person has to sort out: pick, vision, empty, nozzle or other
         self.began = None              # (time, index) of the last start, while it runs
@@ -37,6 +39,11 @@ class Job:
             worked, through = worked + time.monotonic() - began[0], through + self.index - began[1]
         pace = worked / through if through >= 3 or through and not self.pace else self.pace
         return pace and pace * sum(not p.skip for p in self.file.placements[self.index:])
+
+    def nozzle_for(self, index, head):
+        """(nozzle, place for the old one) that a head needs for a part, or None if any will do."""
+        due = [n for n in self.nozzles or () if n[0] <= index and n[1] == head]
+        return due[-1][2:] if due else None
 
     def coming(self, count=4):
         """The current part and those after it."""
@@ -78,6 +85,9 @@ class JobRunner:
             x, y = p.x + parsed.offset[0], p.y + parsed.offset[1]
             if not (0 <= x <= cfg.board_size[0] and 0 <= y <= cfg.board_size[1]):
                 raise MachineError("%s is outside the board area" % p.designator)
+        for before, *_ in parsed.nozzle_changes:
+            if not 1 <= before <= len(parsed.placements):
+                raise MachineError("a nozzle change comes before part %d, but the file has %d" % (before, len(parsed.placements)))
         with self._lock:
             if len(self.jobs) >= self.max_jobs:
                 old = next((i for i, j in self.jobs.items() if j.state in FINISHED), None)
@@ -107,6 +117,8 @@ class JobRunner:
                 raise MachineError("not armed: a person must arm it")
             if not self.machine.homed:
                 raise MachineError("home the machine first")
+            if self.machine.rack and job.nozzles is None:
+                job.nozzles = self._plan_nozzles(job)
             job.state, job.reason, job.pause, job.problem = "running", None, False, None
             job.began = (time.monotonic(), job.index)
         threading.Thread(target=self._run, args=(job, self.machine._stops), daemon=True).start()
@@ -168,6 +180,8 @@ class JobRunner:
                 if change:
                     return self._finish(job, "paused", change, "nozzle")
                 part = job.file.placements[job.index]
+                if not part.skip and self._fit_nozzle(job, part.head or 1):
+                    raise NozzleError(machine.rack.check)
                 if part.skip:
                     job.skipped.append(part.designator)
                 else:
@@ -196,12 +210,76 @@ class JobRunner:
             job.state, job.reason, job.problem = state, reason, problem
         self.machine.log("job", "job %d %s%s" % (job.id, state, ": " + reason if reason else ""))
 
+    def _plan_nozzles(self, job):
+        """Work out which nozzle each part needs, from what is where now.
+
+        NeoDen's list says "before part N, swap places". Followed literally it goes wrong when a part is
+        skipped, so it is turned into "from part N on, this nozzle". A list that cannot work is refused here.
+        """
+        rack, cfg, parts = self.machine.rack, self.machine.cfg, job.file.placements
+        by_part = [(i, p.head or 1, cfg.part_nozzles.get((p.footprint or "").upper())) for i, p in enumerate(parts) if not p.skip]
+        if not job.file.nozzle_changes and not any(name for *_, name in by_part):
+            return []
+        try:
+            rack.require_known()
+        except NozzleProblem as error:
+            raise NozzleError(str(error)) from error
+        if any(name for *_, name in by_part):
+            there = {*rack.fitted.values(), *rack.places.values()}
+            for i, head, name in by_part:
+                if not name:
+                    raise NozzleError("%s has no nozzle in part_nozzles, but other parts do" % parts[i].designator)
+                if name not in there:
+                    raise NozzleError("%s needs %s, which is not on the machine" % (parts[i].designator, name))
+            return [(i, head, name, None) for i, head, name in by_part]
+        fitted, places = dict(rack.fitted), dict(rack.places)
+        plan = [(0, head, fitted[head], None) for head in {c[1] for c in job.file.nozzle_changes}]
+        for before, head, leave, fetch in sorted(job.file.nozzle_changes, key=lambda c: c[0]):
+            where = "nozzle change before part %d: " % before
+            if fitted[head]:
+                if places[leave]:
+                    raise NozzleError(where + "place %d already holds %s" % (leave, places[leave]))
+                places[leave], fitted[head] = fitted[head], ""
+            if not places[fetch] or fetch == leave:
+                raise NozzleError(where + "place %d has nothing to fetch" % fetch)
+            fitted[head], places[fetch] = places[fetch], ""
+            plan.append((before - 1, head, fitted[head], leave))
+        return plan
+
+    def _fit_nozzle(self, job, head):
+        """Change the nozzle if the next part needs another one. True if a person has to look first."""
+        machine, rack = self.machine, self.machine.rack
+        if not rack:
+            return False
+        if rack.check:
+            return True
+        want = job.nozzle_for(job.index, head)
+        if not want or want[0] == rack.fitted[head]:
+            return False
+        name, leave = want
+        if name in rack.fitted.values():
+            raise NozzleError("%s is on the other head" % name)
+        for n, held in machine.held.items():
+            if held and held["big"]:
+                raise MachineError("nozzle %d still holds a big part: put it back or throw it away first" % n)
+            if held:
+                machine.discard(n)
+        for n in (1, 2):                      # switched on by hand, with nothing held
+            if machine.actuators["vacuum%d" % n]:
+                machine.actuate("vacuum%d" % n, False)
+        if leave and rack.places[leave] != "":
+            leave = None                      # any free place will do
+        machine.change_nozzle(head, name, leave)
+        return bool(rack.check)
+
     def _nozzle_change(self, job):
-        """The nozzle rack is not automated yet, so ask a person."""
+        """Without a measured holder, ask a person."""
+        if self.machine.rack:
+            return None
         for n, (before, head, drop, pick) in enumerate(job.file.nozzle_changes):
             if before == job.index + 1 and n not in job.changes_done:
                 job.changes_done.add(n)
-                return ("change the nozzle on %s by hand (drop %s, pick up %s), then resume"
+                return ("change the nozzle on head %d by hand (leave it in place %d, take the one from place %d), then resume"
                         % (head, drop, pick))
 
     def _place(self, job, part):

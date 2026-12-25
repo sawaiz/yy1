@@ -97,6 +97,6 @@ coordinates and rotation offsets per footprint, and shows the result over the bo
 | What runs the web page and jobs | The Pi Zero W already on hand. An ESP32-S3 stays the fallback if it is too slow |
 | 5 V at the display | Only the voltage can be measured for now, not the spare current. So first run the Pi from its own USB supply |
 | Feeders to support | 8 mm tape, wider tape, trays or loose parts, and the stick feeder. None is tested on the machine |
-| Automatic nozzle change | Wanted soon. The stock sequence is [worked out](NOZZLE_CHANGE.md); building and testing it slowly comes next |
+| Automatic nozzle change | [Built](NOZZLE_CHANGE.md) with safety checks, in simulation only. Slow tests on the machine come next |
 | Writing our main-board firmware for good | Only after a whole board has been placed with it running from memory |
 | nRF9151 test with a real chip | Later |

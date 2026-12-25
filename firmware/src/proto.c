@@ -385,6 +385,28 @@ do_look(const struct words *w)
     return NULL;
 }
 
+/* M830 X Y U V: head position with nozzle 1 (X, Y) and nozzle 2 (U, V) over the holder's gap. */
+static const char *
+do_holder(const struct words *w)
+{
+    if (!only(w, "XYUV") || !has(w, 'X') || !has(w, 'Y') || !has(w, 'U') || !has(w, 'V'))
+        return "bad gcode";
+    return machine_holder((float[2]) { get(w, 'X'), get(w, 'U') }, (float[2]) { get(w, 'Y'), get(w, 'V') });
+}
+
+/* M831 H<head> S<place> D<1 leave, 0 fetch> F<mm/min> Z<deepest>: one half of a nozzle change. */
+static const char *
+do_swap(const struct words *w)
+{
+    if (!only(w, "HSDFZ") || !has(w, 'H') || !has(w, 'S') || !has(w, 'D'))
+        return "bad gcode";
+    if (get(w, 'H') != (float)(int)get(w, 'H') || get(w, 'S') != (float)(int)get(w, 'S')
+        || (get(w, 'D') != 0 && get(w, 'D') != 1))
+        return "bad gcode";
+    return machine_swap((int)get(w, 'H'), (int)get(w, 'S'), get(w, 'D') != 0,
+                        has(w, 'F') ? get(w, 'F') : 960, has(w, 'Z') ? get(w, 'Z') : 28);
+}
+
 static const char *
 execute(const char *line)
 {
@@ -408,7 +430,7 @@ execute(const char *line)
         case 105: return do_sensor(&w);
         case 114: do_position(); return NULL;
         case 115:
-            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam RESET:");
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,holder RESET:");
             put(hal_reset_cause());
             put("\n");
             return NULL;
@@ -419,6 +441,9 @@ execute(const char *line)
         case 800: return do_actuate(&w);
         case 820: return do_look(&w);
         case 821: return camera_rest() ? NULL : "stopped";
+        case 830: return do_holder(&w);
+        case 831: return do_swap(&w);
+        case 832: return w.seen ? "bad gcode" : machine_holder_clear();
         case 810:
             if (!only(&w, "AS") || !has(&w, 'A') || !has(&w, 'S'))
                 return "bad gcode";

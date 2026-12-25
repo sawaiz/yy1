@@ -35,6 +35,7 @@ input[type=password]{font:inherit;width:100%;min-height:52px;padding:10px 14px;b
 dl{display:grid;grid-template-columns:auto 1fr;margin:0;gap:12px 20px}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}dt{color:var(--dim)}
 dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:24px;max-width:440px;width:calc(100% - 32px)}dialog::backdrop{background:#000c}dialog h1{margin-bottom:8px}dialog li{border:0;padding:8px 0}dialog button{width:100%;margin-top:10px}
 @media(min-width:760px){nav{left:0;top:0;bottom:0;width:112px;flex-direction:column;border-right:2px solid var(--line)}nav button{min-height:104px;font-size:17px}main{padding:0 24px 32px 136px;max-width:1136px}#stop{position:fixed;left:0;bottom:0;width:112px;height:112px;font-size:22px}}
+.racks{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:14px 0}.racks select{width:100%;min-height:52px;font:inherit;color:inherit;background:var(--card,#000);border:2px solid var(--line);border-radius:4px;padding:0 10px}
 @media(max-width:759px){nav{left:0;right:0;bottom:0;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;min-width:0}header{gap:8px}#arm,#stop{min-width:84px;padding:10px}#title{display:none}#state{font-size:13px;letter-spacing:.03em}}
 </style></head><body>
 <svg hidden><symbol id="i-job" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/></symbol><symbol id="i-load" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/><path d="M12 21h9"/></symbol>
@@ -56,7 +57,8 @@ dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:
  <div class="row" style="margin-bottom:18px"><button id="go" class="main"></button><button id="skip" style="min-height:64px">Skip part</button></div></div>
  <label class="file">Add a placement file<input id="file" type="file" accept=".csv" style="position:absolute;opacity:0;width:1px;height:1px"></label>
 </section>
-<section data-tab="load" hidden><div class="card"><h2 id="loadcount"></h2><ul id="slots"></ul></div><p class="dim">The YY1 can't tell what is in a slot. This list is what someone has confirmed.</p></section>
+<section data-tab="load" hidden><div class="card"><h2 id="loadcount"></h2><ul id="slots"></ul></div><div class="card" id="rack" hidden><h2>Nozzles</h2><p id="rackstate"></p><div class="racks" id="racks"></div><div class="row"><button id="rackok" class="main">This is right</button><button id="rackfree">Motors off</button></div></div>
+<p class="dim">The YY1 can't tell what is in a slot. This list is what someone has confirmed.</p></section>
 <section data-tab="move" hidden><div class="grid"><div class="card"><h2 id="pos"></h2><div class="pad" id="pad"></div><div class="seg" id="steps" role="group" aria-label="Step size"></div></div><div><div id="nozzles"></div><div class="card row" style="justify-content:space-between"><b>Air pump</b><button class="switch" role="switch" data-switch="pump"></button></div></div></div></section>
 <section data-tab="machine" hidden><div class="card"><dl id="info"></dl></div><div class="card row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Agent control</b><div class="dim">An agent can work only while the machine is armed. It can never arm it.</div></div><button class="switch" role="switch" id="agent"></button></div>
  <div class="row" style="margin-bottom:14px"><button id="homeb" class="main">Home machine</button></div><div class="card"><h2>Recent events</h2><ul id="events"></ul></div></section>
@@ -79,7 +81,7 @@ on('stop',()=>call('stop',{}));on('homeb',()=>call('home',{}));on('agent',()=>ca
 on('arm',()=>$('arm').className=='on'?call('disarm',{}):$('sheet').showModal());on('armno',()=>$('sheet').close());on('armyes',async()=>{$('sheet').close();await call('arm',{confirmed:true})});
 const held=()=>{const h=[1,2].filter(n=>S.held[n]);return h.find(n=>S.held[n].for)||h[0]};
 on('discard',()=>call('discard/'+held(),{}));on('putback',()=>call('put_back/'+held(),{}));
-const act=a=>()=>call(`jobs/${job.id}/${a}`,{});const start=()=>!S.armed?$('sheet').showModal():!S.homed?call('home',{}):act('start')();on('retry',start);on('skip',act('skip'));on('skip2',act('skip'));on('end',act('cancel'));
+const act=a=>()=>call(`jobs/${job.id}/${a}`,{});const start=()=>!S.armed?$('sheet').showModal():!S.homed?call('home',{}):act('start')();const checked=async()=>{if(job.problem=='nozzle'&&S.rack&&S.rack.check&&S.rack.check==job.reason&&S.armed&&S.homed)await call('nozzles/checked',{});await start()};on('retry',checked);on('skip',act('skip'));on('skip2',act('skip'));on('end',act('cancel'));
 on('go',()=>job.state=='running'?act('pause')():start());
 $('file').onchange=async e=>{fail('');const f=e.target.files[0];try{if(f)await call('jobs',{name:f.name,csv:await f.text()})}catch(x){fail(x.message)}e.target.value='';refresh()};
 function jogger(name,sym,axis,sign,cls){const b=el('button',cls);b.setAttribute('aria-label',name);b.append(icon(sym));b.onclick=async()=>{fail('');try{await call('jog',{axis,distance:sign*(axis.startsWith('down')?Math.min(step,5):step)})}catch(x){fail(x.message)}refresh()};return b}
@@ -92,7 +94,12 @@ for(const n of[1,2]){const c=el('div','card'),r=el('div','row'),v=el('button','s
 for(const b of document.querySelectorAll('[data-switch]'))b.onclick=async()=>{fail('');try{await call('actuator',{name:b.dataset.switch,on:!S.actuators[b.dataset.switch]})}catch(x){fail(x.message)}refresh()};
 function flip(b,on,text){b.setAttribute('aria-checked',on);b.textContent=text+(on?' on':' off')}
 const pairs=(id,rows)=>$(id).replaceChildren(...rows.flatMap(([a,b])=>[el('dt','',a),el('dd','',b)]));
-const PROBLEM={pick:"The part wasn't picked up",vision:"The camera isn't sure",empty:'A slot is empty',nozzle:'Change the nozzle',other:'The job is paused'};
+const SPOTS=[['fitted',1,'Head 1'],['fitted',2,'Head 2'],['places',1,'Place 1'],['places',2,'Place 2'],['places',3,'Place 3']];let rackShown='';
+on('rackok',async()=>{const b={fitted:{},places:{}};for(const[k,n,l]of SPOTS){const v=$('at'+k+n).value;if(v=='?')throw Error('Choose what is at '+l.toLowerCase());b[k][n]=v}await call('nozzles',b);rackShown=''});on('rackfree',()=>call('nozzles/free',{}));
+function rack(){const r=S.rack;$('rack').hidden=!r;if(!r)return;$('rackfree').hidden=!r.moving||S.armed;const now=JSON.stringify(r);if(now==rackShown)return;rackShown=now;
+ $('rackstate').textContent=r.moving?r.moving+'. The nozzle may still be in the holder. Switch the motors off, free it by hand and turn the head until both nozzles are level. Homing can push a nozzle down if they are not. Then say what is where.':r.check?r.check+', then confirm the list.':r.confirmed?'Confirmed. Say so here if you swap one by hand.':'Look at the machine and say what is where. Automatic changes wait for this.';$('rackstate').className=r.moving?'bad':r.check||!r.confirmed?'warn':'dim';
+ $('racks').replaceChildren(...SPOTS.map(([k,n,l])=>{const d=el('label','',l),s=el('select');s.id='at'+k+n;const v=r[k][n];if(v==null)s.append(new Option('Choose','?'));s.append(new Option('Empty',''));for(const t of r.types)s.append(new Option(t,t));s.value=v==null?'?':v;d.append(s);return d}))}
+const PROBLEM={pick:"The part wasn't picked up",vision:"The camera isn't sure",empty:'A slot is empty',nozzle:'Check the nozzle',other:'The job is paused'};
 function current(jobs){const a=jobs.filter(j=>['running','pausing','paused'].includes(j.state)),r=jobs.filter(j=>j.state=='ready'),d=jobs.filter(j=>j.state=='done');return a.at(-1)||r.at(-1)||d.at(-1)||null}
 const size=v=>v?`${v[0].toFixed(1)} x ${v[1].toFixed(1)} mm`:'-',time=s=>{const m=Math.max(1,Math.ceil(s/60));return m<100?m+' min':`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}`};
 function bar(done,total){const n=Math.min(total,50),f=total?Math.floor(done*n/total):0,b=$('bar');if(b.children.length!=n)b.replaceChildren(...Array.from({length:n},()=>el('i')));[...b.children].forEach((x,i)=>x.className=i<f?'on':'');b.setAttribute('aria-valuemax',total);b.setAttribute('aria-valuenow',done)}
@@ -119,7 +126,7 @@ function slots(){const now=JSON.stringify(L);if(now==slotsShown)return;slotsShow
   b.disabled=n.conflict;b.setAttribute('aria-label',`Slot ${n.slot}: `+b.textContent);b.onclick=async()=>{fail('');try{L=n.loaded?await call('loading/'+n.slot,undefined,'DELETE'):await call('loading/'+n.slot,{part:n.part,footprint:n.footprint});slots()}catch(x){fail(x.message)}};
   li.append(el('span','slot',n.slot),g,b);return li}))}
 async function refresh(){if(!token)return;try{S=await call('status');job=current(S.jobs);for(const i of['tabs','stop','state','arm'])$(i).hidden=false;if(!$('login').hidden){$('login').hidden=true;show(tab)}
- draw();if(tab=='load'){L=await call('loading');slots()}
+ draw();rack();if(tab=='load'){L=await call('loading');slots()}
  for(const e of await call('events?after='+last)){if(e.id<=last)continue;last=e.id;const li=el('li');li.append(el('span','dim',new Date(e.time*1000).toLocaleTimeString()),el('span','grow',e.message));$('events').prepend(li)}while($('events').children.length>50)$('events').lastChild.remove();
  if(errorUntil&&Date.now()>errorUntil)fail('')}
  catch(x){if(x.status==401){$('login').hidden=false;$('tabs').hidden=$('state').hidden=$('arm').hidden=true;for(const s of document.querySelectorAll('[data-tab]'))s.hidden=true;fail('That token was not accepted.');token=''}

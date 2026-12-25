@@ -123,9 +123,9 @@ def test_z_cam(fw):
         f("G0 Z%g" % z)
         assert f.values("M114")["Z"] == pytest.approx(z, abs=0.01)
         steps = f.replay()[0][-1][1][Z]
-        assert math.copysign(15 * (1 - math.cos(steps * 2 * math.pi / 12800)), steps) == \
+        assert math.copysign(15.3 * (1 - math.cos(steps * 2 * math.pi / 12800)), steps) == \
             pytest.approx(z, abs=0.01)
-    fails(f, "G0 Z20.5", "Z out of range")
+    fails(f, "G0 Z21", "Z out of range")
 
 
 def test_bad_lines_are_refused_and_do_nothing(fw):
@@ -411,7 +411,7 @@ def test_jog_moves_one_motor_and_forgets_home(fw):
 
 def test_reports(fw):
     f = fw()
-    assert f.link.capabilities() == {"stop", "watchdog", "shaper", "upcam"}
+    assert f.link.capabilities() == {"stop", "watchdog", "shaper", "upcam", "holder"}
     assert f.values("M203")["Y"] == 4000
     f("M203 Y5000")
     assert f.values("M203")["Y"] == pytest.approx(5000, abs=0.1)

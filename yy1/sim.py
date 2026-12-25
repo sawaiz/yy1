@@ -43,6 +43,8 @@ class SimWorld:
         self.fail_vision = 0
         self.up_view = None           # stock up-camera: replaces what it reports, see _look
         self.lose_part = None         # "camera" or "board": falls off once it gets there
+        self.fitted = {1: "CN065", 2: "CN400"}                 # what is really there
+        self.places = {1: "", 2: "CN100", 3: ""}
         self.sizes = {s: (12.1, 11.1) if s >= 53 else (1.6, 0.8) for s in cfg.feeders}
 
     def sleep(self, seconds):
@@ -74,6 +76,7 @@ class SimBoard(Link):
         self.pos = dict.fromkeys("XYZIJ", 0.0)
         self.on = dict.fromkeys(ACTUATORS, False)
         self.homed = False
+        self.holder, self.stuck = None, False
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._heard = time.monotonic()
@@ -90,7 +93,7 @@ class SimBoard(Link):
             code, args = "%s%d" % (words[0][0], words[0][1]), dict(words[1:])
             handler = {"G0": self._move, "G28": self._home, "M114": self._position,
                        "M105": self._sensor, "M800": self._actuate, "M820": self._look,
-                       "M115": self._identify}.get(code)
+                       "M115": self._identify, "M830": self._holder, "M831": self._swap, "M832": self._free, "M18": self._off}.get(code)
             return (handler(args) or []) if handler else []
 
     def realtime(self, byte):
@@ -114,9 +117,67 @@ class SimBoard(Link):
         return ["ok FIRMWARE:yy1-sim CAPS:" + ",".join(self.caps)]
 
     def _home(self, _):
+        self.homed = False
+        if self.stuck:
+            raise LinkError("nozzle may be in the holder; free it, level both nozzles, then M832")
         self._run(2.0)
         self.pos = dict.fromkeys("XYZIJ", 0.0)
         self.homed = True
+
+    def _off(self, _):
+        self.homed = False
+
+    def _holder(self, args):
+        self._need("holder")
+        if not all(0 <= args[k] <= top for k, top in (("X", 364), ("U", 364), ("Y", 368), ("V", 368))):
+            raise LinkError("holder out of range")
+        self.holder = {1: (args["X"], args["Y"]), 2: (args["U"], args["V"])}
+
+    def _free(self, _):
+        self._need("holder")
+        self.homed = self.stuck = False
+
+    def _need(self, cap):
+        if cap not in self.caps:
+            raise LinkError("unknown command")
+
+    def _swap(self, args):
+        """Leave or fetch a nozzle, as the firmware does it (see docs/NOZZLE_CHANGE.md)."""
+        self._need("holder")
+        world, head, place, leave = self.world, int(args["H"]), int(args["S"]), bool(args["D"])
+        for wrong, why in ((not self.homed, "machine not homed"), (not self.holder, "holder position not set"),
+                           (head not in (1, 2), "head must be 1 or 2"), (place not in (1, 2, 3), "place must be 1 to 3"),
+                           (abs(self.pos["Z"]) > 1e-6, "raise the nozzles first"), (self.on["D"], "needle is down"),
+                           (self.on["V"] or self.on["W"], "vacuum is on")):
+            if wrong:
+                raise LinkError(why)
+        x, y = self.holder[head]
+        open_x, held_x = x + {1: 0, 2: 0, 3: 47.5}[place], x + {1: -15, 2: 15, 3: 32.5}[place]
+        begin, end = (open_x, held_x) if leave else (held_x, open_x)
+        if not (0 <= begin <= world.cfg.x_max and 0 <= end <= world.cfg.x_max):
+            raise LinkError("holder place out of reach")
+        depth, feed = min(args.get("Z", 28), 27 if leave else 28), args.get("F", 960)
+        self._travel({"X": begin, "Y": y}, 3000)
+        self.stuck = depth > 0
+        steps = (("Z", -depth if head == 1 else depth), ("X", end), ("Z", 0.0))
+        for n, (axis, target) in enumerate(steps):
+            start = self.pos[axis]
+            self._run(abs(target - start) / (feed / 60.0) + 0.05,
+                      lambda f: self.pos.__setitem__(axis, start + (target - start) * f))
+            self.pos[axis] = target
+            if depth < 20:
+                continue
+            if leave and n == 1:              # in the grip of the holder
+                if world.places[place]:
+                    world.crashes.append("nozzle pushed into the full place %d" % place)
+                world.places[place], world.fitted[head] = world.fitted[head], ""
+            elif not leave and n == 0:
+                if world.fitted[head]:
+                    world.crashes.append("head %d already had a nozzle" % head)
+                world.fitted[head] = world.places[place]
+            elif not leave and n == 1:
+                world.places[place] = ""
+        self.stuck = False
 
     def _position(self, _):
         return ["ok " + " ".join("%s:%.4f" % (a, self.pos[a]) for a in "XYZIJ")]

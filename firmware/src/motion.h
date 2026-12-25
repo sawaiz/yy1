@@ -40,7 +40,7 @@ bool motion_skewed(void);                           /* did the Y sides disagree 
 bool motion_jog(int motor, int32_t steps);          /* one motor alone, for wiring checks */
 bool wait_ms(uint32_t ms);                          /* false if aborted */
 
-/* Cam: millimetres of nozzle travel <-> signed cam steps. */
-bool cam_mm_to_steps(float mm, int32_t *steps);
+/* Cam: millimetres of nozzle travel <-> signed cam steps. `deep` is for the nozzle holder only. */
+bool cam_mm_to_steps(float mm, int32_t *steps, bool deep);
 float cam_steps_to_mm(int32_t steps);
 #endif

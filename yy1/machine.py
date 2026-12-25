@@ -8,6 +8,7 @@ Rules:
   * Nozzles are levelled before any X/Y move.
 """
 import collections
+import contextlib
 import functools
 import hmac
 import math
@@ -17,6 +18,7 @@ import threading
 import time
 
 from .link import HEARTBEAT, STOP, LinkError
+from .rack import NozzleProblem, Rack
 from .sim import rotate, wrap
 from .upcam import CameraError, Rejected, StockUpCamera
 
@@ -44,13 +46,18 @@ class FeederEmpty(MachineError):
     pass
 
 
+class NozzleError(MachineError):
+    """A nozzle change that is not safe, or that a person has to look at."""
+
+
 class PartLost(MachineError):
     """The part is somewhere on the machine: a person has to look."""
 
 
 DOING = {"home": "Homing", "move": "Moving", "jog": "Moving", "feed": "Advancing the tape", "pick": "Picking up",
          "_inspect": "Checking with the camera", "place": "Placing", "discard": "Throwing the part away",
-         "locate_board": "Finding the board"}
+         "locate_board": "Finding the board", "change_nozzle": "Changing the nozzle", "rehearse_change": "Rehearsing a nozzle change"}
+HOLDER_X = {True: {1: 0.0, 2: 0.0, 3: 47.5}, False: {1: -15.0, 2: 15.0, 3: 32.5}}      # open point, place; from the gap
 JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
 
 
@@ -75,6 +82,14 @@ def operation(method):
     return wrapper
 
 
+@contextlib.contextmanager
+def nozzle_errors():
+    try:
+        yield
+    except NozzleProblem as error:
+        raise NozzleError(str(error)) from error
+
+
 def finite(**values):
     for name, value in values.items():
         if value is not None and not math.isfinite(value):
@@ -82,7 +97,7 @@ def finite(**values):
 
 
 class Machine:
-    def __init__(self, cfg, link, camera=None, show_code=None):
+    def __init__(self, cfg, link, camera=None, show_code=None, rack_file=None):
         if not link.simulated and not cfg.calibrated:
             raise MachineError("a real machine needs a measured config with calibrated = true")
         self.cfg, self.link, self.camera = cfg, link, camera
@@ -92,6 +107,7 @@ class Machine:
         if not link.simulated and "stop" not in self.caps and not cfg.allow_no_stop:
             raise MachineError("this firmware cannot stop a move in progress; "
                                "set allow_no_stop = true to accept that")
+        self.rack = Rack(cfg.nozzle_types, rack_file) if cfg.holder and "holder" in self.caps else None
         self._lock = threading.RLock()
         self._depth = 0
         self._stops = 0
@@ -202,7 +218,7 @@ class Machine:
                 "agent_allowed": self.agent_allowed, "last_look": self.last_look, "position": dict(self.position),
                 "actuators": dict(self.actuators),
                 "held": {str(n): dict(p) if p else None for n, p in self.held.items()},
-                "board_shift": list(self.board_shift),
+                "board_shift": list(self.board_shift), "rack": self.rack and self.rack.as_dict(),
                 "capabilities": sorted(self.caps), "camera": self.camera is not None}
 
     # -- low level
@@ -299,6 +315,9 @@ class Machine:
     # -- operations
     @operation
     def home(self):
+        if self.rack and self.rack.moving:
+            with nozzle_errors():
+                self.rack.require_known()
         self._send("G28", timeout=120)
         self.position = dict.fromkeys("XYZIJ", 0.0)
         self.homed = True
@@ -367,6 +386,10 @@ class Machine:
             raise MachineError("height must be 0 to 12 mm")
         if self.held[nozzle]:
             raise MachineError("nozzle %d already holds a part" % nozzle)
+        if self.rack and self.rack.check:
+            raise NozzleError(self.rack.check)
+        if self.rack and self.rack.confirmed and self.rack.fitted[nozzle] == "":
+            raise NozzleError("head %d has no nozzle" % nozzle)
         f = self._feeder(slot)
         for attempt in range(1, self.cfg.pick_attempts + 1):
             x, y, index = f.x, f.y, None
@@ -533,6 +556,121 @@ class Machine:
             self.used[slot] -= 1
         self.log("tray", "nozzle %d put its part back in feeder %d" % (nozzle, slot))
         return {"nozzle": nozzle, "feeder": slot}
+
+    # -- nozzle holder
+    def _need_rack(self):
+        if not self.rack:
+            raise MachineError("no automatic nozzle change: the holder is not measured, or the firmware is too old")
+        return self.rack
+
+    def confirm_nozzles(self, fitted, places):
+        """What a person saw on both heads and in the holder. Callers must keep agents out."""
+        rack = self._need_rack()
+        with self._lock:
+            if any(self.held.values()):
+                raise MachineError("a part is still held")
+            unfinished = rack.moving
+            with nozzle_errors():
+                Rack(rack.types).confirm(fitted, places)          # a wrong list must change nothing
+                if unfinished:
+                    self.homed = False
+                    try:
+                        self.link.command("M832")
+                    except LinkError as error:
+                        raise MachineError("main board: %s" % error) from error
+                rack.confirm(fitted, places)
+        self.log("nozzle", "nozzles confirmed by a person")
+
+    def nozzle_checked(self):
+        """A person looked, and the last change went well."""
+        rack = self._need_rack()
+        if rack.check:
+            rack.checked()
+            self.log("nozzle", "nozzle change checked by a person")
+
+    def free_head(self):
+        """Motors off, so that a person can lift a nozzle out of the holder."""
+        rack = self._need_rack()
+        if not rack.moving or self.armed:
+            raise MachineError("only after a nozzle change was stopped")
+        with self._lock:
+            self.homed = False
+            try:
+                self.link.command("M18")
+            except LinkError as error:
+                raise MachineError("main board: %s" % error) from error
+        self.log("nozzle", "motors off to free the nozzle")
+
+    def _at_holder(self, head):
+        ox, oy = self.cfg.nozzle_offsets[head]
+        return self.cfg.holder[0] - ox, self.cfg.holder[1] - oy
+
+    def _holder_ready(self, head, places):
+        """Every reason to refuse, before anything moves."""
+        if not self.homed:
+            raise MachineError("not homed")
+        if any(self.held.values()):
+            raise NozzleError("a part is still held")
+        if self.actuators["vacuum1"] or self.actuators["vacuum2"]:
+            raise NozzleError("switch the vacuum off first")
+        x, y = self._at_holder(head)
+        for place in places:
+            for points in HOLDER_X.values():
+                if not (0 <= x + points[place] <= self.cfg.x_max and 0 <= y <= self.cfg.y_max):
+                    raise NozzleError("head %d cannot reach place %d" % (head, place))
+        self._level()
+        self._send("M800 E0")
+        self._send("M830 X%.4f Y%.4f U%.4f V%.4f" % (*self._at_holder(1), *self._at_holder(2)))
+
+    def _swap(self, head, place, leave, depth=28.0):
+        self._send("M831 H%d S%d D%d F%.0f Z%.1f" % (head, place, leave, self.cfg.holder_feed, depth))
+        x, y = self._at_holder(head)
+        self.position.update(X=x + HOLDER_X[not leave][place], Y=y, Z=0.0)
+
+    @operation
+    def change_nozzle(self, nozzle, name, leave_in=None):
+        """Put away what is on a head and fetch `name` from the holder. An empty name only puts away."""
+        self._check_nozzle(nozzle)
+        rack = self._need_rack()
+        with nozzle_errors():
+            rack.require_known()
+            if rack.fitted[nozzle] == name:
+                return rack.as_dict()
+            fetch = rack.where(name) if name else None
+            leave = rack.free_place(leave_in) if rack.fitted[nozzle] else None
+        self._holder_ready(nozzle, [p for p in (leave, fetch) if p])
+        if leave:
+            rack.begin("Stopped while head %d was leaving %s in place %d" % (nozzle, rack.fitted[nozzle], leave))
+            self._swap(nozzle, leave, True)
+            self.log("nozzle", "head %d left %s in place %d" % (nozzle, rack.fitted[nozzle], leave))
+            rack.left(nozzle, leave)
+        if fetch:
+            rack.begin("Stopped while head %d was fetching %s from place %d" % (nozzle, name, fetch))
+            self._swap(nozzle, fetch, False)
+            ask = "Check that head %d now has %s" % (nozzle, name) if self.cfg.nozzle_check == "ask" else ""
+            rack.fetched(nozzle, fetch, ask)
+            self.log("nozzle", "head %d fetched %s from place %d" % (nozzle, name, fetch))
+        return rack.as_dict()
+
+    @operation
+    def rehearse_change(self, nozzle, place, depth=0.0):
+        """Go through both halves at one place with no nozzles anywhere, `depth` mm down at most."""
+        self._check_nozzle(nozzle)
+        rack = self._need_rack()
+        finite(depth=depth)
+        if place not in HOLDER_X[True] or not 0 <= depth <= 28:
+            raise MachineError("place must be 1 to 3 and depth 0 to 28 mm")
+        with nozzle_errors():
+            rack.require_known()
+        if any((*rack.fitted.values(), *rack.places.values())):
+            raise NozzleError("rehearse with no nozzle on either head and an empty holder")
+        self._holder_ready(nozzle, [place])
+        rack.begin("Stopped during a rehearsal at place %d" % place)
+        self._swap(nozzle, place, True, depth)
+        self._swap(nozzle, place, False, depth)
+        rack.begin("")
+        self.log("nozzle", "rehearsed place %d with head %d, %g mm deep" % (place, nozzle, depth))
+        return dict(self.position)
 
     @operation
     def locate_board(self, x, y):

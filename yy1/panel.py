@@ -124,6 +124,8 @@ class Panel:
         elif key in ("main", "retry") and not m.homed:
             m.home()
         elif key in ("main", "retry"):
+            if key == "retry" and job.problem == "nozzle" and m.rack and m.rack.check == job.reason:
+                m.nozzle_checked()            # a person read "Check that head 1 now has ..." and pressed Continue
             self.jobs.start(job.id)
         elif key == "skip":
             self.jobs.skip(job.id)

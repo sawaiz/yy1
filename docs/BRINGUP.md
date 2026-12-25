@@ -133,6 +133,8 @@ The Pi will use `D C G` for flashing, debugging and commands, with its own USB p
 stays plugged into the main board. The command link over these pads **is not written yet**. Until it is,
 parts 3 and 4 are the way to send commands, and only for bench tests.
 
+![Pi wiring](images/pi-debug-wiring.svg)
+
 | Board pad | Pi header pin |
 |---|---|
 | `D` | 18 (GPIO24), through a 100 Ω resistor |

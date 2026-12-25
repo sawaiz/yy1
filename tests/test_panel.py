@@ -141,3 +141,21 @@ def test_held_big_part_goes_back_to_its_tray(ui):
 
 def test_durations():
     assert [duration(s) for s in (None, 1, 61, 5940, 6060, 7500)] == ["-", "1 min", "2 min", "99 min", "1h 41", "2h 05"]
+
+
+def test_continue_after_a_nozzle_change_counts_as_looking(ui, make_rig):
+    from yy1.config import Config
+    rig = make_rig(speed=2000, caps=("stop", "watchdog", "holder"), cfg=Config(holder=(20.0, 6.0)))
+    ui.machine.close()
+    ui.machine, ui.jobs = rig.machine, JobRunner(rig.machine)
+    ui.panel.machine, ui.panel.jobs = ui.machine, ui.jobs
+    ui.machine.confirm_nozzles(rig.world.fitted, rig.world.places)
+    rig.ready()
+    text = EXAMPLE.replace("NozzleChange,OFF,BeforeComponent,1,Head1,Drop,Station1,PickUp,Station1,",
+                           "NozzleChange,ON,BeforeComponent,1,Head1,Drop,Station1,PickUp,Station2,", 1)
+    job = ui.jobs.load("demo.csv", text)
+    ui.press("main")
+    assert wait_for(lambda: job.state == "paused")
+    assert ui.shown("detail1") == "Check that head 1 now has CN100" and ui.shown("retry") == 2 and ui.page() == "problem"
+    ui.press("retry")
+    assert wait_for(lambda: job.state == "done"), job.reason

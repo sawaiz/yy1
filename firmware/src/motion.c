@@ -5,9 +5,10 @@
 #define DIR_SETUP_TICKS (TIMER_HZ / 50000)          /* 20 us from direction to first step */
 #define MIN_TICKS       (TIMER_HZ / 60000)
 
-#define CAM_RADIUS_MM   15.0f
+#define CAM_RADIUS_MM   15.3f                       /* fits NeoDen's height table to 0.004 mm */
 #define CAM_STEPS_REV   12800
-#define CAM_MAX_STEPS   3946                        /* 111 degrees */
+#define CAM_MAX_STEPS   3946                        /* 111 degrees, 20.8 mm */
+#define CAM_DEEP_STEPS  5205                        /* 146 degrees, 28.05 mm: nozzle holder only */
 #define PI_F            3.14159265f
 
 #define MAX_SKEW_STEPS  480                         /* 3 mm between the Y sides while homing */
@@ -405,12 +406,12 @@ cam_steps_to_mm(int32_t steps)
 }
 
 bool
-cam_mm_to_steps(float mm, int32_t *steps)
+cam_mm_to_steps(float mm, int32_t *steps, bool deep)
 {
     float want = mm < 0 ? -mm : mm;
-    int32_t low = 0, high = CAM_MAX_STEPS;
+    int32_t low = 0, high = deep ? CAM_DEEP_STEPS : CAM_MAX_STEPS;
 
-    if (want > cam_steps_to_mm(CAM_MAX_STEPS))
+    if (!(want <= cam_steps_to_mm(high)))
         return false;
     while (low < high) {                            /* first step at or past the target */
         int32_t mid = (low + high) / 2;

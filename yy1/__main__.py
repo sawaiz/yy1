@@ -42,15 +42,18 @@ def main():
 
     cfg = load(args.config)
     camera = None
+    if args.sim and cfg.holder is None:
+        cfg.holder = (20.0, 6.0)          # placeholder, like the other simulated positions
     if args.sim:
-        link = SimBoard(SimWorld(cfg, speed=args.sim_speed), ("stop", "watchdog", "upcam"))
+        link = SimBoard(SimWorld(cfg, speed=args.sim_speed), ("stop", "watchdog", "upcam", "holder"))
         camera = SimCamera(link)
     else:
         link = SerialLink(args.serial)
     if args.sim and args.sim_camera == "stock":
         camera = None                     # Machine then measures as on the real YY1
     machine = Machine(cfg, link, camera,
-                      show_code=lambda code: print("ARMING CODE: " + code, flush=True))
+                      show_code=lambda code: print("ARMING CODE: " + code, flush=True),
+                      rack_file=None if args.sim else Path.home() / ".config" / "yy1" / "nozzles.json")
     machine.armed = args.sim_armed
     token, where = get_token()
     agent_token, agent_where = get_token("agent-token", "YY1_AGENT_TOKEN")

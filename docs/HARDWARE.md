@@ -45,7 +45,7 @@ Read from the photos, **not measured**.
 |---|---|---|
 | X | 0 to 364 mm | 160 steps/mm |
 | Y | 0 to 368 mm, two motors on one timer | 160 steps/mm |
-| Z | about +/-20.4 mm, one cam shared by both nozzles | 12800 steps/rev |
+| Z | about +/-20.8 mm (28 mm at the nozzle holder), one cam shared by both nozzles | 12800 steps/rev |
 | I, J (nozzles 1, 2) | +/-180 degrees, no home switch | 12800 steps/rev |
 
 - Positive Z lowers nozzle 2, negative Z lowers nozzle 1. [setup]

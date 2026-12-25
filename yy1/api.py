@@ -73,6 +73,22 @@ class Place(BaseModel):
     speed: float = 100
 
 
+class Nozzles(BaseModel):
+    fitted: dict[int, str]
+    places: dict[int, str]
+
+
+class Change(BaseModel):
+    name: str = Field(max_length=20)
+    leave_in: int | None = None
+
+
+class Rehearse(BaseModel):
+    nozzle: int
+    place: int
+    depth: float = 0.0
+
+
 class NewJob(BaseModel):
     name: str = Field(max_length=200)
     csv: str
@@ -158,6 +174,14 @@ def build_mcp(machine, jobs, loading):
         return machine.put_back(nozzle)
 
     @act
+    def change_nozzle(nozzle: int, name: str) -> dict:
+        """Swap the nozzle on head 1 or 2 for one that is in the holder, such as CN400. Jobs do this by themselves.
+
+        get_status shows under "rack" what is where. Only a person can confirm that list, or that a change went well.
+        """
+        return machine.change_nozzle(nozzle, name)
+
+    @act
     def reload_feeder(feeder: int) -> dict:
         """Mark a tray feeder as full again, after a person refilled it."""
         return machine.reload_feeder(feeder)
@@ -193,9 +217,10 @@ def build_mcp(machine, jobs, loading):
 class Guard:
     """Token check and body limit for every /api and /mcp request.
 
-    A person's token opens everything. An agent's token cannot arm the machine or lift the agent switch.
+    A person's token opens everything. An agent's token cannot arm the machine, lift the agent switch or
+    vouch for the nozzles.
     """
-    people_only = ("/api/arm", "/api/agent")
+    people_only = ("/api/arm", "/api/agent", "/api/nozzles", "/api/nozzles/checked", "/api/nozzles/free", "/api/nozzles/rehearse")
 
     def __init__(self, app, token, agent_token, machine):
         self.app, self.machine = app, machine
@@ -347,6 +372,29 @@ def create_app(machine, token, agent_token=None, loading=None):
     @app.post("/api/put_back/{nozzle}")
     def put_back(nozzle: int):
         return machine.put_back(nozzle)
+
+    @app.post("/api/nozzles")
+    def confirm_nozzles(b: Nozzles):
+        machine.confirm_nozzles(b.fitted, b.places)
+        return machine.rack.as_dict()
+
+    @app.post("/api/nozzles/checked")
+    def nozzle_checked():
+        machine.nozzle_checked()
+        return machine.rack.as_dict()
+
+    @app.post("/api/nozzles/free")
+    def free_head():
+        machine.free_head()
+        return machine.rack.as_dict()
+
+    @app.post("/api/nozzles/rehearse")
+    def rehearse(b: Rehearse):
+        return machine.rehearse_change(b.nozzle, b.place, b.depth)
+
+    @app.post("/api/nozzles/{nozzle}/change")
+    def change_nozzle(nozzle: int, b: Change):
+        return machine.change_nozzle(nozzle, b.name, b.leave_in)
 
     @app.get("/api/image/{which}")
     def image(which: str):

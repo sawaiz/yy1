@@ -54,12 +54,12 @@ def test_whole_job_through_the_firmware(tmp_path, stock_camera):
     fw = Firmware(tmp_path, speed=100)
     cfg = Config(calibrated=True, settle_s=0)
     world = SimWorld(cfg, speed=5000)
-    board = SimBoard(world, ("stop", "watchdog", "upcam"))
+    board = SimBoard(world, ("stop", "watchdog", "upcam", "holder"))
     codes = []
     machine = Machine(cfg, Twin(fw.link, board), None if stock_camera else SimCamera(board),
                       codes.append)
     try:
-        assert machine.caps == {"stop", "watchdog", "shaper", "upcam"}
+        assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "holder"}
         machine.arm(codes[-1])
         machine.home()
         runner = JobRunner(machine)
@@ -87,6 +87,33 @@ def test_whole_job_through_the_firmware(tmp_path, stock_camera):
             assert (at[Z] > 0) == (nozzle == 2) and abs(at[Z]) > 1319
         final = steps[-1][1]
         assert final[H1] == final[H2] == 0       # parked, so the drivers could switch off
+    finally:
+        machine.close()
+        fw.process.kill()
+        fw.process.wait()
+
+
+def test_job_with_a_nozzle_change_through_the_firmware(tmp_path):
+    fw = Firmware(tmp_path, speed=100)
+    cfg = Config(calibrated=True, settle_s=0, holder=(20.0, 6.0), nozzle_check="trust")
+    world = SimWorld(cfg, speed=5000)
+    board = SimBoard(world, ("stop", "watchdog", "upcam", "holder"))
+    codes = []
+    machine = Machine(cfg, Twin(fw.link, board), SimCamera(board), codes.append)
+    try:
+        machine.confirm_nozzles(world.fitted, world.places)
+        machine.arm(codes[-1])
+        machine.home()
+        runner = JobRunner(machine)
+        text = EXAMPLE.replace("NozzleChange,OFF,BeforeComponent,1,Head1,Drop,Station1,PickUp,Station1,",
+                               "NozzleChange,ON,BeforeComponent,3,Head1,Drop,Station1,PickUp,Station2,", 1)
+        job = runner.load("board", text)
+        runner.start(job.id)
+        assert wait_for(lambda: job.state in ("done", "paused", "stopped"), 60)
+        assert job.state == "done", job.reason
+        assert world.fitted[1] == "CN100" and world.places == {1: "CN065", 2: "", 3: ""} and not world.crashes
+        # 27 mm down for nozzle 1 is 4974 steps; nothing else goes past 3946.
+        assert min(p[Z] for _, p in fw.replay()[0]) == pytest.approx(-5195, abs=2)
     finally:
         machine.close()
         fw.process.kill()

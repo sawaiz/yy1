@@ -43,6 +43,9 @@ and the peelers and vibrator switch off. Position is forgotten, so it has to hom
 | `M810 A S` | Turn one motor by up to 160 steps. A: 0 X, 1 Y left, 2 Y right, 3 Z, 4 and 5 nozzles |
 | `M820 S W` | One look by the stock up-camera. S: threshold 1 to 255. W: 1 wide, 0 close. Replies `X Y W H A` in camera counts, or `NONE`, `GARBLED`, `RESTARTED` |
 | `M821` | Up-camera light off |
+| `M830 X Y U V` | Head position with nozzle 1 (X, Y) and nozzle 2 (U, V) over the holder's gap. Forgotten at reset |
+| `M831 H S D F Z` | Half a nozzle change. H: head 1 or 2. S: place 1 to 3. D: 1 leave, 0 fetch. F: speed while down, 960 if left out. Z: greatest depth, for rehearsals |
+| `M832` | A person has freed the nozzle and brought both level. Needed after a stop inside the holder |
 | `M18` | Motors off |
 
 Starting limits are cautious guesses: X 10000 mm/min at 1500 mm/s², Y 4000 at 800.

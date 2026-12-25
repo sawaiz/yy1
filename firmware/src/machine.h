@@ -17,6 +17,11 @@ extern volatile bool machine_homed;
 
 const char *machine_home(void);
 void machine_make_safe(void);
+/* Nozzle holder: head positions in mm with nozzle 1 and nozzle 2 over the gap between places 1 and 2. */
+const char *machine_holder(const float x[2], const float y[2]);
+/* Leave (`drop`) or fetch the nozzle of one head. `deepest` limits the depth for a rehearsal. */
+const char *machine_swap(int head, int place, bool drop, float feed, float deepest);
+const char *machine_holder_clear(void);
 const char *machine_move(const struct move *m);
 void machine_position(float out[AXES]);
 const char *machine_output(int output, bool on, uint32_t ms);

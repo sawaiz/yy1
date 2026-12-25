@@ -132,3 +132,23 @@ def test_loading_survives_a_restart(tmp_path, make_rig):
     rig = make_rig()
     Loading(rig.cfg, tmp_path / "l.json").set(5, "10k", "0402")
     assert Loading(rig.cfg, tmp_path / "l.json").loaded == {5: {"part": "10k", "footprint": "0402"}}
+
+
+def test_only_people_vouch_for_nozzles(make_rig):
+    """An agent may change a nozzle, but cannot say what is where or that a change went well."""
+    from fastapi.testclient import TestClient
+
+    from yy1.config import Config
+    rig = make_rig(speed=2000, caps=("stop", "watchdog", "holder"), cfg=Config(holder=(20.0, 6.0)))
+    agent = "agent-token-0123456789"
+    http = TestClient(create_app(rig.machine, TOKEN, agent_token=agent))
+    person, robot = {"Authorization": "Bearer " + TOKEN}, {"Authorization": "Bearer " + agent}
+    list_ = {"fitted": {"1": "CN065", "2": "CN400"}, "places": {"1": "", "2": "CN100", "3": ""}}
+    for path in ("", "/checked", "/free", "/rehearse"):
+        assert http.post("/api/nozzles" + path, json=list_, headers=robot).status_code == 403
+    assert http.post("/api/nozzles", json=list_, headers=person).json()["confirmed"]
+    rig.ready()
+    rig.machine.allow_agent(True)
+    assert http.post("/api/nozzles/1/change", json={"name": "CN100"}, headers=robot).json()["fitted"]["1"] == "CN100"
+    assert "Check that head 1" in http.get("/api/status", headers=robot).json()["rack"]["check"]
+    assert http.post("/api/nozzles/checked", headers=person).json()["check"] == ""

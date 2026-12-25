@@ -14,8 +14,8 @@
 #define SEARCH_MM       385                     /* full travel plus a little */
 #define H_STEPS_REV     12800
 #define DEFAULT_FEED    3000.0f
-#define Z_STEPS_PER_MM  135.8f                  /* steepest part of the cam */
-#define Z_CLEAR_STEPS   1319                    /* 3 mm: sideways moves need Z above this */
+#define Z_STEPS_PER_MM  133.2f                  /* steepest part of the cam */
+#define Z_CLEAR_STEPS   1297                    /* 3 mm: sideways moves need Z above this */
 #define NEEDLE_DRAG_MM  13
 
 #define SEEK_RATE       7500.0f
@@ -32,6 +32,14 @@ volatile bool machine_homed;
 enum { HOLD_VAC1 = 1, HOLD_VAC2 = 2, HOLD_MOVED = 4, HOLD_FORCED = 8 };
 static unsigned holds;
 static bool powered;
+
+/*
+ * Where the nozzle holder is, and whether a nozzle may be inside it. While it
+ * may, lifting or homing by itself could tear something off, so only a person
+ * can say that it is free again.
+ */
+static struct { bool known, occupied; float x[2], y[2]; } holder;
+static const char *const IN_HOLDER = "nozzle may be in the holder; free it, level both nozzles, then M832";
 
 static const char *const ABORTED = "stopped";   /* the protocol names the real cause */
 
@@ -202,6 +210,8 @@ machine_home(void)
     uint32_t lock;
 
     machine_homed = false;
+    if (holder.occupied)
+        return IN_HOLDER;
     error = home_all();
     lock = hal_lock();                          /* a stop must not be overtaken */
     machine_homed = error == NULL && !motion_aborted;
@@ -262,7 +272,7 @@ machine_move(const struct move *m)
         delta[a] = -nearest(m->to[a] * (H_STEPS_REV / 360.0f)) - axis_steps[a];
     }
     if (m->set[A_Z]) {
-        if (!cam_mm_to_steps(m->to[A_Z], &z))
+        if (!cam_mm_to_steps(m->to[A_Z], &z, false))
             return range[A_Z];
         z -= axis_steps[A_Z];
     }
@@ -291,6 +301,90 @@ machine_move(const struct move *m)
     /* Z last, once the head has arrived. */
     if (z && !travel(A_Z, z, feed / 60.0f * Z_STEPS_PER_MM, -1, false))
         return ABORTED;
+    return NULL;
+}
+
+/* ---- nozzle holder ---- */
+
+const char *
+machine_holder(const float x[2], const float y[2])
+{
+    for (int i = 0; i < 2; i++)
+        if (!(x[i] >= 0 && x[i] <= X_MAX_MM && y[i] >= 0 && y[i] <= Y_MAX_MM))
+            return "holder out of range";
+    for (int i = 0; i < 2; i++) {
+        holder.x[i] = x[i];
+        holder.y[i] = y[i];
+    }
+    holder.known = true;
+    return NULL;
+}
+
+/* Only after both nozzles are level: homing swings around the present height to find its switch. */
+const char *
+machine_holder_clear(void)
+{
+    machine_homed = false;                      /* it was pushed about by hand */
+    holder.occupied = false;
+    return NULL;
+}
+
+/*
+ * NeoDen's path (docs/NOZZLE_CHANGE.md). The nozzle always goes down and up
+ * beside or above a place, and slides 15 mm between the two:
+ * leave: down in the open, slide in, up. Fetch: down on the nozzle, slide out, up.
+ */
+const char *
+machine_swap(int head, int place, bool drop, float feed, float deepest)
+{
+    static const float open_at[4] = { 0, 0, 0, 47.5f }, held_at[4] = { 0, -15, 15, 32.5f };
+    struct move there = { .set = { [A_X] = true, [A_Y] = true } };
+    int32_t depth, slide;
+    float from, to, mm = drop ? 27 : 28;
+
+    if (!machine_homed)
+        return "machine not homed";
+    if (!holder.known)
+        return "holder position not set";
+    if (head != 1 && head != 2)
+        return "head must be 1 or 2";
+    if (place < 1 || place > 3)
+        return "place must be 1 to 3";
+    if (!(feed >= 60 && feed <= 3840))
+        return "F must be 60 to 3840";
+    if (!(deepest >= 0 && deepest <= 28))
+        return "Z must be 0 to 28";
+    if (axis_steps[A_Z] != 0)
+        return "raise the nozzles first";
+    if (hal_in(IN_NEEDLE))
+        return "needle is down";
+    if (holds & (HOLD_VAC1 | HOLD_VAC2))
+        return "vacuum is on";
+    from = holder.x[head - 1] + (drop ? open_at[place] : held_at[place]);
+    to = holder.x[head - 1] + (drop ? held_at[place] : open_at[place]);
+    if (!(from >= 0 && from <= X_MAX_MM && to >= 0 && to <= X_MAX_MM))
+        return "holder place out of reach";
+    if (mm > deepest)
+        mm = deepest;
+    if (!cam_mm_to_steps(head == 1 ? -mm : mm, &depth, true))
+        return "Z out of range";
+
+    there.to[A_X] = from;
+    there.to[A_Y] = holder.y[head - 1];
+    if (machine_move(&there) != NULL)
+        return ABORTED;                         /* everything else was checked above */
+    slide = nearest(to * STEPS_PER_MM) - axis_steps[A_X];
+
+    if (depth) {
+        holder.occupied = true;
+        if (!travel(A_Z, depth, feed / 60 * Z_STEPS_PER_MM, -1, false))
+            return ABORTED;
+    }
+    if (!travel(A_X, slide, feed / 60 * STEPS_PER_MM, -1, false))
+        return ABORTED;
+    if (depth && !travel(A_Z, -depth, feed / 60 * Z_STEPS_PER_MM, -1, false))
+        return ABORTED;
+    holder.occupied = false;
     return NULL;
 }
 

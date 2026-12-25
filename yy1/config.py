@@ -46,7 +46,7 @@ class Config:
     feed_xy: float = 3000.0       # mm/min; SETUP.md advises starting here
     feed_z: float = 1500.0
     feed_drag: float = 1200.0
-    nozzle_offsets: dict = field(default_factory=lambda: {1: (-45.0, 0.0), 2: (-25.0, 0.0)})
+    nozzle_offsets: dict = field(default_factory=lambda: {1: (-45.0, 0.0), 2: (-24.0, 0.0)})
     needle_offset: tuple = (-55.0, 0.0)
     touch_depth: float = 12.0     # nozzle travel from level to the bed surface
     up_camera: tuple = (60.0, 350.0)
@@ -68,6 +68,12 @@ class Config:
     wide_view_mm: float = 6.0     # longest side above this uses the wide view
     big_part_mm: float = 5.0      # longest side above this always needs vacuum
     arm_idle_s: float = 0.0       # disarm after this long without use; 0 = only by hand
+    # Nozzle holder. Bed position of the gap between places 1 and 2; None = change nozzles by hand.
+    holder: tuple | None = None
+    holder_feed: float = 960.0    # mm/min while a nozzle is down; NeoDen peaks near 3840
+    nozzle_check: str = "ask"     # after each change: "ask" a person to look, or "trust" it
+    nozzle_types: tuple = ("CN030", "CN040", "CN065", "CN100", "CN140", "CN220", "CN400")
+    part_nozzles: dict = field(default_factory=dict)      # footprint: nozzle, instead of NozzleChange lines
     allow_no_stop: bool = False   # accept firmware that cannot abort a move
     footprints: dict = field(default_factory=lambda: {
         "0402": (1.0, 0.5), "0603": (1.6, 0.8), "0805": (2.0, 1.25),
@@ -92,9 +98,20 @@ def load(path=None):
             value = {int(n): tuple(xy) for n, xy in value.items()}
         elif key == "footprints":
             value = {**cfg.footprints, **{k.upper(): tuple(v) for k, v in value.items()}}
+        elif key == "part_nozzles":
+            value = {k.upper(): v for k, v in value.items()}
         elif isinstance(value, list):
             value = tuple(value)
         setattr(cfg, key, value)
     if set(cfg.nozzle_offsets) != {1, 2}:
         raise ValueError("nozzle_offsets needs entries 1 and 2")
+    if cfg.holder is not None and len(cfg.holder) != 2:
+        raise ValueError("holder needs X and Y")
+    if cfg.nozzle_check not in ("ask", "trust"):
+        raise ValueError('nozzle_check must be "ask" or "trust"')
+    if not 60 <= cfg.holder_feed <= 3840:
+        raise ValueError("holder_feed must be 60 to 3840")
+    wrong = set(cfg.part_nozzles.values()) - set(cfg.nozzle_types)
+    if wrong:
+        raise ValueError("part_nozzles uses unknown nozzles: " + ", ".join(sorted(wrong)))
     return cfg

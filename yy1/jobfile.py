@@ -100,7 +100,13 @@ def parse(text):
             if len(row) < 9:
                 raise JobFileError("line %d: short NozzleChange row" % line)
             if row[1] == "ON":
-                changes.append((int(number(row[3], line, "component")), row[4], row[6], row[8]))
+                change = [int(number(row[3], line, "component"))]
+                for cell, word, most in ((row[4], "Head", 2), (row[6], "Station", 3), (row[8], "Station", 3)):
+                    n = cell.strip()[len(word):]
+                    if not cell.strip().startswith(word) or n not in [str(i + 1) for i in range(most)]:
+                        raise JobFileError("line %d: %r should be %s1 to %s%d" % (line, cell, word, word, most))
+                    change.append(int(n))
+                changes.append(tuple(change))
         elif row[0] == "Designator":
             if row[:13] != HEADER:
                 raise JobFileError("line %d: unexpected columns" % line)
