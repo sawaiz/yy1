@@ -234,7 +234,7 @@ class Panel:
     def _look_values(self, note):
         look = self.machine.last_look
         if not look:
-            return {"verdict": None, "outline": [], "look_note1": note[:60] or "The next part checked will show here.", "look_note2": "",
+            return {"verdict": None, "outline": [], "look_note1": note[:34] or "The live picture is on the small", "look_note2": "" if note else "camera screen, not here.",
                     **dict.fromkeys(("seen_part", "expected", "measured", "offset", "turned", "vacuum"), "")}
         size = lambda s: "%.1f x %.1f mm" % tuple(s) if s else "-"
         part = self.machine.held[look["nozzle"]]

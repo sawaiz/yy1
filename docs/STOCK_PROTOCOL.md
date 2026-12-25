@@ -33,7 +33,7 @@ Main board to camera: `55`, number of bytes that follow, command, data. No check
 | `55 02 32 vv` | Both | View: `00` wide, `01` close **[guess, see below]** |
 | `55 03 37 nn 00` | Both | `C8` (200) with the wide view, `64` (100) with the close one. Unknown, perhaps exposure |
 | `55 02 35 vv` | Both | Light on (`01`) or off (`00`) **[guess]**. Toggled by the `UP-LOOKING` (`1247`) and `DOWN-LOOKING` (`1248`) buttons on page 5 **[screen files]** |
-| `55 02 34 vv` | Up | Sent when changing pages. Unknown |
+| `55 02 34 vv` | Up | `00` on going to the home page, `01` on entering manual test (page 5) or settings and calibration (page 11) **[code]**. Perhaps a live view or crosshair for lining up by eye **[guess]** |
 | `55 02 36 00` | Down | Sent once at start-up. Unknown |
 
 **Why `32` looks like a view size:** results taken after `32 00` are scaled by exactly twice as much as results
@@ -61,6 +61,19 @@ Angle is in thousandths of a radian, 0 to 1571 (0 to 90 degrees). Below 785 the 
 `90 degrees - angle`.
 
 For `02`, the correction in 0.01 mm is `(12000 - count) / 28`, doubled in mode 4.
+
+## How NeoDen shows the camera picture
+
+**The touchscreen never shows it.** The picture goes from each camera board straight to its own small screen.
+
+- The main board receives only measurements, and no code was found that sends a picture anywhere **[code]**.
+- The up-camera calibration pages (33 to 36) hold a **fixed drawing** of a crosshair with the words "View in camera screen" **[screen files]**.
+  The person looks at the small screen and moves the head with the arrows until they line up.
+- Page 5 switches the camera lights, and some pages switch the down-camera between its wide and close views. Page 11 sets both thresholds.
+- What the small screens draw, such as the yellow box round a part, is decided in the camera boards' own firmware, which we don't have.
+
+Our own Camera pages therefore show the measured outline and numbers and point to the small screen for the picture. A real picture on them needs
+new camera firmware or a copy of the small screen's signal: [CAMERA_IMAGES.md](CAMERA_IMAGES.md).
 
 ## Mode 4 and the nRF9151
 
@@ -112,7 +125,7 @@ NeoDen's page layout lives in the display, not in this image. [SCREENS.md](SCREE
 ## Still unknown
 
 - Voltage levels on the camera and display connectors
-- What `34`, `36`, `37`, `ss` and `kk` do
+- What `34` changes on the camera, and what `36`, `37`, `ss` and `kk` do
 - When the camera board chooses not to answer
 - Whether the camera sends anything else. A listen-only capture on `UpLook` would settle most of this
 
