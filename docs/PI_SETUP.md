@@ -1,6 +1,7 @@
 # Raspberry Pi setup
 
-For the Pi Zero W that goes inside the YY1. Not run on the Pi yet.
+For the Pi Zero W that goes inside the YY1. It takes over from the Debug Probe: once it is wired to `D C G`, everything the probe did is
+done through the Pi, from anywhere you can reach it. Not run on the Pi yet.
 
 ## What it uses
 
@@ -65,6 +66,9 @@ Positions go in `/etc/yy1.toml`. Until that file says `calibrated = true`, the s
 
     journalctl -fu yy1 -u yy1-link
 
+`yy1-link` drives the pads only while the YY1 is on. It first listens on `D`, which the main board's chip pulls up when it has power, and
+lets go again within a few seconds of the YY1 going off. So the Pi can stay on all the time.
+
 ## 5. Start our firmware from memory
 
 The YY1 still starts NeoDen's firmware. Build ours on the computer and copy it over:
@@ -78,6 +82,47 @@ Then on the Pi, with the bed clear and a hand near the power switch:
 
 It asks before doing anything, and refuses if NeoDen's firmware is busy. Flash is not written. **Switching the YY1 off and on brings
 NeoDen's firmware back, and the machine then homes itself.**
+
+## 6. The Pi as the debug probe
+
+Stop the control service while you use a bench tool, and start it again afterwards. `yy1-link` keeps running.
+
+    sudo systemctl stop yy1
+    sudo systemctl start yy1
+
+| Way | When | How |
+|---|---|---|
+| On the Pi | Long jobs, such as loading the screen. A lost Wi-Fi connection can't cut them off | `ssh -t pnp@yy1.local tmux new -A -s yy1`, then run the tool there |
+| From your computer | Quick looks and tools that need the compiler | `ssh -L 6666:127.0.0.1:6666 pnp@yy1.local`, and `YY1_PROBE=127.0.0.1` in front of the command |
+| From outside your home | Anything on the Pi | The shell in Raspberry Pi Connect |
+
+OpenOCD listens only inside the Pi, so every way goes through your SSH key or your Raspberry Pi login. **Don't forward its ports on your
+router:** whoever reaches them controls the machine.
+
+**Load the touchscreen pages.** Build them on the computer and copy them over:
+
+    python tools/screens/build.py backup/display-20261225 firmware/build/pages
+    scp -r firmware/build/pages pnp@yy1.local:
+
+On the Pi, in `tmux`, with the service stopped and the bed clear:
+
+    cd yy1 && python3 tools/bench/screen_install.py backup/display-20261225 ~/pages
+
+This writes the display's flash, so **don't switch the YY1 off while it runs**. It frees the motors first, and checks every file afterwards.
+If it breaks off, run it again. `--restore` in place of `~/pages` puts NeoDen's pages back.
+
+**Step through the code with GDB.** Not while anything is moving: a halted chip stops the motors dead, but leaves them, the pump and the
+valves switched on.
+
+    sudo systemctl stop yy1 yy1-link
+    sudo openocd -c "set DEBUG 1" -f /opt/yy1/tools/pi/openocd.cfg
+    ssh -L 3333:127.0.0.1:3333 pnp@yy1.local          # on the computer
+    arm-none-eabi-gdb firmware/build/yy1ram.elf -ex "target extended-remote :3333"
+
+Writing flash from GDB is switched off. Start `yy1-link` and `yy1` again afterwards.
+
+**What still needs you at the machine:** switching it on and off, and the emergency cut. Run nothing that moves it from afar unless someone
+is there.
 
 ## Rules for our own updates
 

@@ -4,9 +4,8 @@ The chip is reset and held, so every pin is released and the motors, pump and va
 idle loop runs from RAM; the serial ports are driven by DMA over the debug link. Power-cycling brings back the stock
 firmware. Only stock camera commands and DGUS II reads belong here: the camera firmware has no backup.
 """
-import struct,time,logging
-from pyocd.core.helpers import ConnectHelper
-logging.disable(logging.WARNING)
+import struct,time
+from probe import connect
 RCC=0x40023800
 class Port:
     #            usart      rx stream   tx stream   flag reg/clear, shifts      port pins(tx,rx)
@@ -21,7 +20,8 @@ class Port:
     def read(s):
         n=s.count()
         if n==s.seen:return b''
-        d=bytes(s.b.t.read_memory_block8(s.buf,4096));o=d[s.seen:n] if n>s.seen else d[s.seen:]+d[:n];s.seen=n;return o
+        get=lambda i,j:bytes(s.b.t.read_memory_block8(s.buf+i,j-i)) if j>i else b''     # only what is new: the Pi's link is slow
+        o=get(s.seen,n) if n>s.seen else get(s.seen,4096)+get(0,n);s.seen=n;return o
     def send(s,data):
         t=s.b.t;a=s.buf+4096;t.write_memory_block8(a,list(data));st=s.dma+0x10+0x18*s.ts;s.b.w(st,0)
         s.b.w(s.dma+(8 if s.ts<4 else 12),0x3F<<(0,6,16,22)[s.ts&3]);s.b.w(st+8,s.u+4);s.b.w(st+12,a);s.b.w(st+4,len(data));s.b.w(st,4<<25|1<<10|1<<6|1)
@@ -35,9 +35,7 @@ class Port:
         return out,first
 class Bench:
     def __enter__(s):
-        s.s=ConnectHelper.session_with_chosen_probe(blocking=False,return_first=True,options=dict(target_override='cortex_m',connect_mode='attach',resume_on_disconnect=False,auto_unlock=False,frequency=2000000,no_config=True))
-        if s.s is None:raise SystemExit('Debug Probe not found on USB')
-        s.s.open();t=s.t=s.s.target
+        t,s.close=connect();s.t=t
         if t.read32(0xE0042000)&0xfff!=0x413:raise SystemExit('not the YY1 main board')
         ours=t.read32(0x20010000)==0xE7FEB672
         if not ours and t.read16(0x20000088)!=0xfff0:raise SystemExit('machine is busy; nothing touched')
@@ -49,4 +47,4 @@ class Bench:
         s.down=Port(s,0x40004400,0x40026000,5,6,0x40020C00,5,6,0x20006000)
         s.screen=Port(s,0x40011000,0x40026400,2,7,0x40020000,9,10,0x2000A000)
         return s
-    def __exit__(s,*a):s.s.close()
+    def __exit__(s,*a):s.close()

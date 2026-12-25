@@ -1,13 +1,13 @@
 # Pi mount
 
-Holds a Raspberry Pi Zero W on the YY1's main board (`TY309 v1.4`), wired to the debug holes `D C G`. It is **one printed block, held and lined up by one of the board's own screws**. It fits from the front with the board left in the machine. **Not printed or fitted yet.**
+Holds a Raspberry Pi Zero W on the YY1's main board (`TY309 v1.4`), wired to the debug holes `D C G`. It is **one printed block, held and lined up by one of the board's own screws**. It fits from the front with the board left in the machine. **Printed, not fitted yet.**
 
 ![Assembled](../../docs/images/pi-mount-fit.jpg)
 ![Parts](../../docs/images/pi-mount-parts.jpg)
 
 ## You need
 - `pi-mount.stl`, printed in PETG as below
-- 2 resistors, 100 Ω, 1/4 W
+- 2 resistors, 1/4 W: 1 kΩ if you have them, otherwise 100 Ω
 - 2 screws, **M2.5 x 8 or 10 mm**, and 2 plain M2.5 nuts (5 mm across flats, 2 mm thick; not lock nuts)
 - Hook-up wire, 22 to 26 AWG, and thin heat-shrink
 - 1 screw for the board: the same thread as the one you take out (probably M3), but 3 mm longer, or 3.5 mm with a washer
@@ -47,7 +47,7 @@ Try a nut in the pocket before you commit: they are 5.25 mm across, set by `NUT`
 5. Lay the block in place, with its tab over that hole and the tab's end level with the board's bottom edge. It must sit flat and touch no part. If it doesn't, stop and send a photo.
 6. Put thin tape under the large foot, so the block can't turn, and fit the longer screw. Stop when snug: check that it clamps the block and doesn't bottom out.
 7. Join the three wires to the resistor tops and the `G` wire. Cover every joint with heat-shrink: the holes are only 2.54 mm apart.
-8. Check with a meter from the Pi's pins: about 100 Ω from 18 to `D` and from 16 to `C`, near zero from 14 to `G`, and no short between any two.
+8. Check with a meter from the Pi's pins: your resistors' value from 18 to `D` and from 16 to `C`, near zero from 14 to `G`, and no short between any two.
 9. Screw the Pi on, with the wires lying under it. Stop when snug.
 
 ![Where it sits](../../docs/images/pi-mount-board-fit.jpg)

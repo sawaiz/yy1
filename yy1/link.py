@@ -197,7 +197,6 @@ class ProbeLink(SerialLink):
     def __init__(self, host="127.0.0.1", ports=None):
         self.host = host
         self.commands, self.screen, self.control = ports or (self.COMMANDS, self.SCREEN, self.CONTROL)
-        self._failures = 0
         super().__init__(None, serial_obj=SocketPort(host, self.commands))
         self._lost = True                                  # until the first resync()
 
@@ -217,16 +216,3 @@ class ProbeLink(SerialLink):
         # Look for the mailbox again: the board may have restarted, or been switched off.
         self.openocd("catch {rtt stop}", 'rtt setup 0x20000000 131072 "SEGGER RTT"', "catch {rtt start}")
         self._serial.open()
-
-    def resync(self):
-        try:
-            super().resync()
-            self._failures = 0
-        except LinkError:
-            self._failures += 1
-            if self._failures % 5 == 0:                     # it can't recover a lost chip by itself; systemd restarts it
-                try:
-                    self.openocd("shutdown")
-                except OSError:
-                    pass
-            raise

@@ -2,9 +2,8 @@
 Description=YY1 main board link over D C G
 
 [Service]
-ExecStart=/usr/bin/openocd -f /opt/yy1/tools/pi/openocd.cfg
+ExecStart=/usr/bin/python3 -u /opt/yy1/tools/pi/link.py
 Restart=always
-# Each try drives the pads for a moment, which an unpowered main board should not see often.
 RestartSec=15
 # Commands to the machine must not wait for the web page.
 Nice=-10

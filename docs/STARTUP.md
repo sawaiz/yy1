@@ -53,6 +53,6 @@ a checksum, and a damaged one is sent again. Files: [mailbox.c](../firmware/src/
 
 - Timing on the real pads with a Pi Zero W: how fast the link is, and whether motor noise disturbs it
 - Whether the Zero W keeps its one-second heartbeat under load. If not, a job would pause for no good reason
-- The Pi can't tell that the YY1 is off, so [switch the YY1 on first](BRINGUP.md#chosen-setup-pi-on-the-debug-pads-powered-by-usb)
+- Whether sensing the YY1's power on `D` works on the real pads ([how](PI_SETUP.md#4-install-the-control-service))
 - The job's place is lost if the Pi itself restarts
 - The new pages are not on the real display yet

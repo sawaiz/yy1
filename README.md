@@ -35,7 +35,7 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Pi mount | [Designed](#3d-models-and-printed-parts) and sliced; not fitted yet |
 | Down-camera (board marks), Wi-Fi inside the display | Not built |
 
-293 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
+303 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
 
 ## How it fits together
 
@@ -62,7 +62,7 @@ motors and display cable stay as NeoDen built them. The only additions are a Pi 
 
 ![Wiring from the Pi to the debug pads](docs/images/pi-debug-wiring.svg)
 
-**Switch the YY1 on before the Pi**, and don't leave the Pi running with the YY1 off. [Why, and the full wiring steps](docs/BRINGUP.md#chosen-setup-pi-on-the-debug-pads-powered-by-usb).
+The Pi replaces the Debug Probe: loading the screen, running our firmware and debugging all [work through it over the network](docs/PI_SETUP.md#6-the-pi-as-the-debug-probe). It drives these wires only while the YY1 is on. [Why, and the full wiring steps](docs/BRINGUP.md#chosen-setup-pi-on-the-debug-pads-powered-by-usb).
 
 ## Our firmware
 
@@ -175,7 +175,7 @@ unique, use no commas inside values, and stay under 1800 rows and 255 different 
 
 ## Hardware
 
-| Main board `TY309 v1.4` | Debug Probe on `D C G` |
+| Main board `TY309 v1.4` | Debug Probe on `D C G`, to be replaced by the Pi |
 |---|---|
 | ![Main board](docs/images/yy1-1645-main-board.jpg) | ![Debug probe](docs/images/photo-debug-probe.jpg) |
 

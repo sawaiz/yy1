@@ -146,10 +146,10 @@ The [printed Pi mount](../hardware/pi-mount/README.md) holds all of this and can
 - Keep the wires under about 15 cm and away from the motor cables.
 - Connect nothing else between the Pi and the board while the Pi runs on USB, above all **no 5 V or 3.3 V wire**.
 - Connect and disconnect with both the Pi and the machine off.
-- **Switch the YY1 on before the Pi, and don't leave the Pi running with the YY1 off.** The link service tries again every 15 seconds,
-  and each try pushes a little current into the unpowered chip. Through 100 Ω that can be about 25 mA for a moment, more than the pins are
-  meant to take. A quick off-and-on is much less of a worry than hours. To leave the Pi on: `sudo systemctl stop yy1-link`.
-- 1 kΩ resistors instead of 100 Ω would keep it under 3 mA, and should still be fast enough at the 1 MHz used here. Not tried.
+- **The Pi may stay on while the YY1 is off**, once `yy1-link` from this repository is installed: it drives the pads only while the main
+  board has power. For a few seconds after switching off, it can still push up to about 25 mA through 100 Ω into the unpowered chip, more
+  than the pins are meant to take. Not measured on the real pads yet.
+- **1 kΩ resistors are the better choice**: they keep it under 3 mA, and should still be fast enough at the 1 MHz used here. Not tried.
 
 ## Part 3: Find the Display wiring
 

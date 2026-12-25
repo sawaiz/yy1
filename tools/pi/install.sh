@@ -4,7 +4,8 @@
 set -eu
 [ "$(id -u)" = 0 ] || { echo "run it with sudo"; exit 1; }
 here=$(cd "$(dirname "$0")/../.." && pwd)
-apt-get install -y openocd python3-venv rsync iw wireless-tools
+apt-get install -y openocd python3-venv rsync tmux iw wireless-tools
+command -v pinctrl >/dev/null || apt-get install -y raspi-utils      # yy1-link needs it to see if the YY1 is on
 id yy1 >/dev/null 2>&1 || useradd --system --create-home yy1
 mkdir -p /opt/yy1
 rsync -a --delete --exclude .git --exclude .venv --exclude backup --exclude model --exclude docs "$here/" /opt/yy1/
