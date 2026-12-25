@@ -56,7 +56,7 @@ is right and the firmware saves the head's position.
 
 1. Move the camera over the saved tray position, switch to the wide view and wait 0.5 s.
 2. Send `55 02 03 tt`, where `tt` is 20 + 2 x that feeder's own threshold. Wait up to 1.5 s.
-3. The answer is a count, then 12 bytes per part: X, Y, width, height, angle, unknown. **Only the first part is used.**
+3. The answer is a count, then 12 bytes per part: X, Y, width, height, angle, probably brightness. **Only the first part is used.**
 4. Offset in mm = (X - 12000) x 0.0008, and (12000 - Y) x 0.0008 **[run]**. That is twice the close view's scale.
 5. The angle is compared with 785, which is 45 degrees in thousandths of a radian. It adds a quarter turn if the long side points the other way, and is otherwise ignored.
 6. With no answer, it beeps and picks at the middle of the tray anyway.
@@ -69,7 +69,7 @@ A real answer from this machine, `01 6432 D417 A716 7705 0000 7F00`, is one part
 |---|---|
 | `32 01`, close | Mark search, Edit Fiducial, entering the settings with their code (`13A1`), view button `12BE` = 0 |
 | `32 00`, wide | Home, tape feeder page, loose-part pick, leaving Edit Fiducial, view button `12BE` = 1 |
-| `37 64 00` or `37 C8 00` | Sent once, about 0.2 s after each `32`: `64` for close, `C8` for wide. 100 and 200 match the 1 : 2 scale, so it may be a zoom or crosshair scale **[guess]** |
+| `37 64 00` or `37 C8 00` | Sent once, about 0.2 s after each `32`: `64` for close, `C8` for wide. Picture brightness: shown on the real up-camera **[real]**, assumed for this one |
 | `35 01`, light on | Normal state, about 0.35 s after the last up-camera look, and at job stop |
 | `35 00`, light off | Before every up-camera look, and in up-camera calibration |
 | `35` toggled | `DOWN-LOOKING` on page 5 |

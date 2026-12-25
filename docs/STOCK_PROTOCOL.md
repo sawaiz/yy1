@@ -31,13 +31,23 @@ Main board to camera: `55`, number of bytes that follow, command, data. No check
 | `55 06 01 00 ss tt kk 00` | Down | Find one mark. `tt` is the threshold. `ss` is `08`, `09`, `0A`, `11` or `17` and `kk` is `45` or `70`: unknown, perhaps shape or size limits |
 | `55 02 03 tt` | Down | Find loose parts. `tt` is the threshold **[code]** |
 | `55 02 32 vv` | Both | View: `00` wide, `01` close **[guess, see below]** |
-| `55 03 37 nn 00` | Both | `C8` (200) with the wide view, `64` (100) with the close one. The same 1 : 2 ratio as the scale, so perhaps a zoom or crosshair scale **[guess]** |
+| `55 03 37 nn 00` | Both | `C8` (200) with the wide view, `64` (100) with the close one. **Picture brightness**, by exposure or gain: at one threshold the up-camera saw nothing at 50 and 100, a 1.4 mm spot at 200 and a 2 mm one at 255 **[live]** |
 | `55 02 35 vv` | Both | Light on (`01`) or off (`00`) **[guess]**. Toggled by the `UP-LOOKING` (`1247`) and `DOWN-LOOKING` (`1248`) buttons on page 5 **[screen files]** |
 | `55 02 34 vv` | Up | `00` on going to the home page, `01` on entering manual test (page 5) or settings and calibration (page 11) **[code]**. Perhaps a live view or crosshair for lining up by eye **[guess]** |
-| `55 02 36 00` | Down | Sent once at start-up. Unknown |
+| `55 02 36 00` | Down | Sent once at start-up, at the point where the up-camera gets `34 00`. Perhaps the same setting **[guess]** |
 
 **Why `32` looks like a view size:** results taken after `32 00` are scaled by exactly twice as much as results
-taken after `32 01`, on both cameras.
+taken after `32 01`, on both cameras. The real up-camera agrees: one spot was 1850 counts off centre close, 900 wide **[live]**.
+
+**What real `03` answers show [live]:**
+
+- At threshold 60 the camera listed 10 parts, twice. Ten is probably the most it sends **[guess]**.
+- The largest part wasn't first in either list, but NeoDen's firmware uses only the first.
+- The sixth number was 60 to 69 at threshold 60 and 127 at threshold 120: always just at or above the threshold, so probably the part's
+  brightness **[guess]**.
+
+**Never tried:** `03` on the up-camera and `02` on the down-camera. Both cameras print the same start text, so they may share firmware
+and know each other's commands **[guess]**. Command numbers the main board never sends are not tried either: one could erase a camera.
 
 The down-camera has [its own page](DOWN_CAMERA.md), with every routine that uses it.
 
@@ -50,7 +60,7 @@ Positions are centred on 12000.
 |---|---|---|
 | `02` | 10 bytes: X, Y, width, height, angle | 1.5 s |
 | `01` | 8 bytes: X, Y, then 4 bytes it ignores | 0.5 s, then tries other settings |
-| `03` | Count, then 12 bytes per part: X, Y, width, height, angle, unknown. Only the first part is used | 1.5 s |
+| `03` | Count, then 12 bytes per part: X, Y, width, height, angle, brightness **[guess]**. The main board uses only the first part | 1.5 s |
 
 | Reading | One count is |
 |---|---|
@@ -133,7 +143,7 @@ NeoDen's page layout lives in the display, not in this image. [SCREENS.md](SCREE
 ## Still unknown
 
 - Voltage levels on the camera and display connectors
-- What `34` changes on the camera, and what `36`, `37`, `ss` and `kk` do
+- What `34` changes on the camera, and what `36`, `ss` and `kk` do. `ss` is 8, 9, 10, 17 and 23, which would fit mark sizes of 0.8 to 2.3 mm **[guess]**
 - When the camera board chooses not to answer
 - Whether the camera sends anything else. A listen-only capture on `UpLook` would settle most of this
 
