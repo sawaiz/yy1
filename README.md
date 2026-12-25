@@ -176,7 +176,11 @@ Pinouts are in [CONNECTORS.md](docs/CONNECTORS.md) and [HARDWARE.md](docs/HARDWA
 
 ![Our text on the real job list](docs/images/photo-live-text.jpg)
 
-*Our text on NeoDen's own job list page, on the real machine. [All of NeoDen's pages](docs/SCREENS.md) are mapped.*
+*Our text on NeoDen's own job list page, on the real machine. [All 37 of NeoDen's pages](docs/SCREENS.md) are pictured and numbered.*
+
+| Running a job (page 14) | Manual test (page 5) |
+|---|---|
+| ![Mount page](docs/images/screens/page-14.jpg) | ![Manual test page](docs/images/screens/page-05.jpg) |
 
 The display stores its own pages. The board only fills in values, changes page and hears touches. The pictures below are **mock-ups**:
 none of them has been loaded on the screen.
