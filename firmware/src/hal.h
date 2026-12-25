@@ -15,7 +15,7 @@ enum { PWR_X, PWR_Y, PWR_Z, PWR_H, POWER_GROUPS };
 void hal_step(unsigned motor_mask);         /* raise step pins */
 void hal_step_end(void);                    /* lower them all */
 void hal_dir(int motor, bool level);        /* level of the driver's FR pin */
-void hal_vref(int group, bool on);
+void hal_vref(int group, unsigned percent);  /* motor current, 0 = off */
 void hal_enable(int group, bool on);        /* driver ST pins */
 void hal_out(int output, bool on);
 bool hal_in(int input);

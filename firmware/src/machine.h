@@ -28,6 +28,8 @@ const char *machine_output(int output, bool on, uint32_t ms);
 const char *machine_hold_rotation(bool on);
 const char *machine_jog(int motor, int32_t steps);
 void machine_motors_off(void);
+/* Motor current in percent, per power group. False if out of range. 0 only asks. */
+bool machine_current(int group, unsigned percent, unsigned *now);
 void machine_all_off(void);             /* motors, pump, valves and the rest */
 bool machine_anything_on(void);
 bool machine_pump_on(void);

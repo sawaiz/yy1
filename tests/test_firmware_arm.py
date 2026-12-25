@@ -152,6 +152,20 @@ def test_flash_image_through_the_debug_pads(board):
     assert box.ask(b"M810 A0 S1") == ["COMPLETE"]    # through TIM2 and its interrupt
     assert box.ask(b"M114") == ["ok X:0.0000 Y:368.0000 Z:0.0000 I:0.0000 J:0.0000", "COMPLETE"]
     assert box.ask(b"G0 X5") == ["error: machine not homed"]
+
+    def currents():
+        """The compare values of TIM4: nozzles, Z, X, Y."""
+        box.d.halt()
+        values = struct.unpack("<4I", box.d.read(0x40000834, 16))
+        period = struct.unpack("<I", box.d.read(0x4000082C, 4))[0]
+        box.d.go()
+        assert period == 99
+        return values
+    assert box.ask(b"M18") == ["COMPLETE"] and currents() == (0, 0, 0, 0)
+    assert box.ask(b"M800 E1") == ["COMPLETE"] and currents() == (55, 0, 0, 0)
+    assert box.ask(b"M906 E40")[1] == "COMPLETE" and currents() == (40, 0, 0, 0)    # at once
+    assert box.ask(b"M18") == ["COMPLETE"] and currents() == (0, 0, 0, 0)
+    assert box.ask(b"M810 A0 S1") == ["COMPLETE"] and currents()[2] == 85
     assert box.ask(b"M122")[0].startswith("ok UP:")
     # it looks for the display by itself: select picture library 57
     heard = b""

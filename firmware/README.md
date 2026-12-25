@@ -48,6 +48,7 @@ A line may end in `*HH`, the exclusive-or of all characters before it. A wrong o
 | `M122` | Health: time since start, last reset, screen, pump, valves, nozzle motors, and the last 16 events |
 | `M203`, `M204` | Show or set top speed (mm/min) and acceleration (mm/s²). Lost at reset |
 | `M593 X Y D` | Input shaping: frequency per axis in Hz (5 to 200, 0 = off) and damping (0 to 0.5). Lost at reset |
+| `M906 X Y Z E` | Show or set motor current in percent, E for both nozzle motors. 30 to NeoDen's highest (X85 Y90 Z85 E70). Starts at 85, 90, 85, 55. Lost at reset |
 | `M810 A S` | Turn one motor by up to 160 steps. A: 0 X, 1 Y left, 2 Y right, 3 Z, 4 and 5 nozzles |
 | `M820 S W` | One look by the stock up-camera. S: threshold 1 to 255. W: 1 wide, 0 close. Replies `X Y W H A` in camera counts, or `NONE`, `GARBLED`, `RESTARTED` |
 | `M821` | Up-camera light off |

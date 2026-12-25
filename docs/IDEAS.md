@@ -90,11 +90,26 @@ The Zero W has one slow core. It is good at small sums and at remembering, and m
 - **Ask before the first homing if a nozzle is down.** After power-on nobody knows which nozzle is low, and the search moves both ways.
   After a stop this is now solved.
 - **Watch the vacuum during every move** and report a lost part at once, not at the next check.
-- **Lower motor current when still.** X, Y and Z stay at full power while armed.
+- **Lower motor current when still.** X, Y and Z keep their moving current while armed.
 - **Quicker timing for long, slow, shaped moves.** Rounding makes steps uneven by about a microsecond after ten seconds. Harmless, not pretty.
+
+## 6. Scan motor current and speed
+
+Find the least current and the best speed that lose no steps, instead of borrowing NeoDen's values. `M906` sets the current while running,
+from 30 % up to [NeoDen's highest](ELECTRONICS.md#motor-current); `M203` and `M204` set speed and acceleration.
+
+1. Home. Then for each step of the scan, make 20 hard moves back and forth and return to just before the home switch.
+2. Creep onto the switch. If it closes at a different place than after homing, steps were lost. No new hardware needed.
+3. Lower the current until steps are lost, for a few speeds and accelerations. Keep a margin of about a third above that point.
+4. **Nozzle motors** have no switch. Turn a part under the up-camera before and after, and compare its angle.
+5. Repeat the chosen values with the motors warm, and touch-test or measure the motors after ten minutes.
+
+X, Y and Z need to be scanned separately. It fits well after the [shake test](#3-measure-shaking-with-a-phone), because shaping changes which
+accelerations are useful. A person has to be there: lost steps mean the machine isn't where it thinks it is, so moves stay in the
+middle of the bed with both nozzles up.
 
 ## Order I would do them in
 
 1. Record boxes from a held nRF9151 while turning it (1), together with the nozzle axis (2)
 2. Save the job's place, and learn per part (4)
-3. Film the shake test (3)
+3. Film the shake test (3), then scan current and speed (6)

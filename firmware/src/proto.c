@@ -391,6 +391,37 @@ do_shaper(const struct words *w)
     return NULL;
 }
 
+/* M906: motor current in percent, E for both nozzle motors. Checked before anything changes. */
+static const char *
+do_current(const struct words *w)
+{
+    static const char name[] = "XYZE";
+    static const uint8_t group[] = { PWR_X, PWR_Y, PWR_Z, PWR_H };
+    unsigned now, was[4];
+
+    if (!only(w, name))
+        return "bad gcode";
+    for (int i = 0; i < 4; i++)
+        machine_current(group[i], 0, &was[i]);
+    for (int i = 0; i < 4; i++)
+        if (has(w, name[i]) && !(get(w, name[i]) >= 1 && get(w, name[i]) <= 100
+            && machine_current(group[i], (unsigned)get(w, name[i]), &now))) {
+            while (i--)
+                machine_current(group[i], was[i], &now);
+            return "current must be 30 to NeoDen's highest: X85 Y90 Z85 E70";
+        }
+    put("ok");
+    for (int i = 0; i < 4; i++) {
+        machine_current(group[i], 0, &now);
+        hal_tx(' ');
+        hal_tx(name[i]);
+        hal_tx(':');
+        put_fixed((float)now);
+    }
+    put("\n");
+    return NULL;
+}
+
 /* M820 S<threshold> W<1 wide, 0 close>: one look by the up-camera, in its own counts. */
 static const char *
 do_look(const struct words *w)
@@ -549,6 +580,7 @@ execute(char *line)
         case 203: return do_tune(&w, false);
         case 204: return do_tune(&w, true);
         case 593: return do_shaper(&w);
+        case 906: return do_current(&w);
         case 800: return do_actuate(&w);
         case 820: return do_look(&w);
         case 821: return camera_rest() ? NULL : "stopped";

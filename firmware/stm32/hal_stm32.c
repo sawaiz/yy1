@@ -30,6 +30,7 @@
 #define USART2(o) REG(0x40004400u + (o))        /* down-camera, sending only */
 #define USART3(o) REG(0x40004800u + (o))        /* up-camera */
 #define TIM2(o)   REG(0x40000000u + (o))        /* CR1 0 DIER C SR 10 EGR 14 CNT 24 PSC 28 ARR 2C */
+#define TIM4(o)   REG(0x40000800u + (o))        /* CR1 0 EGR 14 CCMR1 18 CCMR2 1C CCER 20 PSC 28 ARR 2C CCR1 34 */
 #define TIM11(o)  REG(0x40014800u + (o))        /* CCMR1 18 CCER 20 CCR1 34 OR 50 */
 #define IWDG(o)   REG(0x40003000u + (o))        /* KR 0 PR 4 RLR 8 */
 #define SYST(o)   REG(0xE000E010u + (o))        /* CTRL 0 LOAD 4 VAL 8 */
@@ -60,6 +61,7 @@ static const struct pin enable_pin[MOTORS] = {
 static const uint8_t group_of[MOTORS] = { PWR_X, PWR_Y, PWR_Y, PWR_Z, PWR_H, PWR_H };
 static const struct pin vref_pin[POWER_GROUPS] = {
     [PWR_X] = { D, 14 }, [PWR_Y] = { D, 15 }, [PWR_Z] = { D, 13 }, [PWR_H] = { D, 12 } };
+static const struct pin work_led = { A, 12 };   /* L-WORK; from the stock blink, not traced on the board */
 static const struct pin out_pin[OUTPUTS] = {
     [OUT_PUMP] = { B, 13 }, [OUT_VAC1] = { E, 2 }, [OUT_VAC2] = { E, 1 }, [OUT_NEEDLE] = { E, 0 },
     [OUT_PEEL_L] = { B, 12 }, [OUT_PEEL_R] = { B, 11 }, [OUT_VIBRATOR] = { A, 3 } };
@@ -133,9 +135,9 @@ hal_dir(int motor, bool level)
 }
 
 void
-hal_vref(int group, bool on)
+hal_vref(int group, unsigned percent)
 {
-    write_pin(vref_pin[group], on);
+    TIM4(0x34 + 4 * (vref_pin[group].bit - 12)) = percent;   /* PD12 to 15: channels 1 to 4 */
 }
 
 void
@@ -284,6 +286,7 @@ void
 hal_idle(void)
 {
     IWDG(0) = 0xAAAA;
+    write_pin(work_led, milliseconds % 1000 < 100);     /* a short flash each second; NeoDen's is half on, half off */
     __asm__ volatile("wfi");
 }
 
@@ -449,7 +452,7 @@ hal_init(void)
         pin_mode(in_pin[i], 0, 2);
 
     start_clocks();
-    RCC(RCC_APB1ENR) |= 1 | 1u << 17 | 1u << 18; /* TIM2, USART2, USART3 */
+    RCC(RCC_APB1ENR) |= 1 | 1u << 2 | 1u << 17 | 1u << 18; /* TIM2, TIM4, USART2, USART3 */
     RCC(RCC_APB2ENR) |= 1u << 4;                /* USART1 */
     (void)RCC(RCC_APB2ENR);
 
@@ -468,6 +471,19 @@ hal_init(void)
     USART2(0x0C) = 1u << 13 | 1u << 3;
     USART3(0x08) = (apb1 + 57600) / 115200;
     USART3(0x0C) = 1u << 13 | 1u << 5 | 1u << 3 | 1u << 2;
+
+    /* Motor current: 40 kHz, 0 to 100, as the stock firmware. All 0 before the pins are handed over. */
+    TIM4(0x28) = 20;
+    TIM4(0x2C) = 99;
+    TIM4(0x18) = 0x6868;
+    TIM4(0x1C) = 0x6868;
+    TIM4(0x20) = 0x1111;
+    TIM4(0x14) = 1;
+    TIM4(0x00) = 0x81;
+    GPIO(D, AFRH) = (GPIO(D, AFRH) & 0xFFFFu) | 0x22220000u;
+    for (int i = 0; i < POWER_GROUPS; i++)
+        pin_mode(vref_pin[i], 2, 2);
+    make_output(work_led);
 
     TIM2(0x28) = 0;
     TIM2(0x14) = 1;                             /* load the prescaler */
@@ -503,7 +519,7 @@ fault(const uint32_t *frame)
         write_pin(out_pin[i], false);
     for (int g = 0; g < POWER_GROUPS; g++) {
         hal_enable(g, false);
-        hal_vref(g, false);
+        hal_vref(g, 0);
     }
     journal_note(EV_FAULT, at >= 0x20000000u && at < 0x2001FFE0u ? frame[6] : 0);   /* where it was */
     for (;;)

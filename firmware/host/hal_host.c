@@ -87,7 +87,7 @@ hal_step(unsigned mask)
 
 void hal_step_end(void) {}
 void hal_dir(int m, bool l) { note(T_DIR, m, l); level[m] = l; }
-void hal_vref(int g, bool on) { note(T_VREF, g, on); vref[g] = on; }
+void hal_vref(int g, unsigned percent) { note(T_VREF, g, (int)percent); vref[g] = percent != 0; }
 
 void
 hal_enable(int g, bool on)

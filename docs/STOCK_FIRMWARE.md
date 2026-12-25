@@ -42,7 +42,7 @@ X and Y steps have the highest priority, then Z and nozzles, then everything els
 - Speed follows a fixed table: 2000 steps to full speed, the same to stop **[code]**.
 - PB6 and PB7 are normally inputs. The code pulls one low to hold the left or right Y motor still **[run]**. PB9 must
   therefore reach both drivers; the resistors between them are inferred, not seen.
-- Motor current is set by PWM on PD12 to PD15 **[run]**.
+- Motor current is set by PWM on PD12 to PD15 and follows the speed setting ([table](ELECTRONICS.md#motor-current)) **[run]**.
 
 ## Homing
 

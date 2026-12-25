@@ -1,6 +1,6 @@
 # Start-up, and when the Pi is not there
 
-Firmware 0.6. Works in simulation and in a chip emulator; **not run on a real YY1 yet**. Nothing here is written to the main board.
+Firmware 0.7. Works in simulation and in a chip emulator; **not run on a real YY1 yet**. Nothing here is written to the main board.
 
 ![Start page](images/own-start.svg)
 

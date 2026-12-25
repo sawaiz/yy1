@@ -44,10 +44,34 @@ static const char *const IN_HOLDER = "nozzle may be in the holder; free it, leve
 
 static const char *const ABORTED = "stopped";   /* the protocol names the real cause */
 
+/*
+ * Motor current, in percent of the pin's full voltage. It starts at the most
+ * NeoDen's firmware uses for moves (its fastest setting, stock 0x800b910).
+ * 100 % would be 1.8 times that for the nozzle motors, which sit in the head.
+ */
+static uint8_t current[POWER_GROUPS] = { [PWR_X] = 85, [PWR_Y] = 90, [PWR_Z] = 85, [PWR_H] = 55 };
+static const uint8_t most_current[POWER_GROUPS] = { [PWR_X] = 85, [PWR_Y] = 90, [PWR_Z] = 85, [PWR_H] = 70 };
+static bool group_on[POWER_GROUPS];
+
+bool
+machine_current(int group, unsigned percent, unsigned *now)
+{
+    if (percent && (percent < 30 || percent > most_current[group]))
+        return false;
+    if (percent) {
+        current[group] = (uint8_t)percent;
+        if (group_on[group])
+            hal_vref(group, percent);
+    }
+    *now = current[group];
+    return true;
+}
+
 static void
 group_power(int group, bool on)
 {
-    hal_vref(group, on);
+    group_on[group] = on;
+    hal_vref(group, on ? current[group] : 0);
     wait_ms(10);
     hal_enable(group, on);
     wait_ms(10);
@@ -564,8 +588,9 @@ machine_motors_off(void)
 {
     machine_homed = false;
     for (int g = 0; g < POWER_GROUPS; g++) {
+        group_on[g] = false;
         hal_enable(g, false);
-        hal_vref(g, false);
+        hal_vref(g, 0);
     }
     holds = 0;
     powered = jogged = z_known = false;

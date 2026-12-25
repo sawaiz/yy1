@@ -35,7 +35,7 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Pi mount | [Designed](#3d-models-and-printed-parts) and sliced; not fitted yet |
 | Down-camera (board marks), Wi-Fi inside the display | Not built |
 
-303 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
+304 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
 
 ## How it fits together
 
@@ -66,7 +66,7 @@ The Pi replaces the Debug Probe: loading the screen, running our firmware and de
 
 ## Our firmware
 
-Bare-metal C in [firmware/](firmware/README.md), about 19 KB. The same motion code also runs on a desktop computer, where
+Bare-metal C in [firmware/](firmware/README.md), about 20 KB. The same motion code also runs on a desktop computer, where
 the tests count every step pulse.
 
 - X, Y and nozzle rotation move together in a straight line with smooth acceleration.
@@ -306,6 +306,7 @@ build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 | [STOCK_PROTOCOL.md](docs/STOCK_PROTOCOL.md) | Camera and touchscreen messages |
 | [SCREENS.md](docs/SCREENS.md) | NeoDen's touchscreen pages and their fields |
 | [CAMERA_IMAGES.md](docs/CAMERA_IMAGES.md) | Getting whole pictures from the up-camera |
+| [ELECTRONICS.md](docs/ELECTRONICS.md) | Every part on the main board, compared with both firmwares |
 | [PI_SETUP.md](docs/PI_SETUP.md) | Setting up the Raspberry Pi |
 | [MODEL.md](docs/MODEL.md) | The 3D model and its accuracy |
 | [PARTS.md](docs/PARTS.md) | Parts matched to real products, and photos still needed |

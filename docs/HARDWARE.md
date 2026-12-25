@@ -18,7 +18,7 @@ or **[inferred]** (our reading, needs checking).
 - PD5 and PC10 can be USART2_TX and USART3_TX/UART4_TX. The Quis03 fork reuses them for the top and
   bottom camera lights, so they are probably the stock camera serial lines. **[inferred]**
 
-Full pin map: [`src/gpio.c` in the Quis03 fork][quis-gpio].
+Every part compared with both firmwares: [ELECTRONICS.md](ELECTRONICS.md). Full pin map: [`src/gpio.c` in the Quis03 fork][quis-gpio].
 
 Every connector on our board, with wire colours: [CONNECTORS.md](CONNECTORS.md).
 

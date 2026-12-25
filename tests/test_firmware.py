@@ -479,3 +479,12 @@ def test_the_shake_pattern_is_accepted_and_stays_inside(fw):
         if line.startswith("G0"):                # all in view of one camera
             at = f.values("M114")
             assert 160 <= at["X"] <= 204 and 162 <= at["Y"] <= 206 and at["Z"] == 0
+
+
+def test_motor_current(fw):
+    f = fw()
+    assert f.values("M906") == {"X": 85, "Y": 90, "Z": 85, "E": 55}        # NeoDen's fastest setting
+    fails(f, "M906 X60 E71", "current must be")                            # more than NeoDen ever uses
+    fails(f, "M906 Y29", "current must be")
+    assert f.values("M906")["X"] == 85                                     # a refused line changes nothing
+    assert f.values("M906 X60 E40") == {"X": 60, "Y": 90, "Z": 85, "E": 40}
