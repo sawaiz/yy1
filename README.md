@@ -28,7 +28,8 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Input shaping, pause when the Pi goes quiet | Works in simulation |
 | Link through the `D C G` debug pads | Tried from a computer with a Debug Probe; not built for the Pi |
 | Live text on NeoDen's job list page | Works on the real screen, from a test tool |
-| Down-camera (board marks), touchscreen pages, automatic nozzle changes | Not built |
+| Our own touchscreen pages | [Loaded and working on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display), with example values. Not yet linked to jobs |
+| Down-camera (board marks), jobs shown on the touchscreen, automatic nozzle changes | Not built |
 
 174 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
 
@@ -184,27 +185,27 @@ Pinouts are in [CONNECTORS.md](docs/CONNECTORS.md) and [HARDWARE.md](docs/HARDWA
 |---|---|
 | ![Mount page](docs/images/screens/page-14.jpg) | ![Manual test page](docs/images/screens/page-05.jpg) |
 
-The display stores its own pages. The board only fills in values, changes page and hears touches. The pictures below are **mock-ups**:
-none of them has been loaded on the screen.
+The display stores its own pages. The board only fills in values, changes page and hears touches. These are **our own
+pages**, [loaded on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display). They are drawn here with example values; the text font on the screen differs.
 
-![Job page mock-up](docs/images/screen-job.svg)
+![Our job page](docs/images/own-page-40.svg)
 
 | Loading parts | Camera check |
 |---|---|
-| ![Loading page mock-up](docs/images/screen-load.svg) | ![Camera page mock-up](docs/images/screen-camera.svg) |
+| ![Our loading page](docs/images/own-page-41.svg) | ![Our camera page](docs/images/own-page-42.svg) |
 
 | What | Needs new screen files? | How sure |
 |---|---|---|
 | Text, numbers, icons and page changes on NeoDen's pages | No, but only where a page has a field | Text [tested on the real screen](docs/REAL_TESTS.md#live-text-on-the-touchscreen); the rest from the stock code |
-| Our own layout, buttons, fonts and colours | Yes | Normal use of these displays |
-| Progress bars, board map, part outline | Yes | Described in [DWIN's guide](docs/DISPLAY.md), untested |
+| Our own layout, buttons and colours | Yes | Loaded on the real display; buttons tested with simulated touches |
+| Progress bars, board map, part outline | Yes | Sent to the real display and accepted; look not confirmed yet |
 | Live camera video | Not realistic at 115200 baud | A 320 x 240 picture would take over 10 s |
 
-Loading new files **overwrites NeoDen's screens**, and there is no copy of them. Get the original files or a spare first.
-The mock-ups come from [tools/screens](tools/screens/mockups.py). The 1024 x 600 size is from the display's datasheet.
+All of NeoDen's screen files are [backed up](docs/DISPLAY.md#backup-of-the-stock-screens) and our pages sit in space NeoDen left empty.
+The pages come from [tools/screens](tools/screens/build.py). The 1024 x 600 size is from the display's datasheet.
 
-**Screens can probably be loaded over the existing cable, without opening the display.** [DISPLAY.md](docs/DISPLAY.md) has the method, the risks,
-and what a Pi inside the display case would need.
+**Screens load over the existing cable, without opening the display.** [DISPLAY.md](docs/DISPLAY.md) has the method, the risks,
+and how an ESP or a Pi could fit inside the display case.
 
 ## Try it
 
@@ -249,7 +250,8 @@ build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 | [PI_SETUP.md](docs/PI_SETUP.md) | Setting up the Raspberry Pi |
 | [MODEL.md](docs/MODEL.md) | The 3D model and its accuracy |
 | [PARTS.md](docs/PARTS.md) | Parts matched to real products, and photos still needed |
-| [DISPLAY.md](docs/DISPLAY.md) | Updating the touchscreen, and a Pi in its case |
+| [DISPLAY.md](docs/DISPLAY.md) | Our own touchscreen pages, the backup, and Wi-Fi in the display case |
+| [BUTTONS.md](docs/BUTTONS.md) | Every button on NeoDen's screens and the address it sends |
 
 | Folder | Holds |
 |---|---|

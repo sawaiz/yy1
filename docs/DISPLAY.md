@@ -1,6 +1,7 @@
-# The touchscreen: updating it, and a Pi in its case
+# The touchscreen: our own pages, and Wi-Fi in its case
 
-Nothing here has been tried on the machine except the live text in [REAL_TESTS.md](REAL_TESTS.md).
+**Our own pages work on the real display, loaded over its existing serial cable.** NeoDen's files are all backed up and can be put back the
+same way. The Wi-Fi parts of this page are plans.
 Sources: the display's [datasheet][ds], DWIN's [DGUS II guide][dg] and ST's [AN2606][an].
 
 | Inside the case | A Pi Zero W in the corner |
@@ -13,7 +14,7 @@ DWIN DMG10600C070_03WTC: 1024 x 600, capacitive touch, 16 MB flash, 5 V. It draw
 backlight off; DWIN recommends a 1 A supply. The panel is a 50-pin RGB type. `TX2`/`RX2` is the port in use; `TX4`/`RX4`
 are spare, but only work with custom code inside the display.
 
-## Is the corner a good place for a Pi?
+## A Pi in the corner?
 
 **Yes for space, if the cover still closes.** It's a large bare area, and the Pi covers the spot DWIN reserved for a Wi-Fi module
 and its antenna. Still to check:
@@ -72,23 +73,145 @@ parity, 1 stop bit. Our firmware could stop everything and jump to it on command
 
 ## New screen pages without opening the display
 
-DWIN's guide documents this, with an example. Register `0x00AA` copies a 32 KB block from the display's memory to its flash:
+Done on SN 1645 on 25 December 2026, over the display's own serial line, with NeoDen's main board firmware held still.
 
-1. Write 32 KB to display memory in about 137 messages of 240 bytes.
-2. `5A A5 0F 82 00AA 5A 02 <block> <address> <delay> 00000000` starts the copy. Block = file number x 8.
-3. Read `0x00AA` until the first byte is no longer `5A`, then go to the next block.
-4. Restart the display: `5A A5 07 82 0004 55AA 5AA5`.
+| Page 40, Job | Page 41, Load parts | Page 42, Camera check |
+|---|---|---|
+| ![Job](images/own-page-40.svg) | ![Load parts](images/own-page-41.svg) | ![Camera check](images/own-page-42.svg) |
 
-At 115200 baud a block takes about 3 s and a megabyte at least 90 s.
+These are drawings from the same source as the loaded files, with example values. The text font on the real screen differs. No photo of them yet.
 
-**Risks**
+| Check | Result |
+|---|---|
+| Loading | Each written file matches the checksum the display works out itself |
+| The page | The display reports page 40 with our picture library selected |
+| Buttons | Simulated touches: every one tried sent its number, tabs changed page, an empty spot sent nothing |
+| Undo | `--restore` brought all 64 files back to NeoDen's originals; ours were then loaded again |
+| File format | The builder reproduces NeoDen's own 6.3 MB library byte for byte |
+| How it looks, a real finger | **Not checked yet**: needs someone at the screen |
 
-- **It overwrites NeoDen's pages and we have no copy.** The guide does describe a serial read (`0x00AA`, mode `10`), but only for files
-  16 to 31. Backgrounds usually start at 32, and touch areas and fields are in 13 and 14, so that isn't a full backup.
-- A block written to the wrong place gives a black screen. The SD slot inside the case is the way back, but only with a full set of files.
-- Don't update the display's own system (the `T5L` files) over serial.
+### How it works
 
-**Order of work:** save files 16 to 31, ask NeoDen for the rest or buy a second display, load one unused file number, then real pages.
+- **Pictures** go in files 57 to 59, which are blank from the factory. Writing `5A00 0039` to register `0xDE` selects them; `5A00 0020` selects NeoDen's.
+  After a power cycle the display uses NeoDen's again.
+- **Fields and buttons** for pages 40 to 42 are added to files 14 and 13. All of NeoDen's entries stay as they were. The display reads these two
+  files only when it starts, so it needs a restart: `5A A5 07 82 0004 55AA 5AA5`.
+- **Text** is written to the field's address. **Drawings** (progress bar, board map, slots, camera outline) are lists of rectangles, also just written.
+- **Buttons** report a number at address `2F00`: `5A A5 06 83 2F00 01 <number>`. 1 stop, 2 pause, 3 resume, 4 skip, 5 back, 6 loaded, 7 look
+  again, 8 place it, 9 throw away, 10 to 12 the tabs.
+
+The on-screen STOP does nothing until our firmware or a controller listens for it. It never replaces the power switch.
+
+### Commands
+
+```
+python tools/bench/screen_dump.py FOLDER              copy files 16 to 63
+python tools/bench/screen_dump.py FOLDER --hidden     copy files 0 to 15, through blank file 17
+python tools/screens/build.py FOLDER PAGES            make our pages from tools/screens/build.py
+python tools/bench/screen_install.py FOLDER PAGES     check the backup, then load them
+python tools/bench/screen_install.py FOLDER PAGES --demo
+python tools/bench/screen_install.py FOLDER --restore
+```
+
+They need the Debug Probe. Loading takes about 1.5 minutes. **Never switch off or interrupt a write.** The display should keep answering on
+serial even with damaged pages, because its own system is separate, but that hasn't been tested. Never update the display's system (`T5L` files) this way.
+
+### What a page can do
+
+| Wanted | Possible? |
+|---|---|
+| Any layout, colours, labels, icons | Yes. A page picture is 40 to 100 KB, about 5 to 10 s to load |
+| Live text, numbers, bars, maps, outlines, curves | Yes |
+| Buttons, number and text entry, sliders, popups | Yes. Buttons are tested, the others are used by NeoDen's pages |
+| Room | Files 57 to 59 hold about 8 to 15 pages. More fit if some NeoDen pages are given up |
+| A small camera picture | Probably: the display can show a JPEG from its memory. A 20 KB one takes about 2 s at 115200 baud, 0.3 s at 806400. Not tried |
+| Live video | No |
+
+## Backup of the stock screens
+
+**Complete: all 64 files, 16 MB**, from SN 1645. Every file matches the CRC-16 the display works out itself (register `0xE0`).
+
+| File | Content |
+|---|---|
+| 0 | Built-in font |
+| 1 to 12 | Not studied |
+| 13 | 370 touch areas, listed in [BUTTONS.md](BUTTONS.md) |
+| 14 | Fields: an index of pages, then 32 bytes for each field |
+| 16 | Small smooth font |
+| 22 | Start-up values for the fields |
+| 23 to 29 | Looks like fonts |
+| 32 to 56 | **57 full-screen pictures** |
+| 60 | 58 icons: buttons, locks, arrows, sliders |
+| 62 | One test icon, "flash1" |
+| 15, 17 to 21, 30, 31, 57 to 59, 61, 63 | Blank |
+
+The internal database (512 KB) is copied too. It looks random, its purpose is unknown, and there is no checksum to compare.
+
+**The files are NeoDen's work, so they are kept locally and not published here.** The display's own system can't be read this way and isn't in the backup.
+
+### Register `0x00AA`
+
+| Job | Data after `5A A5 0F 82 00AA` |
+|---|---|
+| Read, files 16 to 63 only | `5A 01 <file> <offset, 3 bytes, in words> <address> <words> 0000` |
+| **Write** 32 KB | `5A 02 <block, file x 8> <address> <delay> 00000000` |
+| **Copy** files 0 to 31 inside the display | `5A 03 <from> <to> <count> 00000000`, two bytes each |
+
+Poll `0x00AA` until the first byte is no longer `5A`. The display refuses to send files 0 to 15, but copying each to a blank file and reading that works.
+DWIN's V2.8 guide prints the read mode as `10`, which does nothing; [V2.9][dg29] corrects it to `01`.
+
+Register `0x0C` changes the serial speed until it is changed back or the power is cut. 806400 baud was stable for the whole backup, seven times the
+stock speed. The pixel export (`0xE2`) never finished on this display (version `65 22`).
+
+### Library format (`.ICL`)
+
+`DGUS_3`, CRC-16/Modbus of the rest (low byte first), size of the rest (4 bytes), width `0400`, picture count, `00`, then a 4-byte offset for each page number
+(0 = none). Each picture is width, height, JPEG header length, 4-byte data length, then a baseline JPEG. Its scan header is padded with `FF` so the data starts
+on a 4-byte boundary, which ordinary viewers reject; [`icl.py`](../tools/screens/icl.py) undoes that.
+
+## Wi-Fi inside the display: an ESP instead of a Pi
+
+**Yes, this could work, and it's how Prusa does it.** The empty footprint at the top of the display board (`TXD RXD IO1 IO0 GND 3V3 RST`)
+matches the pins of DWIN's WIFI-10 module, which is an ESP8266. According to [DWIN's module guide][wifi]:
+
+- it has **its own serial port** on the display's processor, at 921600 baud, separate from the main board's cable
+- it reads and writes the display's memory with the same `82` and `83` commands
+- it needs 3.3 V at up to 300 mA
+
+So an ESP there could leave a command in the display's memory and the main board could collect it over the cable it already has. **No wire would be cut.**
+
+```
+browser, phone, agent  <-- Wi-Fi -->  ESP  <-- 921600 -->  display memory  <-- existing cable -->  main board
+```
+
+**Prusa's version:** the ESP is [only a network card][prusa]. The web pages and all logic run in the printer's own STM32. Here the ESP would serve the page itself,
+because the link to the main board is slower.
+
+| | ESP on the display | Pi Zero W |
+|---|---|---|
+| Web page, status, start, pause, manual control | Yes | Yes |
+| API for an agent | Yes, simple | Yes, with the existing Python tools |
+| Job keeps running if Wi-Fi drops | Only if the **main board** runs the job | Yes, the Pi runs it |
+| Live screen pages | Yes, next to the memory they use | Through the main board |
+| Extra camera, photo storage | No, or very limited | Yes |
+| First flash and rescue of the main board | No | Yes, on `D C G` |
+| Start-up, power | About a second, 0.3 A peak at 3.3 V | Much slower, more power |
+| Update over Wi-Fi | Yes, itself. Screen pages too. Main board only with a loader | All of it |
+
+**Suggestion:** ESP for the web page and screen, with the job runner moved into the main-board firmware. Add a Pi or use a computer only for extra cameras
+and heavier work.
+
+**Which module:** an ESP-12 has 16 pads and **doesn't fit** the 7-pad footprint, but it can sit beside it on short wires. An **ESP32-C3 or S3** has much more memory
+and is the better choice, wired to the same pads.
+
+**Not proven yet**
+1. That this port is switched on in the display as sold. It's marked reserved in the datasheet.
+2. That `3V3` is live. The parts beside the footprint look unfitted, so a small regulator from `+5V` may be needed.
+3. Which direction `TXD` and `RXD` are named for.
+4. Whether the display keeps up when both ports are busy.
+
+**First test, no soldering to the machine's wiring:** measure `3V3` to `GND` with the screen lit. Then, if it is live, connect a 3.3 V USB serial adapter's
+receive, transmit and ground to the pads and send `5A A5 04 83 00 0F 01` at 921600 baud. A reply starting `5A A5 06 83` proves the idea.
 
 ## Driving the panel directly from the Pi
 
@@ -96,7 +219,7 @@ Possible, but it replaces DWIN's board, and the main board's own screen stops wo
 
 | Way | Needs | Verdict |
 |---|---|---|
-| Keep DWIN's board, own pages | Screen files | **Start here.** Any layout, live values, and pictures sent over serial at a few seconds each |
+| Keep DWIN's board, own pages | Screen files | **Works, see above** |
 | HDMI board to the 50-pin panel cable | A driver board matching the panel, touch wired to the Pi's I2C, 5 V for both | Best for a fully free interface. Reversible: the cables plug back in |
 | Pi header straight to the panel | About 20 to 28 pins, plus backlight and panel voltages | No: it uses the serial pins |
 
@@ -106,3 +229,6 @@ phone or computer page is far less work.
 [ds]: https://evelta.com/content/datasheets/353-DMG10600C070_03WTC.pdf
 [dg]: https://dwin-global.ir/downloads/T5L_DGUS_V2.8.pdf
 [an]: https://www.st.com/resource/en/application_note/cd00167594-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf
+[dg29]: https://ecdn6.globalso.com/upload/p/1355/source/2025-02/T5L_DGUSII-Application-Development-Guide-V2.9-0207.pdf
+[wifi]: https://ecdn6.globalso.com/upload/p/1355/source/2025-04/WiFi-Module-Interface-User-Guide_V1.3.4.pdf
+[prusa]: https://github.com/prusa3d/Prusa-Firmware-Buddy/blob/master/doc/wifi/esp-nic.md

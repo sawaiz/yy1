@@ -89,6 +89,10 @@ All four sockets look the same: 5 positions with the second one empty.
 
 `TX2` is the display talking (to the main board's PA10), `RX2` is it listening (PA9). The `+5V` is a label, not a measurement.
 
+**Is `P10` 5 V?** Very likely. `P10` is the main board end of this cable, its red wire goes to the pad marked `+5V`, and the display is marked `5V ONLY`. DWIN
+specifies about 0.5 A lit and recommends a 1 A supply. Still unknown: the exact voltage and how much more it can give. Measure with the screen lit, then do the load test in
+[BRINGUP.md](BRINGUP.md).
+
 ## Pi at the display, or on `D C G`?
 
 | | At the display plug | `D C G` pads |

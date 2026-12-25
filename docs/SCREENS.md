@@ -3,9 +3,10 @@
 **The pages are fixed.** Backgrounds, labels, buttons and field positions are stored in the display. The main board can
 only fill in fields, switch page and hear which button was pressed.
 
-The display holds **37 pages, 0 to 36**. All were filmed on SN 1645 by switching through them from the main board, with the
-motors off. Asking for 37 to 40 is accepted but leaves page 36 showing. The machine reported control board software 2022.010 and
-display software 2022.007; the manual shows an older display version, 2022.004.
+The display holds **57 pages: 0 to 36, and 101 to 121**. The first 37 were filmed on SN 1645 by switching through them, with the motors off.
+The others are a [built-in help section](#help-pages), found when the display's memory was [copied](DISPLAY.md#backup-of-the-stock-screens). Page 23 has no picture of
+its own. The machine reported control board software 2022.010 and display software 2022.007; the manual shows an older
+display version, 2022.004.
 
 [Watch all pages, slowed down (silent)](images/screens/all-pages.mp4). Fields show zeros because no job was loaded.
 The page designs are NeoDen's.
@@ -47,6 +48,29 @@ Not shown on their own. The display takes button "pressed" pictures, keypads and
 | **21** Edit component, pressed look | **22** Job menu, pressed look | **23** Job menu, pressed look (looks the same as 22) |
 | ![Page 25](images/screens/page-25.jpg) | ![Page 26](images/screens/page-26.jpg) | ![Page 31](images/screens/page-31.jpg) |
 | **25** Keyboard | **26** Keyboard, pressed look | **31** Edit fiducial, pressed look |
+
+Every button's position and address: [BUTTONS.md](BUTTONS.md). Our own pages 40 to 42: [DISPLAY.md](DISPLAY.md#new-screen-pages-without-opening-the-display).
+
+## Help pages
+
+Opened with the `?` icons. Summarised from the display's own pictures.
+
+| Page | Topic | Page | Topic |
+|---|---|---|---|
+| 101 | How to begin | 112 | Installing tape reel feeders |
+| 102 | About the file format | 113 | Vacuum detection |
+| 103 | Edit component | 114 | Selecting the correct nozzle |
+| 104 | Tape feeder setup | 115 | Using the vibration stick feeder |
+| 105 | Bulk feeder setup | 116 | Adjusting peeler torque |
+| 106 | Machine setting | 117 | Adjusting the tape feeder damper |
+| 107 | Edit fiducial | 118 | Fixing the PCB |
+| 108 | Guidance and maintenance | 119 | Adjusting belt tightness |
+| 109 | Adjustments during mounting | 120 | Cut tape strip feeders |
+| 110, 111 | List of guides, normal and pressed | 121 | Using the waste box |
+
+**For the nRF9151:** page 109 says a bright reflection from the nozzle can be taken for part of the component. Its two fixes: adjust the up-camera
+threshold, or take the nozzle off and refit it turned, so the shiny area faces elsewhere. Page 103 says light above the machine disturbs mode 4,
+and suggests covering the acrylic lid.
 
 ## Fields worth reusing
 

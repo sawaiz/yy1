@@ -1,6 +1,6 @@
 # Tests on the real machine
 
-SN 1645, 25 December 2026. Our firmware ran **from RAM** through the Debug Probe; nothing was flashed on any board.
+SN 1645, 25 December 2026. Our firmware ran **from RAM** through the Debug Probe; no main board or camera flash was written.
 A reset brings the stock firmware back, which then homes the machine by itself. Tools: [tools/bench](../tools/bench/).
 
 ## Main-board firmware 0.3
@@ -59,10 +59,16 @@ complete and readable, including one of 20 characters ([SCREENS.md](SCREENS.md))
 
 ## Can the boards be updated through the main board?
 
-**Touchscreen: probably, not proven.** It answered DGUS II commands: versions `65 22`, page 2, scratch memory written,
+**Touchscreen: yes.** It answered DGUS II commands: versions `65 22`, page 2, scratch memory written,
 read back and restored. Its flash interface also works for reading 4 words of its user storage (command at `0x0008`).
-Screen files use another command, `0x00AA`, known from memory only. It was not tried: it overwrites NeoDen's screens
-and there is no copy. Needed first: the original `DWIN_SET` files or a spare display. Live text, numbers and page changes need none of this.
+
+### Our own pages
+
+The display's **flash** was written for the first time, with NeoDen's 64 files backed up first. Pages 40 to 42 were loaded, shown, and pressed
+with simulated touches, then everything was restored to the originals and loaded again. Method and results: [DISPLAY.md](DISPLAY.md#new-screen-pages-without-opening-the-display).
+The main board's flash was not written.
+
+### Cameras
 
 **Cameras: no known way.** The stock main board never sends an update command. Unknown commands were not tried,
 because one could erase a camera that has no backup. The way in is the camera board's programming pads.

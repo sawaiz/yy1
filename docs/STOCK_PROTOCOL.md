@@ -32,7 +32,7 @@ Main board to camera: `55`, number of bytes that follow, command, data. No check
 | `55 02 03 tt` | Down | Find loose parts. `tt` is the threshold **[code]** |
 | `55 02 32 vv` | Both | View: `00` wide, `01` close **[guess, see below]** |
 | `55 03 37 nn 00` | Both | `C8` (200) with the wide view, `64` (100) with the close one. Unknown, perhaps exposure |
-| `55 02 35 vv` | Both | Light on (`01`) or off (`00`) **[guess]**. Toggled by touch addresses `1247` (up) and `1248` (down) |
+| `55 02 35 vv` | Both | Light on (`01`) or off (`00`) **[guess]**. Toggled by the `UP-LOOKING` (`1247`) and `DOWN-LOOKING` (`1248`) buttons on page 5 **[screen files]** |
 | `55 02 34 vv` | Up | Sent when changing pages. Unknown |
 | `55 02 36 00` | Down | Sent once at start-up. Unknown |
 
@@ -101,11 +101,11 @@ Text fields take 32 bytes: `1010`, `11C0`, `11F0`, `1340`. `1340` is the status 
 
 | Touch address | Action |
 |---|---|
-| `1247`, `1248` | Up and down camera light **[guess]** |
+| `1247`, `1248` | `UP-LOOKING` and `DOWN-LOOKING` on the manual test page **[screen files]** |
 | `12BE` | Down camera view, `32 00` or `32 01` |
 
-The firmware reacts to about 200 touch addresses, between `1140` and `16D4`, and writes about 130. Most aren't
-matched to a button yet. `tools/stock` lists them.
+The firmware reacts to about 200 touch addresses, between `1140` and `16D4`, and writes about 130. Each one the screen can send is
+matched to its page and position in [BUTTONS.md](BUTTONS.md), decoded from the display's own files.
 
 NeoDen's page layout lives in the display, not in this image. [SCREENS.md](SCREENS.md) matches page numbers to the pictures in the manual.
 
