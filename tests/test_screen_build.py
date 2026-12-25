@@ -1,4 +1,5 @@
 """The screen builder must write DWIN's formats exactly. Needs no hardware and none of NeoDen's files."""
+import json
 import struct
 import sys
 from pathlib import Path
@@ -7,6 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "tools" / "screens"))
 import build  # noqa: E402
+import design  # noqa: E402
 import icl  # noqa: E402
 
 
@@ -39,11 +41,11 @@ def test_picture_data_is_aligned():
 
 def test_nothing_of_neodens_changes():
     touch, fields = stock()
-    screens = build.pages()
+    screens = design.design().pages
     before, _ = build.touch_records(touch)
     after, _ = build.touch_records(build.add_touch(touch, screens))
-    assert [r for r in after if r[1] not in (40, 41, 42)] == before
-    assert len(after) == len(before) + sum(len(s.buttons) for s in screens)
+    assert [r for r in after if r[1] not in range(40, 49)] == before
+    assert len(after) == len(before) + sum(len(s.touch) for s in screens)
     new = build.add_fields(fields, screens)
     assert new[:16 + 4 * 40] == fields[:16 + 4 * 40]
     for s in screens:
@@ -53,15 +55,36 @@ def test_nothing_of_neodens_changes():
 
 def test_used_page_is_refused():
     touch, fields = stock()
-    screens = build.pages()
+    screens = design.design().pages
     with pytest.raises(ValueError):
         build.add_touch(build.add_touch(touch, screens), screens)
     with pytest.raises(ValueError):
         build.add_fields(build.add_fields(fields, screens), screens)
 
 
-def test_everything_fits_on_the_screen():
-    for s in build.pages():
-        for r in s.fields + s.buttons:
-            x0, y0, x1, y1 = struct.unpack_from(">HHHH", r, 14 if r[1] == 0x11 and r[0] == 0x5A else 8 if r[0] == 0x5A else 2)
-            assert 0 <= x0 < x1 <= 1024 and 0 <= y0 < y1 <= 600
+def test_everything_fits_and_nothing_overlaps():
+    for p in design.design().pages:
+        for x, y, w, h, key in p.areas:
+            assert 0 <= x and 0 <= y and x + w <= 1024 and y + h <= 600 and min(w, h) >= 56, (p.title, key)
+        for i, (x, y, w, h, a) in enumerate(p.areas):
+            for x2, y2, w2, h2, b in p.areas[i + 1:]:
+                assert x + w <= x2 or x2 + w2 <= x or y + h <= y2 or y2 + h2 <= y, (p.title, a, b)
+
+
+def test_every_page_but_the_arm_sheet_has_stop():
+    for p in design.design().pages:
+        assert ("stop" in [a[4] for a in p.areas]) != p.modal
+
+
+def test_live_addresses_do_not_overlap_and_match_the_driver():
+    d = design.design()
+    assert build.addresses(d) == json.loads(build.MAP.read_text())
+    spans = sorted((v["address"], v["address"] + v["words"]) for v in d.live.values() if v["kind"] != "font")
+    assert all(a[1] <= b[0] for a, b in zip(spans, spans[1:]))
+    assert spans[0][0] >= 0x2000 and spans[-1][1] <= design.KEYS
+
+
+def test_records_have_the_size_the_display_expects():
+    for p in design.design().pages:
+        assert all(len(f) == 32 for f in p.fields)
+        assert all(len(t) == (48 if t[15] == 8 else 32) for t in p.touch)

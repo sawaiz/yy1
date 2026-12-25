@@ -87,3 +87,16 @@ Stock X minus 3.0 and stock Y plus 2.0 should give ours, from where both zero on
 `tools/bench/screen_pages.py` stepped the display through pages 0 to 40 with the main board held and its motors off. Every
 request was accepted. The video shows 37 real pages, 0 to 36; higher numbers leave page 36 showing. They are pictured in
 [SCREENS.md](SCREENS.md). Nothing was flashed and no screen files were loaded.
+
+## New touchscreen pages, 25 December 2026
+
+SN 1645, main board held still with its motors off, everything over the display's own serial line.
+
+| Test | Result |
+|---|---|
+| Six files loaded | Each matches the checksum the display works out itself |
+| Every button on all nine pages, by simulated touch | 47 of 47 right, each with its own number. The tabs, which repeat on most pages, were pressed on the Job page only |
+| A job run from the screen with a simulated machine (`screen_live.py --check`) | 12 of 12 steps passed, including Stop during a job |
+| Holding the arm button | Reported about five times a second. 0.8 s doesn't arm, 2 s does |
+
+Not tested: a real finger, how it looks, and the real machine behind it.

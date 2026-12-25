@@ -28,10 +28,10 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Input shaping, pause when the Pi goes quiet | Works in simulation |
 | Link through the `D C G` debug pads | Tried from a computer with a Debug Probe; not built for the Pi |
 | Live text on NeoDen's job list page | Works on the real screen, from a test tool |
-| Our own touchscreen pages | [Loaded and working on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display), with example values. Not yet linked to jobs |
-| Down-camera (board marks), jobs shown on the touchscreen, automatic nozzle changes | Not built |
+| Our own touchscreen pages | [Loaded and working on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display), driving a simulated machine. Not yet linked to the real one |
+| Down-camera (board marks), Wi-Fi inside the display, automatic nozzle changes | Not built |
 
-174 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
+201 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
 
 ## How it fits together
 
@@ -188,17 +188,21 @@ Pinouts are in [CONNECTORS.md](docs/CONNECTORS.md) and [HARDWARE.md](docs/HARDWA
 The display stores its own pages. The board only fills in values, changes page and hears touches. These are **our own
 pages**, [loaded on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display). They are drawn here with example values; the text font on the screen differs.
 
-![Our job page](docs/images/own-page-40.svg)
+![Our job page](docs/images/own-job.svg)
 
 | Loading parts | Camera check |
 |---|---|
-| ![Our loading page](docs/images/own-page-41.svg) | ![Our camera page](docs/images/own-page-42.svg) |
+| ![Our loading page](docs/images/own-load.svg) | ![Our camera page](docs/images/own-camera.svg) |
+| **Manual control** | **Arming** |
+| ![Our manual page](docs/images/own-manual.svg) | ![Our arm page](docs/images/own-arm.svg) |
+
+The [web page](yy1/page.html) has the same sections and works on a computer or phone.
 
 | What | Needs new screen files? | How sure |
 |---|---|---|
 | Text, numbers, icons and page changes on NeoDen's pages | No, but only where a page has a field | Text [tested on the real screen](docs/REAL_TESTS.md#live-text-on-the-touchscreen); the rest from the stock code |
 | Our own layout, buttons and colours | Yes | Loaded on the real display; buttons tested with simulated touches |
-| Progress bars, board map, part outline | Yes | Sent to the real display and accepted; look not confirmed yet |
+| Progress bars, slot map, part outline | Yes | Sent to the real display and accepted; look not confirmed yet |
 | Live camera video | Not realistic at 115200 baud | A 320 x 240 picture would take over 10 s |
 
 All of NeoDen's screen files are [backed up](docs/DISPLAY.md#backup-of-the-stock-screens) and our pages sit in space NeoDen left empty.
@@ -215,24 +219,26 @@ The simulator needs Python 3.11 or later and no hardware:
     .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
     .venv/bin/python -m yy1 --sim --sim-speed 5
 
-Open http://127.0.0.1:8010. The access token is in `~/.config/yy1/token` (or set `YY1_TOKEN`), and the six-digit arming
-code is printed in the terminal. Then press Home and load `examples/nrf9151.csv`.
+Open http://127.0.0.1:8010. Your access token is in `~/.config/yy1/token` (or set `YY1_TOKEN`). Add `examples/nrf9151.csv`, then follow
+the main button: arm, home, start.
 
 - `--sim-camera stock` imitates the real up-camera. Use a job without a `Fiducial` line, because the down-camera is not done.
 - `--host 0.0.0.0` opens it to the network. Traffic is not encrypted, so use a network you trust.
 
 **Connect an agent:**
 
-    claude mcp add --transport http yy1 http://127.0.0.1:8010/mcp --header "Authorization: Bearer <token>"
+    claude mcp add --transport http yy1 http://127.0.0.1:8010/mcp --header "Authorization: Bearer <agent token>"
 
-An agent can do everything except arm the machine. `--sim-armed` skips arming, in the simulator only.
+Agents have **their own token**, in `~/.config/yy1/agent-token` (or `YY1_AGENT_TOKEN`). It can't arm the machine or lift the agent switch.
+Never give an agent your own token. An agent that runs under your account on the same computer could still read the file. `--sim-armed` skips arming, in the simulator only.
 
 **Run the tests:** `.venv/bin/python -m pytest`. The firmware tests need `make` and a C compiler. Two more run the ARM
 build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 
 ### Safety rules
 
-- Nothing moves until a person enters the arming code. It works once, and lapses after 10 idle minutes.
+- Nothing moves until a person arms the machine: a 2 second hold on the touchscreen, or a confirmed warning on the web page. It lapses after 10 idle minutes.
+- A person can switch agents off at any time.
 - Stop always works and cuts into a move. After it, someone has to arm and home again.
 - A real serial port is refused without a measured config, or if the firmware can't stop mid-move.
 

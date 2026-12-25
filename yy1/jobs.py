@@ -1,11 +1,16 @@
 """Run placement files in the background, one at a time."""
 import itertools
 import threading
+import time
 
 from .jobfile import parse
-from .machine import MachineError, VisionRejected
+from .machine import FeederEmpty, MachineError, PickFailed, VisionRejected
 
 FINISHED = ("done", "stopped", "cancelled")
+
+
+def problem_kind(error):
+    return {PickFailed: "pick", VisionRejected: "vision", FeederEmpty: "empty"}.get(type(error), "other")
 
 
 class Job:
@@ -17,12 +22,27 @@ class Job:
         self.pause = False
         self.changes_done = set()
         self.located = False
+        self.problem = None            # what a person has to sort out: pick, vision, empty, nozzle or other
+        self.began = None              # (time, index) of the last start, for the time left
+
+    def seconds_left(self):
+        """A guess from the parts done since the last start, or None while there are too few."""
+        if self.state != "running" or not self.began or self.index - self.began[1] < 3:
+            return None
+        return (time.monotonic() - self.began[0]) / (self.index - self.began[1]) * (len(self.file.placements) - self.index)
+
+    def coming(self, count=4):
+        """The current part and those after it."""
+        return [p for p in self.file.placements[self.index:] if not p.skip][:count]
 
     def as_dict(self, detail=False):
         parts = self.file.placements
         out = {"id": self.id, "name": self.name, "state": self.state, "reason": self.reason,
                "total": len(parts), "placed": len(self.placed), "skipped": len(self.skipped),
                "rejects": self.rejects,
+               "problem": self.problem, "seconds_left": self.seconds_left(),
+               "coming": [{"designator": p.designator, "comment": p.comment, "footprint": p.footprint, "feeder": p.feeder,
+                           "nozzle": p.head or 1} for p in self.coming()],
                "current": parts[self.index].designator if self.index < len(parts) else None}
         if detail:
             out["placements"] = [p.as_dict() for p in parts]
@@ -78,7 +98,8 @@ class JobRunner:
                 raise MachineError("not armed: a person must enter the code shown at the machine")
             if not self.machine.homed:
                 raise MachineError("home the machine first")
-            job.state, job.reason, job.pause = "running", None, False
+            job.state, job.reason, job.pause, job.problem = "running", None, False, None
+            job.began = (time.monotonic(), job.index)
         threading.Thread(target=self._run, args=(job, self.machine._stops), daemon=True).start()
         return job
 
@@ -100,6 +121,27 @@ class JobRunner:
                 job.state = "cancelled"
         return job
 
+    def skip(self, job_id):
+        """Leave out the current part of a paused job. The job stays paused."""
+        job = self.get(job_id)
+        with self._lock:
+            if job.state != "paused":
+                raise MachineError("pause the job first")
+            if job.index < len(job.file.placements):
+                job.skipped.append(job.file.placements[job.index].designator)
+                job.index += 1
+            job.problem, job.reason = None, "part skipped"
+        self.machine.log("job", "skipped %s" % job.skipped[-1] if job.skipped else "nothing to skip")
+        return job
+
+    def current(self):
+        """The job the screens should show: the active one, else the newest."""
+        jobs = list(self.jobs.values())
+        active = [j for j in jobs if j.state in ("running", "pausing", "paused")]
+        waiting = [j for j in jobs if j.state == "ready"]
+        done = [j for j in jobs if j.state == "done"]
+        return (active or waiting[-1:] or done[-1:] or [None])[-1]
+
     def _run(self, job, stops):
         machine = self.machine
         try:
@@ -113,7 +155,7 @@ class JobRunner:
                     return self._finish(job, "paused", "paused on request")
                 change = self._nozzle_change(job)
                 if change:
-                    return self._finish(job, "paused", change)
+                    return self._finish(job, "paused", change, "nozzle")
                 part = job.file.placements[job.index]
                 if part.skip:
                     job.skipped.append(part.designator)
@@ -127,14 +169,14 @@ class JobRunner:
             if machine._stops != stops:
                 self._finish(job, "stopped", "stopped")
             else:
-                self._finish(job, "paused", str(error))
+                self._finish(job, "paused", str(error), problem_kind(error))
         except Exception as error:            # a bug must not leave it "running"
             machine.stop("internal error in job %d" % job.id)
             self._finish(job, "stopped", "internal error: %r" % error)
 
-    def _finish(self, job, state, reason):
+    def _finish(self, job, state, reason, problem=None):
         with self._lock:
-            job.state, job.reason = state, reason
+            job.state, job.reason, job.problem = state, reason, problem
         self.machine.log("job", "job %d %s%s" % (job.id, state, ": " + reason if reason else ""))
 
     def _nozzle_change(self, job):

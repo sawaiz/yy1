@@ -27,5 +27,5 @@ docs/images/yy1-1645-camera-screens-low.jpg
 docs/images/yy1-1645-camera-screens-back.jpg
 docs/images/yy1-1645-camera-screens.jpg
 
-# NeoDen screen files, copied from the display: kept local
-backup/display-*/
+# The display's internal database: contents unknown, kept local
+backup/display-*/nor-database.bin

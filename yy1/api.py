@@ -1,5 +1,6 @@
 """HTTP API, agent (MCP) tools and the status page, behind one token."""
 import contextlib
+import functools
 import hmac
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from .jobfile import JobFileError
 from .jobs import JobRunner
+from .loading import Loading
 from .machine import MachineError, NotArmed
 
 PAGE = Path(__file__).with_name("page.html")
@@ -19,7 +21,22 @@ MAX_BODY = 2_000_000
 
 
 class Arm(BaseModel):
-    code: str = Field(max_length=20)
+    code: str = Field(default="", max_length=20)
+    confirmed: bool = False
+
+
+class Switch(BaseModel):
+    on: bool
+
+
+class Jog(BaseModel):
+    axis: str
+    distance: float
+
+
+class Loaded(BaseModel):
+    part: str = Field(max_length=200)
+    footprint: str = Field(default="", max_length=200)
 
 
 class Move(BaseModel):
@@ -62,14 +79,23 @@ class NewJob(BaseModel):
 
 
 INSTRUCTIONS = """Controls a NeoDen YY1 pick-and-place machine.
-Check get_status first. If it is not armed, ask a person at the machine to arm it; you cannot.
+Check get_status first. If it is not armed, ask a person to arm it; you cannot.
 Home before moving. Prefer jobs over single steps. Call stop at once if anything looks wrong.
 After a stop, a person has to arm the machine again and it has to be homed."""
 
 
-def build_mcp(machine, jobs):
+def build_mcp(machine, jobs, loading):
     mcp = MCPServer("yy1", instructions=INSTRUCTIONS)
     tool = mcp.tool()
+
+    def act(function):
+        """A tool that changes something: refused while a person has switched agents off."""
+        @functools.wraps(function)
+        def allowed(*args, **kwargs):
+            if not machine.agent_allowed:
+                raise MachineError("a person has switched agent control off")
+            return function(*args, **kwargs)
+        return tool(allowed)
 
     @tool
     def get_status() -> dict:
@@ -82,46 +108,51 @@ def build_mcp(machine, jobs):
         return [e for e in list(machine.events) if e["id"] > after]
 
     @tool
+    def get_loading() -> dict:
+        """Which slot needs which part for the current job, and what a person says is loaded."""
+        return loading.as_dict(jobs.current())
+
+    @tool
     def stop() -> dict:
         """Stop everything now. Always allowed."""
         return machine.stop("stop requested by an agent")
 
-    @tool
+    @act
     def home() -> dict:
         """Home all axes. Needed after start-up and after a stop."""
         return machine.home()
 
-    @tool
+    @act
     def move(x: float, y: float, speed: float = 50) -> dict:
         """Point the down-looking camera at machine position x, y in mm. Speed is 1-100 percent."""
         return machine.move(x, y, speed)
 
-    @tool
+    @act
     def feed(feeder: int) -> dict:
         """Advance a tape feeder by one part. pick does this by itself."""
         return machine.feed(feeder)
 
-    @tool
+    @act
     def pick(feeder: int, nozzle: int, height: float = 0.0, speed: float = 100) -> dict:
         """Pick a part from a feeder with nozzle 1 or 2, checking the vacuum."""
         return machine.pick(feeder, nozzle, height, speed)
 
-    @tool
+    @act
     def inspect_part(nozzle: int, footprint: str = "", angle: float = 0.0) -> dict:
         """Measure a held part with the up camera. Pass the rotation it will be placed at."""
         return machine.inspect(nozzle, footprint, angle)
 
-    @tool
+    @act
     def place(nozzle: int, x: float, y: float, rotation: float = 0.0, height: float = 0.0) -> dict:
         """Place a held part at board coordinates in mm, corrected if it was inspected."""
         return machine.place(nozzle, x, y, rotation, height)
 
-    @tool
+    @act
     def discard(nozzle: int) -> dict:
         """Drop a held part in the waste box."""
         return machine.discard(nozzle)
 
-    @tool
+    @act
     def reload_feeder(feeder: int) -> dict:
         """Mark a tray feeder as full again, after a person refilled it."""
         return machine.reload_feeder(feeder)
@@ -131,22 +162,22 @@ def build_mcp(machine, jobs):
         """Picture from the up or down camera."""
         return Image(data=machine.image(camera), format="png")
 
-    @tool
+    @act
     def load_job(name: str, csv: str) -> dict:
         """Load a YY1 placement file (its CSV text). Does not start it."""
         return jobs.load(name, csv).as_dict()
 
-    @tool
+    @act
     def start_job(job_id: int) -> dict:
         """Start a loaded job or resume a paused one. Returns at once; poll get_status."""
         return jobs.start(job_id).as_dict()
 
-    @tool
+    @act
     def pause_job(job_id: int) -> dict:
         """Pause a job after the current part."""
         return jobs.pause(job_id).as_dict()
 
-    @tool
+    @act
     def cancel_job(job_id: int) -> dict:
         """Give up on a job that is not running."""
         return jobs.cancel(job_id).as_dict()
@@ -155,17 +186,30 @@ def build_mcp(machine, jobs):
 
 
 class Guard:
-    """Token check and body limit for every /api and /mcp request."""
+    """Token check and body limit for every /api and /mcp request.
 
-    def __init__(self, app, token):
-        self.app, self.expected = app, b"Bearer " + token.encode()
+    A person's token opens everything. An agent's token cannot arm the machine or lift the agent switch.
+    """
+    people_only = ("/api/arm", "/api/agent")
+
+    def __init__(self, app, token, agent_token, machine):
+        self.app, self.machine = app, machine
+        self.expected = b"Bearer " + token.encode()
+        self.agent = b"Bearer " + agent_token.encode() if agent_token else None
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and scope["path"] != "/":
             headers = dict(scope["headers"])
-            if not hmac.compare_digest(headers.get(b"authorization", b""), self.expected):
+            given = headers.get(b"authorization", b"")
+            agent = bool(self.agent) and hmac.compare_digest(given, self.agent)
+            if not agent and not hmac.compare_digest(given, self.expected):
                 return await JSONResponse({"error": "missing or wrong token"}, 401)(
                     scope, receive, send)
+            path = scope["path"].rstrip("/")
+            if agent and path.startswith("/api") and scope["method"] != "GET" and path != "/api/stop":
+                if path in self.people_only or not self.machine.agent_allowed:
+                    return await JSONResponse({"error": "only a person may do this"}, 403)(
+                        scope, receive, send)
             length = headers.get(b"content-length", b"0")
             if (b"transfer-encoding" in headers or not length.isdigit()
                     or int(length) > MAX_BODY):
@@ -174,11 +218,14 @@ class Guard:
         await self.app(scope, receive, send)
 
 
-def create_app(machine, token):
-    if len(token) < 16:
+def create_app(machine, token, agent_token=None, loading=None):
+    if len(token) < 16 or agent_token is not None and len(agent_token) < 16:
         raise ValueError("the token must have at least 16 characters")
+    if token == agent_token:
+        raise ValueError("people and agents need different tokens")
     jobs = JobRunner(machine)
-    mcp = build_mcp(machine, jobs)
+    loading = loading or Loading(machine.cfg)
+    mcp = build_mcp(machine, jobs, loading)
     # The token already blocks cross-site requests, and the Pi is reached by
     # whatever name the network gives it, so skip the Host header allowlist.
     mcp_app = mcp.streamable_http_app(transport_security=TransportSecuritySettings(
@@ -192,7 +239,7 @@ def create_app(machine, token):
 
     app = FastAPI(title="YY1", lifespan=lifespan, docs_url=None, redoc_url=None,
                   openapi_url="/api/openapi.json")
-    app.state.machine, app.state.jobs = machine, jobs
+    app.state.machine, app.state.jobs, app.state.loading = machine, jobs, loading
 
     @app.exception_handler(MachineError)
     async def machine_error(_: Request, error: MachineError):
@@ -216,13 +263,39 @@ def create_app(machine, token):
 
     @app.post("/api/arm")
     def arm(body: Arm):
-        machine.arm(body.code)
+        if body.confirmed:                # the Guard keeps agents out of here
+            machine.arm_by_person("from the web page")
+        else:
+            machine.arm(body.code)
         return {"armed": True}
 
     @app.post("/api/disarm")
     def disarm():
         machine.disarm()
         return {"armed": False}
+
+    @app.post("/api/agent")
+    def agent(body: Switch):
+        machine.allow_agent(body.on)
+        return {"agent_allowed": machine.agent_allowed}
+
+    @app.post("/api/jog")
+    def jog(b: Jog):
+        return machine.jog(b.axis, b.distance)
+
+    @app.get("/api/loading")
+    def get_loading():
+        return loading.as_dict(jobs.current())
+
+    @app.post("/api/loading/{slot}")
+    def set_loaded(slot: int, b: Loaded):
+        loading.set(slot, b.part, b.footprint)
+        return loading.as_dict(jobs.current())
+
+    @app.delete("/api/loading/{slot}")
+    def clear_loaded(slot: int):
+        loading.clear(slot)
+        return loading.as_dict(jobs.current())
 
     # async on purpose: it must not wait for a free worker thread.
     @app.post("/api/stop")
@@ -280,10 +353,10 @@ def create_app(machine, token):
 
     @app.post("/api/jobs/{job_id}/{action}")
     def act(job_id: int, action: str):
-        if action not in ("start", "pause", "cancel"):
-            raise MachineError("action must be start, pause or cancel")
+        if action not in ("start", "pause", "cancel", "skip"):
+            raise MachineError("action must be start, pause, skip or cancel")
         return getattr(jobs, action)(job_id).as_dict()
 
     app.mount("/", mcp_app)          # serves /mcp
-    app.add_middleware(Guard, token=token)
+    app.add_middleware(Guard, token=token, agent_token=agent_token, machine=machine)
     return app

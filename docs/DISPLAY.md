@@ -75,45 +75,77 @@ parity, 1 stop bit. Our firmware could stop everything and jump to it on command
 
 Done on SN 1645 on 25 December 2026, over the display's own serial line, with NeoDen's main board firmware held still.
 
-| Page 40, Job | Page 41, Load parts | Page 42, Camera check |
+| Job | Load parts | Camera |
 |---|---|---|
-| ![Job](images/own-page-40.svg) | ![Load parts](images/own-page-41.svg) | ![Camera check](images/own-page-42.svg) |
+| ![Job](images/own-job.svg) | ![Load parts](images/own-load.svg) | ![Camera](images/own-camera.svg) |
+| **Manual** | **Machine** | **Arm** |
+| ![Manual](images/own-manual.svg) | ![Machine](images/own-machine.svg) | ![Arm](images/own-arm.svg) |
+| **No job** | **Needs you** | **Stopped** |
+| ![No job](images/own-empty.svg) | ![Needs you](images/own-problem.svg) | ![Stopped](images/own-stopped.svg) |
 
-These are drawings from the same source as the loaded files, with example values. The text font on the real screen differs. No photo of them yet.
+Drawings from the same source as the loaded files, with example values. Live text uses the display's own font, which looks rougher. No photo of the
+real screen yet.
+
+### The design
+
+It follows Apple's [Human Interface Guidelines][hig]: one purpose and one blue main button on each page, large titles, white cards on light grey,
+touch areas of at least 56 pixels (about 8 mm), and a word or symbol beside every colour. The current job comes first; the rest is one tap away. The
+[web page](../yy1/page.html) uses the same five sections, names and colours. Apple's own font may only be used on Apple devices, so the pictures use Helvetica.
+
+- **Stop** is in the same place on every page except the Arm sheet, where nothing should be moving.
+- **Arming on the screen** needs the button held for 2 seconds. The web page asks for confirmation instead, and warns that you may not see the machine.
+- **Job** shows the count, the current part and what comes next. An earlier map of the board was removed: it took a third of the page and said little.
+- **Load** goes through the slots one at a time, unloaded ones first. The YY1 can't tell what is in a slot, so it shows what someone confirmed.
+- **Camera** has no "place anyway" button. A part that fails the checks can be looked at again or thrown away.
+
+### Results
 
 | Check | Result |
 |---|---|
 | Loading | Each written file matches the checksum the display works out itself |
-| The page | The display reports page 40 with our picture library selected |
-| Buttons | Simulated touches: every one tried sent its number, tabs changed page, an empty spot sent nothing |
-| Undo | `--restore` brought all 64 files back to NeoDen's originals; ours were then loaded again |
-| File format | The builder reproduces NeoDen's own 6.3 MB library byte for byte |
+| Every page | The display reports the right page number |
+| Every button | Simulated touches at the display: each sent its own number |
+| A whole job from the real screen, simulated machine | 12 of 12 steps: load a job, confirm 3 slots, a short hold doesn't arm, a 2 s hold does, home, start, pause, skip, continue, stop |
+| Undo | `--restore` brought all 64 files back to NeoDen's originals, with an earlier set of our pages |
 | How it looks, a real finger | **Not checked yet**: needs someone at the screen |
 
 ### How it works
 
-- **Pictures** go in files 57 to 59, which are blank from the factory. Writing `5A00 0039` to register `0xDE` selects them; `5A00 0020` selects NeoDen's.
-  After a power cycle the display uses NeoDen's again.
-- **Fields and buttons** for pages 40 to 42 are added to files 14 and 13. All of NeoDen's entries stay as they were. The display reads these two
-  files only when it starts, so it needs a restart: `5A A5 07 82 0004 55AA 5AA5`.
-- **Text** is written to the field's address. **Drawings** (progress bar, board map, slots, camera outline) are lists of rectangles, also just written.
-- **Buttons** report a number at address `2F00`: `5A A5 06 83 2F00 01 <number>`. 1 stop, 2 pause, 3 resume, 4 skip, 5 back, 6 loaded, 7 look
-  again, 8 place it, 9 throw away, 10 to 12 the tabs.
+- **Pages** 40 to 48, with their pressed looks as pictures 60 to 68. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
+  `5A00 0039` to register `0xDE` selects our pictures; `5A00 0020` selects NeoDen's. After a power cycle the display uses NeoDen's again.
+- **Fields and buttons** are added to files 14 and 13. All of NeoDen's entries stay as they were. The display reads these two files only when it
+  starts, so it needs a restart: `5A A5 07 82 0004 55AA 5AA5`.
+- **Fixed words, states and large numbers** are pictures, so they are smooth. Only names and measurements use the built-in font.
+- **Buttons** report a number at `2F00`: `5A A5 06 83 2F00 01 <number>`. The Arm button repeats at `2F10` about five times a second while held and sends
+  `2F12` when let go. A gap of half a second starts the count again, so a lost release can't arm the machine.
+- **Addresses and button numbers** are in [`touchscreen.json`](../yy1/touchscreen.json), written by the builder and read by the driver.
 
-The on-screen STOP does nothing until our firmware or a controller listens for it. It never replaces the power switch.
+| Code | Job |
+|---|---|
+| [`tools/screens/design.py`](../tools/screens/design.py) | What each page looks like |
+| [`tools/screens/build.py`](../tools/screens/build.py) | Turns the design into DWIN files |
+| [`yy1/touchscreen.py`](../yy1/touchscreen.py) | Sends only what changed, times the arm button |
+| [`yy1/panel.py`](../yy1/panel.py) | Connects buttons and pages to the machine, jobs and slots |
+
+The on-screen Stop works only while a controller is listening. It never replaces the power switch.
+
+**For later: a custom font for live text.** The fixed parts already use Helvetica. The display supports smooth custom fonts for live text too, but
+the file format isn't worked out yet. File 16 of the backup holds an example library to start from.
 
 ### Commands
 
 ```
 python tools/bench/screen_dump.py FOLDER              copy files 16 to 63
 python tools/bench/screen_dump.py FOLDER --hidden     copy files 0 to 15, through blank file 17
-python tools/screens/build.py FOLDER PAGES            make our pages from tools/screens/build.py
+python tools/screens/build.py FOLDER PAGES            make our pages
+python tools/screens/preview.py FOLDER                draw them with example values
 python tools/bench/screen_install.py FOLDER PAGES     check the backup, then load them
 python tools/bench/screen_install.py FOLDER PAGES --demo
 python tools/bench/screen_install.py FOLDER --restore
+python tools/bench/screen_live.py                     real screen, simulated machine (--check presses the buttons itself)
 ```
 
-They need the Debug Probe. Loading takes about 1.5 minutes. **Never switch off or interrupt a write.** The display should keep answering on
+They need the Debug Probe. Loading takes about 2 minutes. **Never switch off or interrupt a write.** The display should keep answering on
 serial even with damaged pages, because its own system is separate, but that hasn't been tested. Never update the display's system (`T5L` files) this way.
 
 ### What a page can do
@@ -123,7 +155,7 @@ serial even with damaged pages, because its own system is separate, but that has
 | Any layout, colours, labels, icons | Yes. A page picture is 40 to 100 KB, about 5 to 10 s to load |
 | Live text, numbers, bars, maps, outlines, curves | Yes |
 | Buttons, number and text entry, sliders, popups | Yes. Buttons are tested, the others are used by NeoDen's pages |
-| Room | Files 57 to 59 hold about 8 to 15 pages. More fit if some NeoDen pages are given up |
+| Room | Nine pages with pressed looks fill 84% of files 57 to 59, and the icons 73% of file 61. More fits in blank files or if NeoDen pages are given up |
 | A small camera picture | Probably: the display can show a JPEG from its memory. A 20 KB one takes about 2 s at 115200 baud, 0.3 s at 806400. Not tried |
 | Live video | No |
 
@@ -137,7 +169,7 @@ serial even with damaged pages, because its own system is separate, but that has
 | 1 to 12 | Not studied |
 | 13 | 370 touch areas, listed in [BUTTONS.md](BUTTONS.md) |
 | 14 | Fields: an index of pages, then 32 bytes for each field |
-| 16 | Small smooth font |
+| 16 | Smooth (anti-aliased) font library. NeoDen's fields don't seem to use it, and its format isn't decoded |
 | 22 | Start-up values for the fields |
 | 23 to 29 | Looks like fonts |
 | 32 to 56 | **57 full-screen pictures** |
@@ -147,7 +179,8 @@ serial even with damaged pages, because its own system is separate, but that has
 
 The internal database (512 KB) is copied too. It looks random, its purpose is unknown, and there is no checksum to compare.
 
-**The files are NeoDen's work, so they are kept locally and not published here.** The display's own system can't be read this way and isn't in the backup.
+**The files are in [backup/display-20261225](../backup/display-20261225/), with every picture as an ordinary JPEG.** They are NeoDen's work, with no licence
+from them. The database is kept out of the repository because nobody knows what it holds. The display's own system can't be read this way and isn't in the backup.
 
 ### Register `0x00AA`
 
@@ -201,16 +234,32 @@ because the link to the main board is slower.
 **Suggestion:** ESP for the web page and screen, with the job runner moved into the main-board firmware. Add a Pi or use a computer only for extra cameras
 and heavier work.
 
-**Which module:** an ESP-12 has 16 pads and **doesn't fit** the 7-pad footprint, but it can sit beside it on short wires. An **ESP32-C3 or S3** has much more memory
-and is the better choice, wired to the same pads.
+**Which module:** only a 7-pad module like DWIN's own fits the pads, and it has little memory. An ESP-12 has 16 pads and doesn't fit. A small
+**ESP32-S3 or C3 board** (about 18 x 22 mm) on four short wires is the better choice: `+5V`, `GND`, `TXD`, `RXD`.
+
+**The power parts are missing.** The photo shows an empty outline for a regulator and empty places for its capacitors, so `3V3` on these pads is
+almost certainly dead. A module on the pads would need all of them fitted. A small ESP32 board has its own regulator and runs from `+5V` instead.
+
+### How much 5 V is there?
+
+Nobody has published what the main board can supply. Known: the display needs 0.5 A and DWIN recommends a 1 A supply. The rest are typical figures, not measurements:
+
+| On the display's 5 V | Usual total | Short peaks |
+|---|---|---|
+| Display alone | 0.5 A | - |
+| With a small ESP32 board | about 0.6 A | 0.85 to 1 A |
+| With a Pi Zero W | 0.65 to 0.85 A | about 1 A |
+
+**A Pi Zero W is probably not too much**, but it minds a voltage dip more: it can restart or damage its SD card. The load test in [BRINGUP.md](BRINGUP.md) (10 ohm,
+5 W, screen lit) covers both. Above 4.75 V, either is fine. If it fails, use a separate 5 V supply with a shared ground.
 
 **Not proven yet**
 1. That this port is switched on in the display as sold. It's marked reserved in the datasheet.
-2. That `3V3` is live. The parts beside the footprint look unfitted, so a small regulator from `+5V` may be needed.
+2. That `+5V` has enough current to spare.
 3. Which direction `TXD` and `RXD` are named for.
 4. Whether the display keeps up when both ports are busy.
 
-**First test, no soldering to the machine's wiring:** measure `3V3` to `GND` with the screen lit. Then, if it is live, connect a 3.3 V USB serial adapter's
+**First test, no soldering to the machine's wiring:** with the screen lit, measure `TXD` and `RXD` to `GND`; neither may be above 3.3 V. Then connect a 3.3 V USB serial adapter's
 receive, transmit and ground to the pads and send `5A A5 04 83 00 0F 01` at 921600 baud. A reply starting `5A A5 06 83` proves the idea.
 
 ## Driving the panel directly from the Pi
@@ -226,6 +275,7 @@ Possible, but it replaces DWIN's board, and the main board's own screen stops wo
 50-pin panels are not all wired alike, and a wrong one can be damaged. The label on the panel itself has to be read first. For a rich interface, the
 phone or computer page is far less work.
 
+[hig]: https://developer.apple.com/design/human-interface-guidelines
 [ds]: https://evelta.com/content/datasheets/353-DMG10600C070_03WTC.pdf
 [dg]: https://dwin-global.ir/downloads/T5L_DGUS_V2.8.pdf
 [an]: https://www.st.com/resource/en/application_note/cd00167594-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf

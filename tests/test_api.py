@@ -91,3 +91,44 @@ def test_agent_tools(server):
                 assert time.monotonic() - began < 1
                 assert (await moving).is_error
     asyncio.run(session())
+
+
+def test_agent_token_cannot_arm_or_lift_the_switch(make_rig):
+    from starlette.testclient import TestClient
+    rig = make_rig()
+    with TestClient(create_app(rig.machine, TOKEN, "agent-token-0123456789")) as web:
+        person, agent = ({"Authorization": "Bearer " + t} for t in (TOKEN, "agent-token-0123456789"))
+        for path in ("/api/arm", "/api/arm/", "//api/arm", "/api//arm", "/api/%61rm"):
+            web.post(path, json={"confirmed": True}, headers=agent)
+            assert not rig.machine.armed, path
+        assert web.post("/api/agent", json={"on": True}, headers=agent).status_code == 403
+        assert web.get("/api/status", headers=agent).status_code == 200
+        assert web.post("/api/arm", json={}, headers=person).status_code == 409
+        assert web.post("/api/arm", json={"confirmed": True}, headers=person).status_code == 200
+        assert web.post("/api/home", headers=agent).status_code == 200
+        web.post("/api/agent", json={"on": False}, headers=person)
+        assert web.post("/api/home", headers=agent).status_code == 403
+        assert web.post("/api/home", headers=person).status_code == 200
+        assert web.post("/api/stop", headers=agent).status_code == 200
+
+
+def test_loading_and_jog_over_http(server):
+    rig, http = server
+    http.post("/api/jobs", json={"name": "demo", "csv": EXAMPLE})
+    needs = http.get("/api/loading").json()["needs"]
+    assert [n["slot"] for n in needs] == [1, 27, 53] and needs[0]["count"] == 2
+    after = http.post("/api/loading/1", json={"part": "100nF", "footprint": "0603"}).json()
+    assert after["needs"][0]["loaded"] and not after["needs"][1]["loaded"]
+    assert not http.delete("/api/loading/1").json()["needs"][0]["loaded"]
+    assert http.post("/api/loading/99", json={"part": "x"}).status_code == 409
+    http.post("/api/arm", json={"confirmed": True})
+    http.post("/api/home")
+    assert http.post("/api/jog", json={"axis": "x", "distance": 10}).json()["X"] == 10
+    assert http.post("/api/jog", json={"axis": "x", "distance": 11}).status_code == 409
+
+
+def test_loading_survives_a_restart(tmp_path, make_rig):
+    from yy1.loading import Loading
+    rig = make_rig()
+    Loading(rig.cfg, tmp_path / "l.json").set(5, "10k", "0402")
+    assert Loading(rig.cfg, tmp_path / "l.json").loaded == {5: {"part": "10k", "footprint": "0402"}}

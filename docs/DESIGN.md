@@ -32,7 +32,7 @@ Built on what the stock firmware shows ([STOCK_FIRMWARE.md](STOCK_FIRMWARE.md)) 
 | Pi silent for 1 s: finish the move, lift, keep vacuum and position. During homing it stops instead | Built, simulated |
 | Per-switch homing errors, 3 mm gantry skew limit | Built, simulated; normal homing works on the machine |
 | Range limits, no sliding with nozzle or needle down | Built, simulated |
-| Arming code, agent cannot arm | Built, simulated |
+| Arming by a 2 s hold on the screen or a confirmed web warning; agents have their own token and cannot arm | Built, simulated |
 | Camera answers checked for size, agreement and vacuum before placing | Built, simulated; camera link tested on the machine |
 | Settings stored twice with a checksum | Planned |
 | Detect a camera restart from its start-up text | Built, simulated |

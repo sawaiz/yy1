@@ -8,14 +8,15 @@ import uvicorn
 from .api import create_app
 from .config import load
 from .link import SerialLink
+from .loading import Loading
 from .machine import Machine
 from .sim import SimBoard, SimCamera, SimWorld
 
 
-def get_token():
-    if os.environ.get("YY1_TOKEN"):
-        return os.environ["YY1_TOKEN"], "YY1_TOKEN"
-    path = Path.home() / ".config" / "yy1" / "token"
+def get_token(name="token", variable="YY1_TOKEN"):
+    if os.environ.get(variable):
+        return os.environ[variable], variable
+    path = Path.home() / ".config" / "yy1" / name
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as handle:
@@ -52,8 +53,10 @@ def main():
                       show_code=lambda code: print("ARMING CODE: " + code, flush=True))
     machine.armed = args.sim_armed
     token, where = get_token()
-    print("Token: %s" % where, flush=True)
-    uvicorn.run(create_app(machine, token), host=args.host, port=args.port, log_level="warning")
+    agent_token, agent_where = get_token("agent-token", "YY1_AGENT_TOKEN")
+    print("Your token: %s\nToken for agents, which cannot arm: %s" % (where, agent_where), flush=True)
+    loading = Loading(cfg, None if args.sim else Path.home() / ".config" / "yy1" / "loaded.json")
+    uvicorn.run(create_app(machine, token, agent_token, loading), host=args.host, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

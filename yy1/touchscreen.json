@@ -1,0 +1,358 @@
+{
+ "pages": {
+  "job": 40,
+  "load": 41,
+  "camera": 42,
+  "manual": 43,
+  "machine": 44,
+  "arm": 45,
+  "empty": 46,
+  "problem": 47,
+  "stopped": 48
+ },
+ "keys": {
+  "1": "stop",
+  "2": "main",
+  "3": "skip",
+  "4": "previous",
+  "5": "loaded",
+  "6": "look",
+  "7": "discard",
+  "8": "x-",
+  "9": "x+",
+  "10": "y-",
+  "11": "y+",
+  "12": "home",
+  "13": "step",
+  "14": "vacuum1",
+  "15": "vacuum2",
+  "16": "up1",
+  "17": "down1",
+  "18": "up2",
+  "19": "down2",
+  "20": "left1",
+  "21": "right1",
+  "22": "left2",
+  "23": "right2",
+  "24": "pump",
+  "25": "arm_page",
+  "26": "disarm",
+  "27": "cancel",
+  "28": "retry",
+  "29": "stop_job",
+  "30": "agent",
+  "31": "tab_job",
+  "32": "tab_load",
+  "33": "tab_camera",
+  "34": "tab_manual",
+  "35": "tab_machine"
+ },
+ "key_address": 12032,
+ "hold_address": 12048,
+ "release_address": 12050,
+ "library": 57,
+ "live": {
+  "state": {
+   "kind": "state",
+   "address": 8192,
+   "words": 1,
+   "first": 0,
+   "count": 6
+  },
+  "job": {
+   "kind": "text",
+   "address": 8194,
+   "words": 32,
+   "length": 60
+  },
+  "placed": {
+   "kind": "number",
+   "address": 8226,
+   "words": 1
+  },
+  "total": {
+   "kind": "number",
+   "address": 8228,
+   "words": 1
+  },
+  "left": {
+   "kind": "text",
+   "address": 8230,
+   "words": 32,
+   "length": 25
+  },
+  "rejects": {
+   "kind": "text",
+   "address": 8262,
+   "words": 32,
+   "length": 25
+  },
+  "progress": {
+   "kind": "blocks",
+   "address": 8294,
+   "words": 9,
+   "most": 1
+  },
+  "part": {
+   "kind": "text",
+   "address": 8304,
+   "words": 32,
+   "length": 28
+  },
+  "where": {
+   "kind": "text",
+   "address": 8336,
+   "words": 32,
+   "length": 37
+  },
+  "step": {
+   "kind": "text",
+   "address": 8368,
+   "words": 32,
+   "length": 37
+  },
+  "next1": {
+   "kind": "text",
+   "address": 8400,
+   "words": 32,
+   "length": 24
+  },
+  "next2": {
+   "kind": "text",
+   "address": 8432,
+   "words": 32,
+   "length": 24
+  },
+  "next3": {
+   "kind": "text",
+   "address": 8464,
+   "words": 32,
+   "length": 24
+  },
+  "main": {
+   "kind": "state",
+   "address": 8496,
+   "words": 1,
+   "first": 30,
+   "count": 5
+  },
+  "slot": {
+   "kind": "number",
+   "address": 8498,
+   "words": 1
+  },
+  "load_count": {
+   "kind": "text",
+   "address": 8500,
+   "words": 32,
+   "length": 30
+  },
+  "tape": {
+   "kind": "state",
+   "address": 8532,
+   "words": 1,
+   "first": 35,
+   "count": 4
+  },
+  "load_part": {
+   "kind": "text",
+   "address": 8534,
+   "words": 32,
+   "length": 31
+  },
+  "load_value": {
+   "kind": "text",
+   "address": 8566,
+   "words": 32,
+   "length": 41
+  },
+  "load_kind": {
+   "kind": "text",
+   "address": 8598,
+   "words": 32,
+   "length": 33
+  },
+  "load_turn": {
+   "kind": "text",
+   "address": 8630,
+   "words": 32,
+   "length": 33
+  },
+  "load_tip": {
+   "kind": "state",
+   "address": 8662,
+   "words": 1,
+   "first": 39,
+   "count": 3
+  },
+  "slots": {
+   "kind": "blocks",
+   "address": 8664,
+   "words": 304,
+   "most": 60
+  },
+  "outline": {
+   "kind": "frames",
+   "address": 8968,
+   "words": 14,
+   "most": 2
+  },
+  "verdict": {
+   "kind": "state",
+   "address": 8982,
+   "words": 1,
+   "first": 42,
+   "count": 4
+  },
+  "seen_part": {
+   "kind": "text",
+   "address": 8984,
+   "words": 32,
+   "length": 19
+  },
+  "expected": {
+   "kind": "text",
+   "address": 9016,
+   "words": 32,
+   "length": 19
+  },
+  "measured": {
+   "kind": "text",
+   "address": 9048,
+   "words": 32,
+   "length": 19
+  },
+  "offset": {
+   "kind": "text",
+   "address": 9080,
+   "words": 32,
+   "length": 19
+  },
+  "turned": {
+   "kind": "text",
+   "address": 9112,
+   "words": 32,
+   "length": 19
+  },
+  "vacuum": {
+   "kind": "text",
+   "address": 9144,
+   "words": 32,
+   "length": 19
+  },
+  "look_note1": {
+   "kind": "text",
+   "address": 9176,
+   "words": 32,
+   "length": 34
+  },
+  "look_note2": {
+   "kind": "text",
+   "address": 9208,
+   "words": 32,
+   "length": 34
+  },
+  "position": {
+   "kind": "text",
+   "address": 9240,
+   "words": 32,
+   "length": 31
+  },
+  "step_size": {
+   "kind": "state",
+   "address": 9272,
+   "words": 1,
+   "first": 46,
+   "count": 3
+  },
+  "vacuum1": {
+   "kind": "state",
+   "address": 9274,
+   "words": 1,
+   "first": 49,
+   "count": 2
+  },
+  "vacuum2": {
+   "kind": "state",
+   "address": 9276,
+   "words": 1,
+   "first": 51,
+   "count": 2
+  },
+  "pump": {
+   "kind": "state",
+   "address": 9278,
+   "words": 1,
+   "first": 53,
+   "count": 2
+  },
+  "address": {
+   "kind": "text",
+   "address": 9280,
+   "words": 32,
+   "length": 48
+  },
+  "wifi": {
+   "kind": "text",
+   "address": 9312,
+   "words": 32,
+   "length": 48
+  },
+  "mainboard": {
+   "kind": "text",
+   "address": 9344,
+   "words": 32,
+   "length": 48
+  },
+  "agent": {
+   "kind": "text",
+   "address": 9376,
+   "words": 32,
+   "length": 32
+  },
+  "agent_on": {
+   "kind": "state",
+   "address": 9408,
+   "words": 1,
+   "first": 55,
+   "count": 2
+  },
+  "hold": {
+   "kind": "blocks",
+   "address": 9410,
+   "words": 9,
+   "most": 1
+  },
+  "problem": {
+   "kind": "state",
+   "address": 9420,
+   "words": 1,
+   "first": 57,
+   "count": 5
+  },
+  "detail1": {
+   "kind": "text",
+   "address": 9422,
+   "words": 32,
+   "length": 50
+  },
+  "detail2": {
+   "kind": "text",
+   "address": 9454,
+   "words": 32,
+   "length": 60
+  },
+  "detail3": {
+   "kind": "text",
+   "address": 9486,
+   "words": 32,
+   "length": 60
+  },
+  "reason": {
+   "kind": "text",
+   "address": 9518,
+   "words": 32,
+   "length": 60
+  }
+ }
+}

@@ -3,19 +3,19 @@
 **The pages are fixed.** Backgrounds, labels, buttons and field positions are stored in the display. The main board can
 only fill in fields, switch page and hear which button was pressed.
 
-The display holds **57 pages: 0 to 36, and 101 to 121**. The first 37 were filmed on SN 1645 by switching through them, with the motors off.
-The others are a [built-in help section](#help-pages), found when the display's memory was [copied](DISPLAY.md#backup-of-the-stock-screens). Page 23 has no picture of
-its own. The machine reported control board software 2022.010 and display software 2022.007; the manual shows an older
+The display holds **57 pages: 0 to 36, and 101 to 121**. The pictures below are NeoDen's own, taken from the
+display's memory of SN 1645; page 23 has none, so it shows a frame of film.
+The others are a [built-in help section](#help-pages), found when the display's memory was [copied](DISPLAY.md#backup-of-the-stock-screens). The machine reported control board software 2022.010 and display software 2022.007; the manual shows an older
 display version, 2022.004.
 
-[Watch all pages, slowed down (silent)](images/screens/all-pages.mp4). Fields show zeros because no job was loaded.
+[Watch all pages, slowed down (silent)](images/screens/all-pages.mp4), filmed on the real screen. Fields show zeros because no job was loaded.
 The page designs are NeoDen's.
 
 ## Pages people see
 
 | ![Page 0](images/screens/page-00.jpg) | ![Page 1](images/screens/page-01.jpg) | ![Page 2](images/screens/page-02.jpg) |
 |---|---|---|
-| **0** Logo at power-on | **1** Start-up, with a progress line | **2** **Home and job list** (showing our test text) ([manual 9](https://www.manualslib.com/manual/2966670/Neoden-Yy1.html?page=9#manual)) |
+| **0** Logo at power-on | **1** Start-up, with a progress line | **2** **Home and job list** ([manual 9](https://www.manualslib.com/manual/2966670/Neoden-Yy1.html?page=9#manual)) |
 | ![Page 4](images/screens/page-04.jpg) | ![Page 5](images/screens/page-05.jpg) | ![Page 7](images/screens/page-07.jpg) |
 | **4** Job menu ([manual 10](https://www.manualslib.com/manual/2966670/Neoden-Yy1.html?page=10#manual)) | **5** Manual test ([manual 14](https://www.manualslib.com/manual/2966670/Neoden-Yy1.html?page=14#manual)) | **7** Tape feeder, 1 to 52 ([manual 15](https://www.manualslib.com/manual/2966670/Neoden-Yy1.html?page=15#manual)) |
 | ![Page 8](images/screens/page-08.jpg) | ![Page 9](images/screens/page-09.jpg) | ![Page 10](images/screens/page-10.jpg) |
@@ -49,7 +49,7 @@ Not shown on their own. The display takes button "pressed" pictures, keypads and
 | ![Page 25](images/screens/page-25.jpg) | ![Page 26](images/screens/page-26.jpg) | ![Page 31](images/screens/page-31.jpg) |
 | **25** Keyboard | **26** Keyboard, pressed look | **31** Edit fiducial, pressed look |
 
-Every button's position and address: [BUTTONS.md](BUTTONS.md). Our own pages 40 to 42: [DISPLAY.md](DISPLAY.md#new-screen-pages-without-opening-the-display).
+Every button's position and address: [BUTTONS.md](BUTTONS.md). Our own pages 40 to 48: [DISPLAY.md](DISPLAY.md#new-screen-pages-without-opening-the-display).
 
 ## Help pages
 

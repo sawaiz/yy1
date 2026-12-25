@@ -40,8 +40,18 @@ class VisionRejected(MachineError):
     pass
 
 
+class FeederEmpty(MachineError):
+    pass
+
+
 class PartLost(MachineError):
     """The part is somewhere on the machine: a person has to look."""
+
+
+DOING = {"home": "Homing", "move": "Moving", "jog": "Moving", "feed": "Advancing the tape", "pick": "Picking up",
+         "_inspect": "Checking with the camera", "place": "Placing", "discard": "Throwing the part away",
+         "locate_board": "Finding the board"}
+JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
 
 
 def operation(method):
@@ -55,9 +65,12 @@ def operation(method):
             self._depth += 1
             try:
                 self._require_armed()
+                self.doing = DOING.get(method.__name__, self.doing)
                 return method(self, *args, **kwargs)
             finally:
                 self._depth -= 1
+                if outermost:
+                    self.doing = ""
                 self._last_used = time.monotonic()
     return wrapper
 
@@ -89,6 +102,10 @@ class Machine:
         self._wrong_codes = 0
         self._locked_until = 0.0
         self.armed = False
+        self.stopped = None                   # why it was stopped, until someone arms it again
+        self.agent_allowed = True             # a person can switch this off; agents cannot change it
+        self.doing = ""
+        self.last_look = None
         self._last_used = time.monotonic()
         self.homed = False
         self.position = dict.fromkeys("XYZIJ", 0.0)
@@ -124,9 +141,18 @@ class Machine:
                     self._new_code()
                 raise MachineError("wrong arming code")
             self._new_code()              # a code works once
-            self._last_used = time.monotonic()
-            self.armed = True
-        self.log("arm", "armed by a person at the machine")
+            self.arm_by_person("with the code")
+
+    def arm_by_person(self, where):
+        """Only for a control that a person used. Callers must make sure an agent cannot reach it."""
+        self._last_used = time.monotonic()
+        self.stopped = None
+        self.armed = True
+        self.log("arm", "armed " + where)
+
+    def allow_agent(self, on):
+        self.agent_allowed = bool(on)
+        self.log("agent", "agent control switched %s" % ("on" if on else "off"))
 
     def disarm(self, reason="disarmed"):
         if self.armed:
@@ -144,6 +170,7 @@ class Machine:
         self._stops += 1
         self.armed = False
         self.homed = False
+        self.stopped = reason
         self.link.realtime(STOP)
         # Repeat, in case the byte landed just before a command started.
         deadline = time.monotonic() + 2.0
@@ -171,7 +198,8 @@ class Machine:
 
     def status(self):
         return {"simulated": self.link.simulated, "armed": self.armed, "homed": self.homed,
-                "busy": self._depth > 0, "position": dict(self.position),
+                "busy": self._depth > 0, "doing": self.doing, "stopped": self.stopped,
+                "agent_allowed": self.agent_allowed, "last_look": self.last_look, "position": dict(self.position),
                 "actuators": dict(self.actuators),
                 "held": {str(n): dict(p) if p else None for n, p in self.held.items()},
                 "board_shift": list(self.board_shift),
@@ -284,6 +312,27 @@ class Machine:
         return dict(self.position)
 
     @operation
+    def jog(self, axis, distance):
+        """One small step by hand: x, y, down1, down2 in mm, or turn1, turn2 in degrees."""
+        if axis not in JOG_LIMITS:
+            raise MachineError("jog one of " + ", ".join(JOG_LIMITS))
+        finite(distance=distance)
+        if abs(distance) > JOG_LIMITS[axis]:
+            raise MachineError("one step of %s is at most %g" % (axis, JOG_LIMITS[axis]))
+        p, cfg = self.position, self.cfg
+        if axis == "x":
+            self._travel(p["X"] + distance, p["Y"], 50)
+        elif axis == "y":
+            self._travel(p["X"], p["Y"] + distance, 50)
+        elif axis.startswith("down"):
+            self._go(cfg.feed_z / 2, Z=round(p["Z"] + (-distance if axis == "down1" else distance), 4))
+        else:
+            name = self._turn_axis(int(axis[-1]))
+            self._go(cfg.feed_xy, **{name: wrap(p[name] + distance)})
+            self._rest_rotation()
+        return dict(p)
+
+    @operation
     def actuate(self, name, on):
         if name not in ACTUATORS:
             raise MachineError("unknown actuator; use one of " + ", ".join(sorted(ACTUATORS)))
@@ -326,7 +375,7 @@ class Machine:
             else:
                 index = self.used[slot]
                 if index >= f.rows * f.columns:
-                    raise MachineError("feeder %d is empty; refill it, then reload it" % slot)
+                    raise FeederEmpty("feeder %d is empty; refill it, then reload it" % slot)
                 x += (index % f.columns) * f.pitch_x
                 y += (index // f.columns) * f.pitch_y
             if not self.actuators["pump"]:
@@ -347,8 +396,25 @@ class Machine:
             self.log("retry", "nothing picked from feeder %d (attempt %d)" % (slot, attempt))
         raise PickFailed("feeder %d: no part after %d attempts" % (slot, self.cfg.pick_attempts))
 
-    @operation
     def inspect(self, nozzle, footprint=None, angle=0.0):
+        """Measure a held part, and remember what was seen for the screens."""
+        size = self.cfg.footprints.get(str(footprint or "").upper())
+        look = {"nozzle": nozzle, "footprint": footprint, "angle": angle, "expected": size, "verdict": "looking"}
+        try:
+            seen = self._inspect(nozzle, footprint, angle, look)
+        except VisionRejected as error:
+            self.last_look = {**look, "verdict": "bad", "note": str(error)}
+            raise
+        except MachineError as error:
+            if self.last_look is look:
+                self.last_look = {**look, "verdict": "unsure", "note": str(error)}
+            raise
+        self.last_look = {**look, "verdict": "good", "x": seen["x"], "y": seen["y"], "size": seen.get("size"),
+                          "turned": wrap(seen["angle"] - angle)}
+        return seen
+
+    @operation
+    def _inspect(self, nozzle, footprint, angle, look):
         """Measure a held part over the up-looking camera.
 
         `angle` is the angle the part should end up at; it is turned there
@@ -359,6 +425,7 @@ class Machine:
         part = self.held[nozzle]
         if not part:
             raise MachineError("nozzle %d holds nothing" % nozzle)
+        self.last_look = look
         if not self.camera:
             raise MachineError("no camera link yet")
         size = self.cfg.footprints.get(str(footprint or "").upper())
