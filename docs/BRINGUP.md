@@ -138,11 +138,13 @@ parts 3 and 4 are the way to send commands, and only for bench tests.
 | Board pad | Pi header pin |
 |---|---|
 | `D` | 18 (GPIO24), through a 100 Ω resistor |
-| `C` | 22 (GPIO25), through a 100 Ω resistor |
-| `G` | 20 (ground) |
+| `C` | 16 (GPIO23), through a 100 Ω resistor |
+| `G` | 14 (ground) |
+
+The [printed Pi mount](../hardware/pi-mount/README.md) holds all of this and can be fitted from the front.
 
 - Keep the wires under about 15 cm and away from the motor cables.
-- Connect nothing else between the Pi and the board, above all **no 5 V or 3.3 V wire**.
+- Connect nothing else between the Pi and the board while the Pi runs on USB, above all **no 5 V or 3.3 V wire**.
 - Connect and disconnect with both the Pi and the machine off.
 - The Pi can be on while the machine is off. The Pi's software must then leave both pins as inputs, so
   it doesn't feed power into the main chip.
