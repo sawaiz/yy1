@@ -25,7 +25,8 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Size, agreement and vacuum checks on the up-camera | Works in simulation, no real part measured yet |
 | Input shaping, pause when the Pi goes quiet | Works in simulation |
 | Link through the `D C G` debug pads | Tried from a computer with a Debug Probe; not built for the Pi |
-| Down-camera (board marks), touchscreen, automatic nozzle changes | Not built |
+| Live text on NeoDen's job list page | Works on the real screen, from a test tool |
+| Down-camera (board marks), touchscreen pages, automatic nozzle changes | Not built |
 
 174 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
 
@@ -184,7 +185,7 @@ nothing here has been loaded on the screen.
 
 | What | Needs new screen files? | How sure |
 |---|---|---|
-| Text, numbers, icons and page changes on NeoDen's pages | No, but only where a page has a field | Serial reads and writes tested |
+| Text, numbers, icons and page changes on NeoDen's pages | No, but only where a page has a field | Text [tested on the real screen](docs/REAL_TESTS.md#live-text-on-the-touchscreen); the rest from the stock code |
 | Our own layout, buttons, fonts and colours | Yes | Normal use of these displays |
 | Progress bars, board map, part outline | Yes | From memory of DWIN's documents, untested |
 | Live camera video | Not realistic at 115200 baud | A 320 x 240 picture would take over 10 s |

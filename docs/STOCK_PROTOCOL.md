@@ -8,6 +8,7 @@ The machine's memory confirms the `32`, `34`, `35`, `36` and `37` commands sent 
 
 - **[run]** the original code was executed in an emulator with made-up input and gave this result
 - **[code]** read from the disassembly
+- **[live]** seen on the real machine
 - **[guess]** fits the code, but isn't proven
 
 ## Ports [code]
@@ -93,6 +94,8 @@ Standard DWIN DGUS II frames, no checksum:
 
 System addresses used: `0084` with `5A 01 00 nn` changes to page `nn`; `00A0` and `00D4` are also written (in DGUS II,
 sound and simulated touch). `00A0` data looks like `nn 01 40 00`.
+
+The job list is page 2: eight file names at `1050`, `1060` ... `10C0`, cut to 20 characters **[live]**.
 
 Text fields take 32 bytes: `1010`, `11C0`, `11F0`, `1340`. `1340` is the status line ("Mounting", "Ready", "Stop"...).
 

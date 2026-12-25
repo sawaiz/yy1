@@ -41,6 +41,22 @@ At 60 the disc is close to the nRF9151 in size (12.1 x 11.1 mm). So size alone i
 of 120 and up, and need vacuum. A photo of the up-camera's screen shows one box around both the bright corners of the view and the nozzle ring, so it
 seems to join everything bright into one part. **Why Mode 4 rejects the nRF9151 is still open**; it needs a look with the part held.
 
+## Live text on the touchscreen
+
+Done on NeoDen's own job list (page 2), with the main board held still and its motors off. No screen files were loaded.
+
+| Test | Result |
+|---|---|
+| Change all 8 file name fields | Acknowledged, and read back correctly |
+| 200 quick updates to one field | 200 acknowledged, about 15 a second through the Debug Probe |
+| Put the old values back | Addresses `1000` to `17FF` identical to the copy taken first |
+
+The fields start at `1050`, 16 words apart, plain ASCII. Fill the unused part with zeros. Read-back proves what the display
+stored; how it looks still needs a person or a photo. Repeat it with
+[`tools/bench/screen_text.py`](../tools/bench/screen_text.py).
+
+**Do not read the display while the stock firmware is running:** answers to a read have the same form as a touch, so it could take one for a button press.
+
 ## Can the boards be updated through the main board?
 
 **Touchscreen: probably, not proven.** It answered DGUS II commands: versions `65 22`, page 2, scratch memory written,
