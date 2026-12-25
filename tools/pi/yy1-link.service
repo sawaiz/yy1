@@ -4,7 +4,8 @@ Description=YY1 main board link over D C G
 [Service]
 ExecStart=/usr/bin/openocd -f /opt/yy1/tools/pi/openocd.cfg
 Restart=always
-RestartSec=3
+# Each try drives the pads for a moment, which an unpowered main board should not see often.
+RestartSec=15
 # Commands to the machine must not wait for the web page.
 Nice=-10
 
