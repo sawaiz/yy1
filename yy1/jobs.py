@@ -1,0 +1,167 @@
+"""Run placement files in the background, one at a time."""
+import itertools
+import threading
+
+from .jobfile import parse
+from .machine import MachineError, VisionRejected
+
+FINISHED = ("done", "stopped", "cancelled")
+
+
+class Job:
+    def __init__(self, job_id, name, parsed):
+        self.id, self.name, self.file = job_id, name, parsed
+        self.state, self.reason = "ready", None
+        self.index = 0
+        self.placed, self.skipped, self.rejects = [], [], 0
+        self.pause = False
+        self.changes_done = set()
+        self.located = False
+
+    def as_dict(self, detail=False):
+        parts = self.file.placements
+        out = {"id": self.id, "name": self.name, "state": self.state, "reason": self.reason,
+               "total": len(parts), "placed": len(self.placed), "skipped": len(self.skipped),
+               "rejects": self.rejects,
+               "current": parts[self.index].designator if self.index < len(parts) else None}
+        if detail:
+            out["placements"] = [p.as_dict() for p in parts]
+            out["placed_designators"] = list(self.placed)
+        return out
+
+
+class JobRunner:
+    max_jobs = 50
+
+    def __init__(self, machine):
+        self.machine, self.jobs = machine, {}
+        self._ids = itertools.count(1)
+        self._lock = threading.Lock()
+
+    def load(self, name, text):
+        parsed = parse(text)
+        cfg = self.machine.cfg
+        for p in parsed.placements:
+            if p.skip:
+                continue
+            if p.feeder not in cfg.feeders:
+                raise MachineError("%s uses feeder %d, which is not configured"
+                                   % (p.designator, p.feeder))
+            x, y = p.x + parsed.offset[0], p.y + parsed.offset[1]
+            if not (0 <= x <= cfg.board_size[0] and 0 <= y <= cfg.board_size[1]):
+                raise MachineError("%s is outside the board area" % p.designator)
+        with self._lock:
+            if len(self.jobs) >= self.max_jobs:
+                old = next((i for i, j in self.jobs.items() if j.state in FINISHED), None)
+                if old is None:
+                    raise MachineError("too many jobs loaded")
+                del self.jobs[old]
+            job = Job(next(self._ids), name, parsed)
+            self.jobs[job.id] = job
+        self.machine.log("job", "loaded job %d: %s" % (job.id, name))
+        return job
+
+    def get(self, job_id):
+        if job_id not in self.jobs:
+            raise MachineError("no job %s" % job_id)
+        return self.jobs[job_id]
+
+    def start(self, job_id):
+        """Start a loaded job or resume a paused one."""
+        job = self.get(job_id)
+        with self._lock:
+            if job.state not in ("ready", "paused"):
+                raise MachineError("job %d is %s" % (job.id, job.state))
+            if any(j.state in ("running", "pausing") for j in self.jobs.values()):
+                raise MachineError("another job is running")
+            if not self.machine.armed:
+                raise MachineError("not armed: a person must enter the code shown at the machine")
+            if not self.machine.homed:
+                raise MachineError("home the machine first")
+            job.state, job.reason, job.pause = "running", None, False
+        threading.Thread(target=self._run, args=(job, self.machine._stops), daemon=True).start()
+        return job
+
+    def pause(self, job_id):
+        """Pause once the current part is down."""
+        job = self.get(job_id)
+        with self._lock:
+            if job.state != "running":
+                raise MachineError("job %d is %s" % (job.id, job.state))
+            job.pause, job.state = True, "pausing"
+        return job
+
+    def cancel(self, job_id):
+        job = self.get(job_id)
+        with self._lock:
+            if job.state in ("running", "pausing"):
+                raise MachineError("pause or stop the job first")
+            if job.state not in FINISHED:
+                job.state = "cancelled"
+        return job
+
+    def _run(self, job, stops):
+        machine = self.machine
+        try:
+            if job.file.fiducial and not job.located:
+                machine.locate_board(*job.file.fiducial)
+                job.located = True
+            while job.index < len(job.file.placements):
+                if machine._stops != stops:
+                    raise MachineError("stopped")
+                if job.pause:
+                    return self._finish(job, "paused", "paused on request")
+                change = self._nozzle_change(job)
+                if change:
+                    return self._finish(job, "paused", change)
+                part = job.file.placements[job.index]
+                if part.skip:
+                    job.skipped.append(part.designator)
+                else:
+                    self._place(job, part)
+                    job.placed.append(part.designator)
+                job.index += 1
+            machine.actuate("pump", False)
+            self._finish(job, "done", None)
+        except MachineError as error:
+            if machine._stops != stops:
+                self._finish(job, "stopped", "stopped")
+            else:
+                self._finish(job, "paused", str(error))
+        except Exception as error:            # a bug must not leave it "running"
+            machine.stop("internal error in job %d" % job.id)
+            self._finish(job, "stopped", "internal error: %r" % error)
+
+    def _finish(self, job, state, reason):
+        with self._lock:
+            job.state, job.reason = state, reason
+        self.machine.log("job", "job %d %s%s" % (job.id, state, ": " + reason if reason else ""))
+
+    def _nozzle_change(self, job):
+        """The nozzle rack is not automated yet, so ask a person."""
+        for n, (before, head, drop, pick) in enumerate(job.file.nozzle_changes):
+            if before == job.index + 1 and n not in job.changes_done:
+                job.changes_done.add(n)
+                return ("change the nozzle on %s by hand (drop %s, pick up %s), then resume"
+                        % (head, drop, pick))
+
+    def _place(self, job, part):
+        machine = self.machine
+        nozzle = part.head or 1               # head 0 means unassigned
+        for attempt in range(1, machine.cfg.pick_attempts + 1):
+            if machine.held[nozzle]:
+                machine.discard(nozzle)
+            machine.pick(part.feeder, nozzle, part.pick_height, part.speed,
+                         check_vacuum=part.uses_vacuum_check)
+            try:
+                if part.uses_camera:
+                    machine.inspect(nozzle, part.footprint, part.rotation)
+            except VisionRejected:
+                job.rejects += 1
+                machine.discard(nozzle)
+                if attempt == machine.cfg.pick_attempts:
+                    raise
+                continue
+            machine.place(nozzle, part.x + job.file.offset[0], part.y + job.file.offset[1],
+                          part.rotation, part.place_height, part.speed)
+            return

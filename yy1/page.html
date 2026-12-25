@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>YY1</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--line:#8886}
+[hidden]{display:none!important}
+body{font:16px/1.45 system-ui,sans-serif;margin:0 auto;max-width:900px;padding:16px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;background:Canvas;padding:8px 0}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:24px 0 8px}
+button,input{font:inherit;padding:8px 12px;min-height:42px;box-sizing:border-box}
+#stop{background:#c1121f;color:#fff;border:0;border-radius:6px;font-weight:700;min-width:120px;min-height:52px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#state{font-variant-numeric:tabular-nums}
+#error{color:#c1121f;min-height:1.5em}
+li{border-top:1px solid var(--line);padding:6px 0}ul{list-style:none;padding:0;margin:0}
+img{width:320px;max-width:100%;image-rendering:pixelated;border:1px solid var(--line)}
+</style></head><body>
+<header><h1>YY1 <span id="sim"></span></h1><button id="stop">STOP</button></header>
+<div id="error" role="alert"></div>
+<div class="row" id="login"><label>Token <input id="token" type="password" autocomplete="off"></label><button id="save">Connect</button></div>
+<h2>Machine</h2><div id="state">Not connected</div>
+<div class="row"><label>Arming code <input id="code" size="8" inputmode="numeric" autocomplete="off"></label>
+<button id="arm">Arm</button><button id="disarm">Disarm</button><button id="home">Home</button></div>
+<h2>Jobs</h2><div class="row"><input id="file" type="file" accept=".csv" aria-label="Placement file"></div><ul id="jobs"></ul>
+<h2>Up camera</h2><button id="shoot">Take picture</button><div><img id="image" alt="Up camera picture" hidden></div>
+<h2>Events</h2><ul id="events"></ul>
+<script>
+const $=id=>document.getElementById(id);let token=sessionStorage.getItem('yy1')||'',last=0,shown='';
+async function call(path,body,raw){const r=await fetch('/api/'+path,{method:body===undefined?'GET':'POST',
+ headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+ if(raw&&r.ok)return r.blob();const j=await r.json();if(!r.ok)throw Error(j.error||JSON.stringify(j.detail));return j}
+const run=f=>async e=>{$('error').textContent='';try{await f(e)}catch(x){$('error').textContent=x.message}refresh()};
+$('save').onclick=()=>{token=$('token').value.trim();sessionStorage.setItem('yy1',token);last=0;$('events').replaceChildren();refresh()};
+$('stop').onclick=run(()=>call('stop',{}));$('home').onclick=run(()=>call('home',{}));
+$('arm').onclick=run(async()=>{await call('arm',{code:$('code').value.trim()});$('code').value=''});
+$('disarm').onclick=run(()=>call('disarm',{}));
+$('file').onchange=run(async e=>{const f=e.target.files[0];if(f)await call('jobs',{name:f.name,csv:await f.text()});e.target.value=''});
+$('shoot').onclick=run(async()=>{const i=$('image');URL.revokeObjectURL(i.src);i.src=URL.createObjectURL(await call('image/up',undefined,true));i.hidden=false});
+function item(text){const li=document.createElement('li');li.textContent=text;return li}
+async function refresh(){if(!token)return;try{const s=await call('status');$('login').hidden=true;$('sim').textContent=s.simulated?'(simulated)':'';
+ const p=s.position;$('state').textContent=`${s.armed?'Armed':'Not armed'} · ${s.homed?'homed':'not homed'} · ${s.busy?'busy':'idle'} · X ${p.X.toFixed(2)}  Y ${p.Y.toFixed(2)}  Z ${p.Z.toFixed(2)}`;
+ const now=JSON.stringify(s.jobs);if(now!==shown){shown=now;$('jobs').replaceChildren(...s.jobs.map(j=>{const li=item(`${j.name}: ${j.state}, ${j.placed} of ${j.total} placed, ${j.rejects} rejected${j.reason?' — '+j.reason:''} `);
+  for(const [a,states] of [['start',['ready','paused']],['pause',['running']],['cancel',['ready','paused']]])if(states.includes(j.state)){const b=document.createElement('button');b.textContent=a=='start'&&j.state=='paused'?'resume':a;b.onclick=run(()=>call(`jobs/${j.id}/${a}`,{}));li.append(b,' ')}return li}));}
+ for(const e of await call('events?after='+last)){last=e.id;$('events').prepend(item(new Date(e.time*1000).toLocaleTimeString()+'  '+e.message))}
+ while($('events').children.length>100)$('events').lastChild.remove()
+}catch(x){$('login').hidden=false;$('state').textContent='Not connected: '+x.message}}
+setInterval(refresh,1000);refresh();
+</script></body></html>

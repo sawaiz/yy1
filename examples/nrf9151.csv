@@ -1,0 +1,17 @@
+NEODEN,YY1,P&P FILE,,,,,,,,,,,
+,,,,,,,,,,,,,
+PanelizedPCB,UnitLength,0,UnitWidth,0,Rows,1,Columns,1,
+,,,,,,,,,,,,,
+Fiducial,1-X,3.00,1-Y,3.00,OverallOffsetX,0,OverallOffsetY,0,
+,,,,,,,,,,,,,
+NozzleChange,OFF,BeforeComponent,1,Head1,Drop,Station1,PickUp,Station1,
+NozzleChange,OFF,BeforeComponent,1,Head1,Drop,Station1,PickUp,Station1,
+NozzleChange,OFF,BeforeComponent,1,Head1,Drop,Station1,PickUp,Station1,
+NozzleChange,OFF,BeforeComponent,1,Head1,Drop,Station1,PickUp,Station1,
+,,,,,,,,,,,,,
+Designator,Comment,Footprint,Mid X(mm),Mid Y(mm) ,Rotation,Head ,FeederNo,Mount Speed(%),Pick Height(mm),Place Height(mm),Mode,Skip
+C1,100nF,0603,10.00,12.00,90.00,1,1,100,0.0,0.0,3,0
+C2,100nF,0603,14.50,12.00,270.00,1,1,100,0.0,0.0,3,0
+R1,10k,0603,20.00,30.00,180.00,1,27,100,0.0,0.0,3,0
+R2,10k,0603,24.00,30.00,0.00,1,27,100,0.0,0.0,3,1
+U1,nRF9151,LGA-NRF9151,40.00,40.00,90.00,2,53,50,1.0,1.0,4,0

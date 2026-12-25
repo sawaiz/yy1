@@ -1,0 +1,316 @@
+"""Simulated YY1: main board, up/down cameras and the parts on the bed.
+
+It speaks the same protocol as the real link and keeps its own ground truth
+(where parts really are), so tests can check where a part ended up instead of
+trusting what the service believes.
+"""
+import math
+import random
+import re
+import struct
+import threading
+import time
+import zlib
+
+from .link import HEARTBEAT, STOP, Link, LinkError
+
+WATCHDOG_S = 1.0
+ACTUATORS = "PVWDLRSTBE"
+
+
+def rotate(x, y, degrees):
+    a = math.radians(degrees)
+    return x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
+
+
+def wrap(degrees):
+    return (degrees + 180.0) % 360.0 - 180.0
+
+
+class SimWorld:
+    def __init__(self, cfg, speed=1.0, seed=1):
+        self.cfg = cfg
+        self.speed = speed            # 1 = real time, 100 = 100x faster
+        self.random = random.Random(seed)
+        self.board_error = (self.random.uniform(-0.4, 0.4), self.random.uniform(-0.4, 0.4))
+        self.tape_ready = {s: False for s, f in cfg.feeders.items() if f.kind == "tape"}
+        self.empty = set()            # slots with no parts left
+        self.taken = set()            # (slot, index) already picked from trays
+        self.held = {1: None, 2: None}
+        self.placed, self.wasted, self.dropped, self.crashes = [], [], [], []
+        self.fail_picks = 0           # injected faults
+        self.fail_vision = 0
+
+    def sleep(self, seconds):
+        time.sleep(seconds / self.speed)
+
+    def part_at(self, x, y):
+        """The part under a nozzle: (slot, index, dx, dy) or None."""
+        for slot, f in self.cfg.feeders.items():
+            if slot in self.empty:
+                continue
+            if f.kind == "tape":
+                if self.tape_ready[slot] and math.hypot(x - f.x, y - f.y) < 0.8:
+                    return slot, 0, f.x - x, f.y - y
+                continue
+            for i in range(f.rows * f.columns):
+                px = f.x + (i % f.columns) * f.pitch_x
+                py = f.y + (i // f.columns) * f.pitch_y
+                if (slot, i) not in self.taken and math.hypot(x - px, y - py) < 0.8:
+                    return slot, i, px - x, py - y
+        return None
+
+
+class SimBoard(Link):
+    simulated = True
+
+    def __init__(self, world, caps=("stop", "watchdog")):
+        self.world = world
+        self.caps = tuple(caps)
+        self.pos = dict.fromkeys("XYZIJ", 0.0)
+        self.on = dict.fromkeys(ACTUATORS, False)
+        self.homed = False
+        self._stop = threading.Event()
+        self._lock = threading.Lock()
+        self._heard = time.monotonic()
+
+    # -- link interface
+    def command(self, line, timeout=60.0):
+        self._heard = time.monotonic()
+        with self._lock:
+            self._stop.clear()
+            words = [(k, float(v)) for k, v in
+                     re.findall(r"([A-Z])([-+]?\d*\.?\d+)", line.split(";")[0])]
+            if not words:
+                raise LinkError("bad gcode")
+            code, args = "%s%d" % (words[0][0], words[0][1]), dict(words[1:])
+            handler = {"G0": self._move, "G28": self._home, "M114": self._position,
+                       "M105": self._sensor, "M800": self._actuate,
+                       "M115": self._identify}.get(code)
+            return (handler(args) or []) if handler else []
+
+    def realtime(self, byte):
+        self._heard = time.monotonic()
+        if byte == STOP and "stop" in self.caps:
+            self._stop.set()
+            self.homed = False
+
+    def _check_abort(self):
+        if "watchdog" in self.caps and time.monotonic() - self._heard > WATCHDOG_S:
+            self.homed = False
+            raise LinkError("host timeout")
+        if self._stop.is_set():
+            self.homed = False
+            raise LinkError("stopped")
+
+    # -- commands
+    def _identify(self, _):
+        if not self.caps:
+            return []                 # what the unmodified fork does
+        return ["ok FIRMWARE:yy1-sim CAPS:" + ",".join(self.caps)]
+
+    def _home(self, _):
+        self._run(2.0)
+        self.pos = dict.fromkeys("XYZIJ", 0.0)
+        self.homed = True
+
+    def _position(self, _):
+        return ["ok " + " ".join("%s:%.4f" % (a, self.pos[a]) for a in "XYZIJ")]
+
+    def _sensor(self, args):
+        nozzle = int(args.get("N", 0))
+        if nozzle not in (1, 2):
+            raise LinkError("unknown sensor")
+        return ["ok %s:%d" % ("VW"[nozzle - 1], self.world.held[nozzle] is not None)]
+
+    def _run(self, seconds, step=None):
+        """Let time pass in slices so that a stop lands mid-move."""
+        done = 0.0
+        while done < seconds:
+            self._check_abort()
+            chunk = min(max(0.02, 0.002 * self.world.speed), seconds - done)
+            self.world.sleep(chunk)
+            done += chunk
+            if step:
+                step(done / seconds)
+        self._check_abort()
+
+    def _move(self, args):
+        if not self.homed:
+            raise LinkError("machine not homed")
+        cfg = self.world.cfg
+        limits = {"X": (0, cfg.x_max), "Y": (0, cfg.y_max), "Z": (-cfg.z_max, cfg.z_max),
+                  "I": (-180, 180), "J": (-180, 180)}
+        for axis, (low, high) in limits.items():
+            if axis in args and not low <= args[axis] <= high:
+                raise LinkError(axis + " out of range")
+        feed = args.get("F") or 14000.0
+        # Z goes last, like the reference firmware.
+        self._travel({a: args[a] for a in "XYIJ" if a in args}, feed)
+        self._travel({a: args[a] for a in "Z" if a in args}, feed)
+
+    def _travel(self, target, feed):
+        start = {a: self.pos[a] for a in target}
+        travel = {a: target[a] - start[a] for a in target}
+        if not any(travel.values()):
+            return
+        sideways = any(abs(travel.get(a, 0)) > 1e-6 for a in "XY")
+        if sideways and abs(self.pos["Z"]) > 3.0:
+            self.world.crashes.append("sideways move with a nozzle down, Z=%.2f" % self.pos["Z"])
+        line = max((abs(travel[a]) for a in travel if a in "XYZ"), default=0.0) / (feed / 60.0)
+        turn = max((abs(travel[a]) for a in travel if a in "IJ"), default=0.0) / 720.0
+
+        def step(fraction):
+            for axis in target:
+                self.pos[axis] = start[axis] + travel[axis] * fraction
+
+        self._run(max(line, turn) + 0.05, step)
+        self.pos.update(target)
+        if sideways and self.on["D"]:
+            self._drag(start, target)
+        self._contact()
+
+    def _drag(self, start, target):
+        nx, ny = self.world.cfg.needle_offset
+        for slot, f in self.world.cfg.feeders.items():
+            if f.kind != "tape":
+                continue
+            at_hole = math.hypot(start.get("X", self.pos["X"]) + nx - f.x,
+                                 start.get("Y", self.pos["Y"]) + ny - f.y) < 0.5
+            moved = target.get("X", self.pos["X"]) - start.get("X", self.pos["X"])
+            if at_hole and abs(moved - f.drag) < 0.1 and self.on[f.peel]:
+                self.world.tape_ready[slot] = True
+
+    def _actuate(self, args):
+        self._check_abort()
+        for letter in ACTUATORS:
+            if letter not in args:
+                continue
+            value = bool(args[letter])
+            if letter == "D" and value == self.on["D"]:
+                raise LinkError("needle already " + ("set" if value else "cleared"))
+            self.on[letter] = value
+            if letter in "PVWD":
+                self._run(0.15 if letter == "D" else 0.25)
+        self._contact()
+
+    # -- parts
+    def nozzle_xy(self, nozzle):
+        ox, oy = self.world.cfg.nozzle_offsets[nozzle]
+        return self.pos["X"] + ox, self.pos["Y"] + oy
+
+    def _contact(self):
+        world, cfg = self.world, self.world.cfg
+        for nozzle in (1, 2):
+            depth = self.pos["Z"] if nozzle == 2 else -self.pos["Z"]
+            angle = self.pos["I" if nozzle == 1 else "J"]
+            down = depth >= cfg.touch_depth - 4.0
+            vacuum = self.on["P"] and self.on["V" if nozzle == 1 else "W"]
+            x, y = self.nozzle_xy(nozzle)
+            part = world.held[nozzle]
+            if vacuum and down and part is None:
+                found = world.part_at(x, y)
+                if not found:
+                    continue
+                if world.fail_picks > 0:
+                    world.fail_picks -= 1
+                    continue
+                slot, index, dx, dy = found
+                feeder = cfg.feeders[slot]
+                if feeder.kind == "tape":
+                    world.tape_ready[slot] = False
+                else:
+                    world.taken.add((slot, index))
+                rnd = world.random
+                rx, ry = rotate(dx + rnd.uniform(-.3, .3), dy + rnd.uniform(-.3, .3), -angle)
+                world.held[nozzle] = {"slot": slot, "x": rx, "y": ry,
+                                      "angle": feeder.angle + rnd.uniform(-5, 5) - angle}
+            elif part and not vacuum:
+                world.held[nozzle] = None
+                px, py, pa = self.part_pose(nozzle, part)
+                record = {"slot": part["slot"], "x": px, "y": py, "angle": wrap(pa)}
+                bx, by = cfg.board_origin
+                if math.hypot(x - cfg.waste[0], y - cfg.waste[1]) < 8:
+                    world.wasted.append(record)
+                elif down and 0 <= x - bx <= cfg.board_size[0] and 0 <= y - by <= cfg.board_size[1]:
+                    record["x"] -= bx + world.board_error[0]
+                    record["y"] -= by + world.board_error[1]
+                    world.placed.append(record)
+                else:
+                    world.dropped.append(record)
+
+    def part_pose(self, nozzle, part):
+        angle = self.pos["I" if nozzle == 1 else "J"]
+        dx, dy = rotate(part["x"], part["y"], angle)
+        x, y = self.nozzle_xy(nozzle)
+        return x + dx, y + dy, part["angle"] + angle
+
+
+class SimCamera:
+    """Both cameras. The real camera protocol is still unknown."""
+
+    def __init__(self, board):
+        self.board, self.world = board, board.world
+
+    def inspect(self, nozzle, size):
+        """Part centre relative to the up-camera axis, its angle, confidence."""
+        world = self.world
+        world.sleep(0.2)
+        part = world.held[nozzle]
+        if part is None:
+            return {"x": 0.0, "y": 0.0, "angle": 0.0, "confidence": 0.0}
+        if world.fail_vision > 0:
+            world.fail_vision -= 1
+            return {"x": 4.0, "y": -4.0, "angle": 0.0, "confidence": 0.2}
+        x, y, angle = self.board.part_pose(nozzle, part)
+        cx, cy = world.cfg.up_camera
+        if math.hypot(x - cx, y - cy) > 5:
+            return {"x": 0.0, "y": 0.0, "angle": 0.0, "confidence": 0.0}
+        noise = lambda s: world.random.gauss(0, s)
+        return {"x": x - cx + noise(.005), "y": y - cy + noise(.005),
+                "angle": wrap(angle + noise(.05)), "confidence": 0.95}
+
+    def find_fiducial(self):
+        """Fiducial centre relative to the down camera, assuming one is near."""
+        self.world.sleep(0.2)
+        return {"x": self.world.board_error[0], "y": self.world.board_error[1],
+                "confidence": 0.95}
+
+    def image(self, which):
+        width, height, scale = 160, 120, 6.0
+        pixels = bytearray(b"\x18" * (width * height))
+        shape = None
+        if which == "up":
+            for nozzle in (1, 2):
+                part = self.world.held[nozzle]
+                if part:
+                    x, y, a = self.board.part_pose(nozzle, part)
+                    cx, cy = self.world.cfg.up_camera
+                    if math.hypot(x - cx, y - cy) < 8:
+                        big = part["slot"] >= 53
+                        shape = (x - cx, y - cy, a, *((12.1, 11.1) if big else (1.6, .8)), big)
+        for py in range(height):
+            for px in range(width):
+                value = 0x18
+                if shape:
+                    dx, dy = rotate((px - width / 2) / scale - shape[0],
+                                    (height / 2 - py) / scale - shape[1], -shape[2])
+                    if abs(dx) < shape[3] / 2 and abs(dy) < shape[4] / 2:
+                        value = 0x50
+                        pad = any(abs(dx - i) < 1 and abs(dy - j) < 1
+                                  for i in (-3, 0, 3) for j in (-3, 0, 3))
+                        if not shape[5] or pad:
+                            value = 0xE0
+                    elif shape[5] and px > 135 and py < 25:
+                        value = 0xF8      # the glare in the corner of the well
+                pixels[py * width + px] = value
+        return png(width, height, pixels)
+
+
+def png(width, height, gray):
+    def chunk(kind, data):
+        return (struct.pack(">I", len(data)) + kind + data
+                + struct.pack(">I", zlib.crc32(kind + data)))
+    rows = b"".join(b"\0" + bytes(gray[y * width:(y + 1) * width]) for y in range(height))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))

@@ -1,0 +1,33 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "yy1-sim",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "YY1_TOKEN=simulator-only-token",
+        ".venv/bin/python",
+        "-m",
+        "yy1",
+        "--sim",
+        "--sim-speed",
+        "5"
+      ],
+      "port": 8010
+    },
+    {
+      "name": "yy1-model",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8011",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "model"
+      ],
+      "port": 8011
+    }
+  ]
+}

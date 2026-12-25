@@ -1,0 +1,65 @@
+# YY1 main-board firmware
+
+New firmware for the STM32F407VET6 on the NeoDen YY1 main board (`TY309 v1.4`). It answers the serial
+protocol the Pi service uses.
+
+**It has never run on a YY1.** There is no flash target on purpose; go through the [bring-up guide](../docs/BRINGUP.md) first.
+
+    make          # build/yy1fw.bin for the board, build/yy1host for this computer
+    make host     # only the desktop build, which the tests use
+
+## What is different from the community firmware
+
+- X, Y and nozzle rotation move together in a straight line, at constant acceleration.
+- A stop byte cuts the step pulses at once, even in the middle of a move or homing.
+- If the Pi goes quiet for a second, the machine stops itself.
+- If the firmware itself hangs for about two seconds, the chip resets with everything off.
+- Both Y motors get every pulse.
+- Nothing moves at power-up. The first `G28` has to be asked for.
+
+After a stop the motors stay powered so the head does not drop, vacuum stays on so a part is not lost,
+and the peelers and vibrator switch off. Position is forgotten, so it has to home again.
+
+## Commands
+
+115200 baud, 8N1. Each line gets `COMPLETE` or `error: ...`.
+
+| Command | Does |
+|---|---|
+| byte `0x18` | Stop now |
+| byte `0x05` | Heartbeat. The first one turns the one-second watchdog on |
+| `G28` | Home all axes |
+| `G0 X Y Z I J F` | Move. mm, degrees, mm/min. Z goes last. Refuses to slide with a nozzle down |
+| `G1 ...` | Same, but sliding with a nozzle down is allowed |
+| `M800 P V W D L R S` | Pump, vacuum 1/2, needle, peel left/right, vibrator: 0 or 1. `Q` = vibrator ms |
+| `M800 E` | 1 holds the nozzle angle, 0 parks at zero and powers down |
+| `M105 N1` / `N2` | Is a part on the nozzle? |
+| `M114`, `M115`, `M119` | Position, version, raw switch inputs |
+| `M203`, `M204` | Show or set top speed (mm/min) and acceleration (mm/s²). Lost at reset |
+| `M810 A S` | Turn one motor by up to 160 steps. A: 0 X, 1 Y left, 2 Y right, 3 Z, 4 and 5 nozzles |
+| `M18` | Motors off |
+
+Starting limits are cautious guesses: X 10000 mm/min at 1500 mm/s², Y 4000 at 800.
+
+Camera light commands (`M800 T`, `B`) are refused: those pins are probably the stock cameras' serial lines.
+
+## What has been tested
+
+- The motion, homing and protocol code, compiled for this computer, by counting every step pulse
+- A whole job from the Pi service through that code
+- The ARM image in QEMU: start-up, interrupts, serial, and one step through the real step timer
+
+**Only the real board can show:** pin wiring and directions, continuous stepping from the timer
+(QEMU's model of it is broken), the crystal measurement at start-up, and speeds the motors can follow.
+
+## Backup, wiring and first power-up
+
+Follow the [bring-up guide](../docs/BRINGUP.md). It checks the board, saves NeoDen's firmware, works out the
+display wiring, and brings the machine up one motor at a time. **Don't send `G28` before its Y motor check:
+if the two sides disagree, the gantry would twist.**
+
+## Credits
+
+Pin map, travel, step sizes, cam geometry and homing order come from Ruslan Bukin's
+[mdepx/neodenyy1](https://github.com/mdepx/neodenyy1) (BSD-2-Clause) and
+[Quis03's fork](https://github.com/Quis03/neodenyy1). The code here is newly written.

@@ -1,0 +1,319 @@
+"""The real firmware core, compiled for this computer, driven over its serial protocol."""
+import math
+import subprocess
+import threading
+import time
+
+import pytest
+from fw import FIRMWARE, H1, H2, X, YL, YR, Z, Firmware
+
+from yy1.link import HEARTBEAT, STOP, LinkError
+
+
+@pytest.fixture(scope="session", autouse=True)
+def build():
+    subprocess.run(["make", "-s", "host"], cwd=FIRMWARE, check=True)
+
+
+@pytest.fixture
+def fw(tmp_path):
+    made = []
+
+    def make(**kw):
+        made.append(Firmware(tmp_path, **kw))
+        return made[-1]
+    yield make
+    for f in made:
+        assert f.process.poll() is None, "the firmware crashed"
+        f.close()
+
+
+def fails(f, line, text):
+    with pytest.raises(LinkError, match=text):
+        f(line)
+
+
+@pytest.mark.parametrize("start", ["8000,8000,0", "58000,58800,-2500", "100,100,3000", "30000,50,-200", "0,0,40"])
+def test_homing_finds_the_same_zero_from_anywhere(fw, start):
+    f = fw(speed=1000, start=start)
+    f("G28", 120)
+    assert f.values("M114") == {"X": 0, "Y": 0, "Z": 0, "I": 0, "J": 0}
+    steps, _ = f.replay()
+    at = steps[-1][1]
+    assert at[X] == 0 and at[Z] == 0 and at[YL] == at[YR] == 368 * 160
+    for _, p in steps:
+        assert p[YL] == p[YR]                    # the gantry never racks
+        assert p[X] >= -5 and p[YL] >= -5        # never past the end stop
+
+
+def test_nothing_moves_before_homing(fw):
+    f = fw()
+    for line in ("G0 X1", "G0 Z1", "G1 Y5"):
+        fails(f, line, "machine not homed")
+    assert f.replay()[0] == []
+
+
+@pytest.mark.parametrize("fault,text", [
+    ("x-dead", "X home switch not reached"), ("y-dead", "Y home switch not reached"),
+    ("z-dead", "Z home switch not found"), ("x-stuck", "X home switch stuck")])
+def test_homing_faults_are_reported(fw, fault, text):
+    f = fw(speed=1000, fault=fault)
+    with pytest.raises(LinkError, match=text):
+        f("G28", 120)
+    fails(f, "G0 X1", "not homed")
+
+
+def test_moves_are_straight_and_exact(fw):
+    f = fw(speed=500)
+    f("G28", 120)
+    f("G0 X10 Y10")
+    mark = len(f.replay()[0])
+    f("G0 X210 Y85 I90 J-45 F9000")
+    assert f.values("M114") == {"X": 210, "Y": 85, "Z": 0, "I": 90, "J": -45}
+    steps = f.replay()[0][mark:]
+    for _, p in steps:
+        x, y = p[X] / 160, 368 - p[YL] / 160
+        assert abs((x - 10) * 75 - (y - 10) * 200) / math.hypot(75, 200) < 0.02
+    assert steps[-1][1][H1] == -3200 and steps[-1][1][H2] == 1600
+
+
+def profile(times):
+    """Step rates, and the change of rate per second, smoothed over ten steps."""
+    rate = [10 / (times[i + 10] - times[i]) for i in range(len(times) - 10)]
+    # divided by the time between the middles of the two windows
+    accel = [(rate[i + 10] - rate[i]) / ((times[i + 20] - times[i]) / 2) for i in range(len(rate) - 10)]
+    return rate, accel
+
+
+@pytest.mark.parametrize("line,axis,top,limit", [
+    ("G0 X200 F99999", X, 10000 / 60 * 160, 1500 * 160),
+    ("G0 X200 F3000", X, 3000 / 60 * 160, 1500 * 160),
+    ("G0 Y200 F99999", YL, 4000 / 60 * 160, 800 * 160),
+    ("G0 I180", H1, 12500, 40000)])
+def test_speed_and_acceleration_stay_in_limits(fw, line, axis, top, limit):
+    f = fw(speed=500)
+    f("G28", 120)
+    mark = len(f.replay()[0])
+    f(line)
+    steps = f.replay()[0][mark:]
+    rate, accel = profile([t for t, _ in steps])
+    assert max(rate) == pytest.approx(top, rel=0.01)
+    assert max(accel) < limit * 1.1 and min(accel) > -limit * 1.1
+    assert max(accel) > limit * 0.8              # and it does use them
+    assert rate[0] < 2500 and rate[-1] < 2500
+
+
+def test_feed_is_along_the_line(fw):
+    f = fw(speed=500)
+    f("G28", 120)
+    mark = len(f.replay()[0])
+    f("G0 X150 Y150 F3000")
+    steps = f.replay()[0][mark:]
+    middle = steps[len(steps) // 2 - 1000:len(steps) // 2 + 1000]
+    (t0, a), (t1, b) = middle[0], middle[-1]
+    speed = math.hypot(a[X] - b[X], a[YL] - b[YL]) / 160 / (t1 - t0)
+    assert speed == pytest.approx(50, rel=0.01)
+
+
+def test_z_cam(fw):
+    f = fw(speed=500)
+    f("G28", 120)
+    for z in (12, -12, 0.5, 20.3, -20.3, 0):
+        f("G0 Z%g" % z)
+        assert f.values("M114")["Z"] == pytest.approx(z, abs=0.01)
+        steps = f.replay()[0][-1][1][Z]
+        assert math.copysign(15 * (1 - math.cos(steps * 2 * math.pi / 12800)), steps) == \
+            pytest.approx(z, abs=0.01)
+    fails(f, "G0 Z20.5", "Z out of range")
+
+
+def test_bad_lines_are_refused_and_do_nothing(fw):
+    f = fw(speed=500)
+    f("G28", 120)
+    before = len(f.replay()[0])
+    for line, text in [
+            ("G0 X365", "X out of range"), ("G0 X5 Y-1", "Y out of range"), ("G0 X5 I181", "I out of range"),
+            ("G0 X", "bad gcode"), ("G0 X1 X2", "bad gcode"), ("G0 Q1", "bad gcode"), ("g0 x1", "bad gcode"),
+            ("G0 X1.2.3", "bad gcode"), ("G0 X99999999999", "bad gcode"), ("G0 X1234567890123", "bad gcode"),
+            ("G0 Xnan", "bad gcode"), ("G0.5 X1", "bad gcode"), ("G2 X1", "unknown command"),
+            ("M800 P2", "0 or 1"), ("M800 T1", "bad gcode"), ("M800 S1 Q99999", "Q must be"),
+            ("M105 N3", "unknown sensor"), ("M203 X999999", "limit"), ("M810 A9 S1", "motor"),
+            ("M810 A0 S9999", "160")]:
+        fails(f, line, text)
+    assert len(f.replay()[0]) == before
+    assert f("; just a comment") == []
+    f("G0 X1")                                   # still homed and fine
+
+
+def test_long_line_is_dropped_whole(fw):
+    f = fw(speed=500)
+    f("G28", 120)
+    f.link._serial.write(b"G0 X50 " + b" " * 300 + b"\n")
+    time.sleep(0.2)
+    assert b"error: line lost" in f.link._serial.read(200)
+    assert f.values("M114")["X"] == 0
+
+
+def test_sideways_with_nozzle_or_needle_down(fw):
+    f = fw(speed=500)
+    f("G28", 120)
+    f("G0 X100 Y100")
+    f("G0 Z12")
+    fails(f, "G0 X110", "nozzle is down")
+    f("G1 X110")
+    f("G0 Z0")
+    f("M800 D1")
+    fails(f, "G0 X150", "needle is down")
+    f("G0 X114")                                 # a tape pitch is fine
+    fails(f, "M800 D1", "already set")
+    f("M800 D0")
+    f("G0 X150")
+
+
+def test_needle_faults(fw):
+    fails(fw(speed=50, fault="needle-dead"), "M800 D1", "did not go down")
+
+
+def in_background(f, line):
+    result = []
+
+    def go():
+        try:
+            f(line)
+            result.append("COMPLETE")
+        except LinkError as error:
+            result.append(str(error))
+    thread = threading.Thread(target=go)
+    thread.start()
+    return thread, result
+
+
+def test_stop_cuts_a_move_at_once(fw):
+    f = fw(speed=1)
+    thread, result = in_background(f, "G28")     # real time: homing takes several seconds
+    time.sleep(1.0)
+    f.link.realtime(STOP)
+    thread.join(2)
+    assert result == ["stopped"]
+    count = len(f.replay()[0])
+    assert count > 0
+    time.sleep(0.5)
+    f("M114")
+    steps, _ = f.replay()
+    assert len(steps) == count                   # not one pulse more
+    fails(f, "G0 X1", "not homed")
+
+
+def test_stop_drops_peelers_and_vibrator_but_keeps_vacuum(fw):
+    f = fw(speed=20)
+    f("G28", 120)
+    f("M800 P1 V1 L1 R1 S1")
+    f.link.realtime(STOP)
+    time.sleep(0.1)
+    f("M114")
+    state = {}
+    for _, output, on in f.replay()[1]:
+        state[output] = on
+    pump, vac1, _, _, peel_l, peel_r, vibrator = (state.get(i, 0) for i in range(7))
+    assert (pump, vac1) == (1, 1) and (peel_l, peel_r, vibrator) == (0, 0, 0)
+    fails(f, "G0 X1", "not homed")
+    f("G28", 120)
+    f("G0 X1")
+
+
+def test_stop_inside_a_half_sent_line_kills_that_line(fw):
+    f = fw(speed=500)
+    f.link._serial.write(b"G2")
+    time.sleep(0.05)
+    f.link.realtime(STOP)
+    f.link._serial.write(b"8\n")
+    time.sleep(0.2)
+    assert f.link._serial.read(100).strip() == b"error: stopped"
+    assert f.replay()[0] == []
+    f("G28", 120)                                # and only that line
+
+
+def test_host_watchdog(fw):
+    f = fw(speed=1)
+    f.link.realtime(HEARTBEAT)
+    began = time.monotonic()
+    fails(f, "G28", "host timeout")
+    assert 0.8 < time.monotonic() - began < 1.6
+
+
+def test_no_watchdog_without_a_heartbeat(fw):
+    f = fw(speed=20)
+    f("G28", 120)
+    time.sleep(1.3)
+    f("G0 X5")
+
+
+def test_rotation_power(fw):
+    """Off when idle, on for a held part, parked at zero before letting go."""
+    f = fw(speed=500)
+    f("G28", 120)
+    f("G0 I33 J10")
+    f("M800 V1")
+    f("M800 E0")                                 # a part is held: no parking
+    assert f.values("M114")["I"] == pytest.approx(33, abs=0.03)
+    f("M800 V0")
+    f("G0 I12")
+    f("M800 E0")
+    assert f.values("M114")["I"] == 0 and f.values("M114")["J"] == 0
+
+
+def rotation_powered(f):
+    f("M114")
+    f.replay()
+    return bool(f.power.get(3))
+
+
+def test_rotation_power_goes_off_when_a_stop_lands_on_the_valve(fw):
+    f = fw(speed=1)
+    f("M800 V1")
+    assert rotation_powered(f)
+    thread, result = in_background(f, "M800 V0")
+    time.sleep(0.1)
+    f.link.realtime(STOP)
+    thread.join(2)
+    assert result == ["stopped"] and not rotation_powered(f)
+
+
+def lapse(f):
+    """Firmware seconds from the last actuator or step event until rotation power drops."""
+    end = time.monotonic() + 20
+    while time.monotonic() < end:
+        steps, outputs = f.replay()
+        when, _, on = [e for e in f.power_log if e[1] == 3][-1]
+        if not on:
+            return when - max(steps[-1][0], outputs[-1][0] if outputs else 0)
+        time.sleep(0.05)
+    raise AssertionError("rotation drivers stayed on")
+
+
+def test_rotation_power_lapses(fw):
+    f = fw(speed=1000)
+    f("G28", 120)
+    f("G0 I10")
+    assert lapse(f) == pytest.approx(60, abs=2)
+    f("M800 V1")                                 # a held part gets five minutes
+    assert lapse(f) == pytest.approx(300, abs=2)
+
+
+def test_jog_moves_one_motor_and_forgets_home(fw):
+    f = fw(speed=500)
+    f("G28", 120)
+    before = f.replay()[0][-1][1]
+    f("M810 A1 S80")
+    after = f.replay()[0][-1][1]
+    assert after[YL] - before[YL] == 80 and after[YR] == before[YR]
+    fails(f, "G0 X1", "not homed")
+
+
+def test_reports(fw):
+    f = fw()
+    assert f.link.capabilities() == {"stop", "watchdog"}
+    assert f.values("M203")["Y"] == 4000
+    f("M203 Y5000")
+    assert f.values("M203")["Y"] == pytest.approx(5000, abs=0.1)
+    assert set(f.values("M119")) == {"X", "YL", "YR", "Z", "NEEDLE", "S1", "S2"}

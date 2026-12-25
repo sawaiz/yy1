@@ -1,0 +1,92 @@
+"""Machine geometry and limits.
+
+All positions are millimetres in the machine frame. X/Y is where the
+down-looking camera points; nozzles and needle are offsets from it.
+
+The defaults describe the SIMULATED machine only. The axis ranges come from
+the community firmware, everything else is a placeholder that has to be
+measured on the real YY1. A serial link refuses to start until a config file
+says `calibrated = true`.
+"""
+import tomllib
+from dataclasses import dataclass, field, fields
+
+
+@dataclass
+class Feeder:
+    kind: str                 # "tape" or "grid" (tray / strip)
+    x: float                  # first pick position
+    y: float
+    angle: float = 0.0        # part angle as it sits in the feeder
+    drag: float = 0.0         # tape: signed needle travel per part, along X
+    peel: str = "L"           # tape: peel bank
+    columns: int = 1          # grid
+    rows: int = 1
+    pitch_x: float = 0.0
+    pitch_y: float = 0.0
+
+
+def default_feeders():
+    """Placeholder layout: two tape banks and one tray on slot 53."""
+    feeders = {}
+    for slot in range(1, 27):
+        feeders[slot] = Feeder("tape", 20, 20 + 12 * (slot - 1), 0, 4, "L")
+    for slot in range(27, 53):
+        feeders[slot] = Feeder("tape", 300, 20 + 12 * (slot - 27), 180, -4, "R")
+    feeders[53] = Feeder("grid", 100, 20, columns=6, rows=3, pitch_x=16, pitch_y=16)
+    return feeders
+
+
+@dataclass
+class Config:
+    calibrated: bool = False
+    x_max: float = 364.0
+    y_max: float = 368.0
+    z_max: float = 20.3
+    feed_xy: float = 3000.0       # mm/min; SETUP.md advises starting here
+    feed_z: float = 1500.0
+    feed_drag: float = 1200.0
+    nozzle_offsets: dict = field(default_factory=lambda: {1: (-45.0, 0.0), 2: (-25.0, 0.0)})
+    needle_offset: tuple = (-55.0, 0.0)
+    touch_depth: float = 12.0     # nozzle travel from level to the bed surface
+    up_camera: tuple = (60.0, 350.0)
+    waste: tuple = (170.0, 350.0)
+    board_origin: tuple = (110.0, 100.0)
+    board_size: tuple = (160.0, 200.0)
+    settle_s: float = 0.15
+    max_correction_mm: float = 1.5
+    max_correction_deg: float = 20.0
+    min_confidence: float = 0.6
+    pick_attempts: int = 3
+    vision_attempts: int = 2
+    arm_idle_s: float = 600.0
+    allow_no_stop: bool = False   # accept firmware that cannot abort a move
+    footprints: dict = field(default_factory=lambda: {
+        "0402": (1.0, 0.5), "0603": (1.6, 0.8), "0805": (2.0, 1.25),
+        "NRF9151": (12.1, 11.1), "LGA-NRF9151": (12.1, 11.1)})
+    feeders: dict = field(default_factory=default_feeders)
+
+
+def load(path=None):
+    cfg = Config()
+    if not path:
+        return cfg
+    with open(path, "rb") as handle:
+        data = tomllib.load(handle)
+    known = {f.name for f in fields(Config)}
+    unknown = set(data) - known
+    if unknown:
+        raise ValueError("unknown config keys: " + ", ".join(sorted(unknown)))
+    for key, value in data.items():
+        if key == "feeders":
+            value = {int(slot): Feeder(**spec) for slot, spec in value.items()}
+        elif key == "nozzle_offsets":
+            value = {int(n): tuple(xy) for n, xy in value.items()}
+        elif key == "footprints":
+            value = {**cfg.footprints, **{k.upper(): tuple(v) for k, v in value.items()}}
+        elif isinstance(value, list):
+            value = tuple(value)
+        setattr(cfg, key, value)
+    if set(cfg.nozzle_offsets) != {1, 2}:
+        raise ValueError("nozzle_offsets needs entries 1 and 2")
+    return cfg

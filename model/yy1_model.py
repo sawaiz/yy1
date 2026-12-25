@@ -1,0 +1,273 @@
+"""Dimensioned 3D model of the NeoDen YY1, built from photos. Units: mm.
+
+x: right seen from the front, 0 = machine centre. y: towards the back.
+z: up, 0 = top of the bed. Sizes were solved from photos of SN 1645, scaled
+by the 40 mm bolt pitch of the Y rails (assumed MGN15).
+
+  blender -b --factory-startup -P yy1_model.py -- OUTDIR [render]
+
+Confidence of each part: "measured" = located in two or more photos,
+"single" = one photo plus a known plane, "estimate" = guessed shape or size.
+"""
+import bpy, json, math, os, sys
+from mathutils import Matrix, Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [HERE]
+OUT = argv[0]
+PITCH = 40.0
+C = dict(cream=(.80, .76, .66, 1), black=(.025, .025, .028, 1), dark=(.07, .07, .08, 1), steel=(.45, .45, .47, 1),
+         alu=(.62, .60, .57, 1), white=(.88, .87, .84, 1), blue=(.25, .62, .78, 1), pink=(.70, .02, .30, 1),
+         pcb=(.02, .28, .14, 1), glass=(.10, .10, .12, 1), smoke=(.12, .13, .17, .28), grey=(.27, .27, .28, 1),
+         belt=(.23, .07, .03, 1), ivory=(.85, .72, .50, 1), led=(1, .85, .30, 1), hose=(.72, .72, .68, 1), brass=(.6, .42, .12, 1))
+PARTS = []
+
+
+def mat(c):
+    m = bpy.data.materials.get(c)
+    if not m:
+        m = bpy.data.materials.new(c); m.diffuse_color = C[c]; m.use_nodes = True
+        b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = C[c]; b.inputs["Roughness"].default_value = .5
+        b.inputs["Alpha"].default_value = C[c][3]
+    return m
+
+
+def mesh(name, v, f, c, group, conf):
+    me = bpy.data.meshes.new(name); me.from_pydata([tuple(p) for p in v], [], f); me.update()
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); me.materials.append(mat(c))
+    col = bpy.data.collections.get(group)
+    if not col:
+        col = bpy.data.collections.new(group); bpy.context.scene.collection.children.link(col)
+    col.objects.link(o); o["confidence"] = conf; PARTS.append((o, c, group, conf)); return o
+
+
+def prism(name, poly, axis, a, b, c, group, conf="measured"):
+    """Extrude a polygon along an axis. poly is (x,z) for y, (y,z) for x, (x,y) for z."""
+    put = {"x": lambda p, t: (t, p[0], p[1]), "y": lambda p, t: (p[0], t, p[1]), "z": lambda p, t: (p[0], p[1], t)}[axis]
+    n = len(poly); v = [put(p, a) for p in poly] + [put(p, b) for p in poly]
+    f = [list(range(n)), list(range(n, 2 * n))] + [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
+    return mesh(name, v, f, c, group, conf)
+
+
+def box(name, x0, x1, y0, y1, z0, z1, c, group, conf="measured"):
+    return prism(name, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "z", z0, z1, c, group, conf)
+
+
+def cyl(name, axis, p, r, a, b, c, group, conf="measured", n=28):
+    return prism(name, [(p[0] + r * math.cos(2 * math.pi * i / n), p[1] + r * math.sin(2 * math.pi * i / n)) for i in range(n)],
+                 axis, a, b, c, group, conf)
+
+
+def tilted(name, x0, x1, top, bot, thick, c, group, conf="measured"):
+    """Panel spanning x, between two (y,z) edges, `thick` deep behind its face."""
+    d = Vector((bot[0] - top[0], bot[1] - top[1])).normalized(); n = Vector((-d.y, d.x))
+    if n.x < 0: n = -n
+    q = [top, bot, (bot[0] + n.x * thick, bot[1] + n.y * thick), (top[0] + n.x * thick, top[1] + n.y * thick)]
+    return prism(name, q, "x", x0, x1, c, group, conf)
+
+
+def tube(name, pts, r, c, group, conf):
+    cu = bpy.data.curves.new(name, "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = r; cu.bevel_resolution = 3; cu.resolution_u = 8
+    s = cu.splines.new("BEZIER"); s.bezier_points.add(len(pts) - 1)
+    for b, p in zip(s.bezier_points, pts):
+        b.co = p; b.handle_left_type = b.handle_right_type = "AUTO"
+    t = bpy.data.objects.new("tmp", cu); bpy.context.scene.collection.objects.link(t)
+    me = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    v = [p.co[:] for p in me.vertices]; f = [list(p.vertices) for p in me.polygons]
+    bpy.data.objects.remove(t); return mesh(name, v, f, c, group, conf)
+
+
+for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+
+# ---- body
+g = "Body"
+front = [(-249, 0), (249, 0), (249, -220), (199, -220), (155, -198), (-155, -198), (-199, -220), (-249, -220)]
+prism("front panel", front, "y", -8, -6, "cream", g)
+box("bed", -249, 249, -8, 480, -2, 0, "cream", g)
+for s in (-1, 1):
+    box(f"side panel {s}", *sorted((s * 247, s * 249)), -6, 480, -220, -2, "cream", g, "estimate")
+    for y in (25, 440): box(f"foot {s} {y}", *sorted((s * 205, s * 240)), y - 15, y + 15, -235, -218, "black", g, "estimate")
+    for z in (-61.5, -179): cyl(f"panel screw {s} {z}", "y", (s * 238.5, z), 4.5, -11, -8, "steel", g)
+box("floor", -247, 247, -6, 480, -200, -198, "cream", g, "estimate")
+# back panel around the electronics opening
+ox0, ox1, oz0, oz1 = -31, 214, -175, -80
+for n, a in dict(left=(-249, ox0, -220, 0), right=(ox1, 249, -220, 0), top=(ox0, ox1, oz1, 0), low=(ox0, ox1, -220, oz0)).items():
+    box("back panel " + n, a[0], a[1], 478, 480, a[2], a[3], "cream", g, "estimate")
+for n, x, y in (("front", 0, 10), ("back", -2, 459.6)): cyl("bed screw " + n, "z", (x, y), 5, 0, 1.5, "steel", g)
+prism("logo stripe", [(-249, -166), (-197, -166), (-153, -190), (249, -190), (249, -193), (-154, -193), (-198, -169), (-249, -169)], "y", -8.3, -8, "black", g, "single")
+cyl("front knob", "y", (-155, -129), 21, -23, -8, "white", g)
+
+# ---- displays
+g = "Displays"
+tilted("main bezel", 6, 208, (-27, -14), (-76, -120), 9, "white", g)
+tilted("main glass", 24.2, 189.2, (-31.5, -22), (-72.6, -113.2), 2, "glass", g)
+tilted("camera bezel", -196, -37, (-18, -14.5), (-51.5, -65), 9, "white", g)
+tilted("camera display 1", -186.4, -128.8, (-22.8, -21.6), (-48.1, -59.4), 2, "glass", g)
+tilted("camera display 2", -111.8, -53.4, (-22.8, -21.6), (-48.1, -59.4), 2, "glass", g)
+
+# ---- frame and covers
+g = "Frame"
+for s in (-1, 1):
+    x = sorted((s * 250, s * 262))
+    prism(f"front frame {s}", [(-4, -70), (-7, 221), (127, 358), (137, 350), (13, 215), (16, -70)], "x", *x, "black", g)
+    box(f"back post {s}", *x, 464, 480, 0, 350, "black", g, "single")
+    prism(f"side cover {s}", [(8, 78), (8, 218), (132, 348), (466, 348), (466, 78)], "x", s * 255, s * 257, "smoke", g, "single")
+    box(f"top side beam {s}", *x, 129, 480, 345, 360, "black", g, "single")
+box("front beam", -250, 250, 129, 149, 345, 362, "alu", g)
+box("back beam", -250, 250, 460, 478, 284, 303, "alu", g, "single")
+box("back cover", -250, 250, 474, 476, 96, 345, "smoke", g, "single")
+box("lid, open", -252, 252, 150, 156, 366, 560, "smoke", g, "estimate")
+for x in (-204, 184): box(f"hinge {x}", x - 14, x + 14, 138, 162, 350, 376, "black", g)
+
+# ---- Y axis
+g = "Motion"
+for s in (-1, 1):
+    X = lambda a, b: sorted((s * a, s * b))
+    box(f"Y beam {s}", *X(228, 248), -6, 470, 39, 57, "alu", g)
+    box(f"front post {s}", *X(224, 246), -5, 32, 0, 39, "alu", g)
+    box(f"Y rail {s}", *X(230.6, 245.6), 14, 430, 58, 69.1, "steel", g)
+    for i in range(10): cyl(f"Y rail bolt {s} {i}", "z", (s * 238.1, 38.1 + PITCH * i), 4, 68.6, 69.4, "black", g)
+    cyl(f"front pulley {s}", "x", (9.5, 49.2), 13, *X(214, 227), "steel", g)
+    for z in (56, 40): box(f"Y belt {s} {z}", *X(216, 225), 9, 450, z, z + 1.6, "belt" if z == 40 else "black", g)
+    box(f"Y motor {s}", *X(169, 211), 440, 482, -18, 24, "black", g, "estimate")
+    box(f"gantry block {s}", *X(224, 256), 393, 434, 78, 101, "alu", g)
+    box(f"Y carriage {s}", *X(226, 252), 385, 440, 62, 78, "black", g, "single")
+box("X beam", -224, 224, 423, 434, 78, 103, "alu", g)
+box("X rail", -222, 222, 421, 424, 79.5, 94, "steel", g)
+for i in range(7): cyl(f"X rail bolt {i}", "y", (177.9 - 59.9 * i, 86.1), 3.5, 420.5, 421.2, "black", g)
+
+# ---- head, parked back left
+g = "Head"
+plate = [(-196, 128), (-190, 120), (-190, 109), (-168, 109), (-168, 120), (-163, 128), (-163.6, 176)]
+plate += [(-179.6 + 16 * math.cos(a), 175 + 16 * math.sin(a)) for a in [math.pi * i / 12 for i in range(1, 12)]] + [(-195.6, 176)]
+prism("name plate", plate, "y", 359, 361, "black", g)
+box("head body", -201, -152, 361, 420, 100, 172, "black", g, "single")
+for n, x in (("1", -191), ("2", -170.5)):
+    box("nozzle motor " + n, x - 9.5, x + 9.5, 364, 392, 74, 105, "black", g, "single")
+    cyl("nozzle " + n, "z", (x, 377), 4, 56, 74, "steel", g, "single")
+    cyl("nozzle tip " + n, "z", (x, 377), 1.2, 44, 56, "dark", g, "estimate")
+    cyl("backlight disc " + n, "z", (x, 377), 7 if n == "1" else 16, 52, 54, "black", g, "single")
+for x in (-202.3, -156.4): box(f"vacuum readout {x}", x - 8, x + 8, 357, 365, 161, 173, "white", g)
+box("down camera board", -158, -132, 360, 386, 98, 102, "dark", g, "single")
+cyl("down camera lens", "z", (-146, 374), 6, 66, 98, "black", g, "estimate")
+box("down camera light", -160, -138, 362, 384, 62, 68, "white", g, "single")
+for x, y in ((-156, 364), (-142, 364)): cyl(f"camera spacer {x}", "z", (x, y), 1.8, 68, 98, "brass", g, "single")
+box("cable bracket", -148, -122, 378, 382, 127, 184, "black", g, "single")
+box("peel needle", -207, -204, 372, 376, 48, 100, "dark", g, "estimate")
+box("box behind head", -205, -160, 398, 440, 0, 32, "black", g, "single")
+tube("hose", [(-124, 385, 184), (-105, 420, 262), (-33, 450, 283), (90, 465, 272), (150, 480, 190), (157, 484, 60), (157, 486, -20)], 9, "hose", g, "single")
+for i, (x0, x1) in enumerate(((-200, -172), (-192, -160), (-183, -150))):
+    tube(f"vacuum tube {i}", [(x0, 372, 172), (x0 + 4, 380, 206), ((x0 + x1) / 2, 392, 214), (x1, 400, 200), (x1 + 6, 408, 172)], 2, "hose", g, "estimate")
+
+# ---- feeders. Slot pitch is about 11.9 mm
+g = "Feeders"
+TOP = 21.0
+def bank(name, s, y0, y1, first, count):
+    X = lambda a, b: sorted((s * a, s * b))
+    box(name + " base", *X(111, 246), y0, y1, 0, TOP - 7, "dark", g)
+    p = (y1 - y0) / count
+    for a, b, n in ((111, 121, "label edge"), (153, 195.5, "centre")): box(f"{name} {n}", *X(a, b), y0, y1, TOP - 7, TOP, "dark", g)
+    box(name + " outer edge", *X(236, 246), y0, y1, TOP - 7, TOP, "dark", g)
+    for i in range(count + 1):
+        y = y0 + p * i; w = 1.6
+        for a, b in ((121, 153), (195.5, 236)):
+            box(f"{name} rib {i} {a}", *X(a, b), max(y0, y - w), min(y1, y + w), TOP - 7, TOP, "dark", g)
+bank("slots 1-13", -1, 33.5, 199, 1, 13)
+bank("slots 14-26", -1, 232, 399, 14, 13)
+bank("slots 30-39", 1, 68, 193, 30, 10)
+bank("slots 40-50", 1, 222, 388, 40, 13)
+box("left strip holder", -111, -91.5, 105, 412, 0, 21, "black", g)
+box("right strip holder back", 95, 108, 288, 396, 0, 20, "black", g, "single")
+box("stick feeder base", 111.5, 226, 21, 62, 0, 14, "grey", g)
+box("stick feeder tray", 131, 184, 24, 70, 13, 17, "grey", g, "single")
+box("stick feeder plate", 184, 228, 24, 66, 11, 13, "alu", g, "single")
+cyl("stick feeder knob", "z", (120.7, 45.8), 7, 14, 27, "alu", g)
+box("waste box", 121, 182, 197, 218, 2, 21, "grey", g)
+
+g = "Trays and board"
+box("blue strip tray base", -82, 83, 18, 50, 0, 6, "blue", g)
+for y in (18, 26.5, 35, 43.5): box(f"blue wall {y}", -82, 83, y, y + 2.6, 6, 22.5, "blue", g)
+for y0 in (51.5, 70):
+    box(f"front black tray {y0}", -95, 93, y0, y0 + 17, 0, 15, "black", g)
+    for i in range(11): box(f"front tray cell wall {y0} {i}", -84 + 15.4 * i - .8, -84 + 15.4 * i + .8, y0, y0 + 17, 15, 17.5, "dark", g)
+box("board rail", -92, 90, 88, 91.7, 0, 20.8, "alu", g)
+box("blue side tray base", 58, 92, 92, 278, 0, 5, "blue", g)
+for x in (58, 73, 89): box(f"blue side wall {x}", x, x + 2.6, 92, 278, 5, 22, "blue", g)
+box("black side tray", 93, 109, 96, 278, 0, 18, "black", g)
+box("board clamp", -108, 0, 163, 170, 0, 22, "black", g)
+box("board clamp foot", -108, 0, 170, 184, 0, 13, "black", g, "single")
+box("circuit board", -90, -49, 93, 165, 18.4, 20, "pcb", g)
+box("pink tray 1x6", -100, -4, 163, 178, 22, 27.5, "pink", g, "single")
+prism("pink tray 2x3", [(-98, 264), (-47, 266.5), (-47.5, 296.5), (-102, 292)], "z", 0, 6, "pink", g)
+for x, y in ((70, 346), (74, 310)):
+    box(f"needle station {y}", x - 7, x + 11, y - 8, y + 8, 0, 9, "black", g, "single"); cyl(f"needle station pin {y}", "z", (x + 2, y), 1.5, 9, 24, "black", g, "single")
+box("nozzle station base", -182, -109, 11, 20, 0, 5, "ivory", g)
+for x0, x1 in ((-179, -160), (-139, -109)): box(f"nozzle station post {x0}", x0, x1, 20, 33, 0, 29, "ivory", g)
+for x in (-155.1, -109.5): cyl(f"nozzle station screw {x}", "z", (x, 15.8), 2.6, 5, 9, "steel", g)
+
+g = "Up camera"
+box("up camera housing", -180, -141, 200, 230, 0, 19, "black", g)
+for a in ((-177, -144, 216, 223.5), (-177, -144, 196, 203), (-177, -168.5, 203, 216), (-152.5, -144, 203, 216)): box(f"LED ring {a}", *a, 20.5, 22, "white", g)
+for i in range(3):
+    for x, y in ((-172 + 11.5 * i, 220), (-172 + 11.5 * i, 199.5)): box(f"LED {x} {y}", x - 1.8, x + 1.8, y - 1.5, y + 1.5, 22, 22.8, "led", g, "single")
+    for x in (-173, -148): box(f"LED side {x} {i}", x - 1.5, x + 1.5, 204 + 5 * i - 1.5, 204 + 5 * i + 1.5, 22, 22.8, "led", g, "single")
+cyl("up camera lens", "z", (-160.5, 209.7), 7, 6, 12, "glass", g, "estimate")
+
+# ---- reel racks
+g = "Reel racks"
+ear = [(256, 86), (288, 90), (308, 85), (319, 72), (320, 24), (313, 8), (262, -45), (256, -45)]
+for s in (-1, 1):
+    e = [(s * x, z) for x, z in ear]
+    for n, y, cf in (("front", 21, "measured"), ("middle", 205, "estimate"), ("back", 400, "single")): prism(f"reel plate {n} {s}", e, "y", y, y + 2.5, "cream", g, cf)
+    cyl(f"reel axle {s}", "y", (s * 293.2, 15.8), 4, 6, 404, "steel", g)
+    cyl(f"axle clamp {s}", "y", (s * 293.2, 15.8), 13, 3, 11, "steel", g)
+    for x, z in ((310.2, 66.3), (310, 52), (298.6, 32.8), (285.3, -.2)): cyl(f"rack screw {s} {z}", "y", (s * x, z), 4, 16 if z > 40 else 8, 21, "steel", g)
+    for y0, y1 in ((26, 200), (212, 390)):
+        for i in range(12):
+            a = y0 + (y1 - y0) * i / 12
+            cyl(f"tape wheel {s} {a:.0f}", "y", (s * 274, 58), 9, a, a + (y1 - y0) / 12 - 1.2, "white", g, "estimate", 16)
+            cyl(f"reel support {s} {a:.0f}", "y", (s * 310, 74), 8, a, a + (y1 - y0) / 12 - 1.2, "white", g, "estimate", 16)
+
+# ---- electronics behind the back opening
+g = "Electronics"
+bx, bz, bw, bh = 72, -172, 135, 88
+box("main board TY309", bx, bx + bw, 462, 463.6, bz, bz + bh, "black", g, "estimate")
+def comp(n, u, v, w, h, d, c):  # u,v from the board's top left, seen from behind
+    x1 = bx + bw - u; box(n, x1 - w, x1, 463.6, 463.6 + d, bz + bh - v - h, bz + bh - v, c, g, "estimate")
+comp("STM32F407", 54, 45, 14, 14, 1.4, "grey"); comp("SD card socket", 1, 2, 26, 28, 3, "steel")
+for i, n in enumerate(("YMotorR", "XMotor", "ZMotor", "Head1", "Head2", "YMotorL")): comp("plug " + n, 49 + 12.8 * i, 1, 10, 7, 8, "white")
+for i, n in enumerate(("SensorL", "Down camera", "Up camera", "Display")): comp("plug " + n, 126, 13 + 15 * i, 8, 13, 8, "white")
+comp("pump terminal", 120, 72, 10, 13, 10, "blue"); comp("head plug", 62, 32, 21, 7, 9, "white"); comp("24V jack", 0, 68, 12, 10, 11, "dark")
+comp("SWD pads D C G", 81.5, 46, 8, 3, .6, "brass")
+cover = [(-40, -183), (222, -183), (222, -73), (-40, -73)]
+
+import collections
+cams = json.load(open(os.path.join(HERE, "cameras.json")))
+sc = bpy.context.scene; sc.unit_settings.system = "METRIC"; sc.unit_settings.length_unit = "MILLIMETERS"; sc.unit_settings.scale_length = .001
+import numpy as np
+for p, c in cams["cams"].items():
+    r = Vector(c[:3]); R = Matrix.Rotation(r.length, 3, r.normalized()) if r.length else Matrix.Identity(3)
+    M = R.transposed(); loc = -(M @ Vector(c[3:6])); flip = Matrix(((1, 0, 0), (0, -1, 0), (0, 0, -1)))
+    cd = bpy.data.cameras.new("photo " + p); o = bpy.data.objects.new("photo " + p, cd); sc.collection.objects.link(o)
+    o.matrix_world = Matrix.Translation(loc) @ (M @ flip).to_4x4(); cd.sensor_width = 36; cd.lens = math.exp(c[6]) / 2000 * 36
+    cd.clip_start = 5; cd.clip_end = 5000; cd.display_size = 40
+xs = [o.matrix_world @ v.co for o, *_ in PARTS for v in o.data.vertices]
+print("SIZE", [round(max(v[i] for v in xs) - min(v[i] for v in xs), 1) for i in range(3)], "parts", len(PARTS), collections.Counter(p[3] for p in PARTS))
+data = [dict(n=o.name, c=C[c], g=g, f=conf, v=[round(k, 2) for v in o.data.vertices for k in v.co],
+             i=[k for t in (o.data.calc_loop_triangles() or o.data.loop_triangles) for k in t.vertices]) for o, c, g, conf in PARTS]
+json.dump(data, open(os.path.join(OUT, "mesh.json"), "w"), separators=(",", ":"))
+if "render" in argv:
+    sc.render.engine = "BLENDER_WORKBENCH"; sh = sc.display.shading; sh.light = "STUDIO"; sh.color_type = "MATERIAL"; sh.show_cavity = True; sh.show_shadows = True
+    sc.render.resolution_x, sc.render.resolution_y = 1000, 750; sc.view_settings.view_transform = "Standard"; sc.render.film_transparent = True
+    for p in cams["cams"]:
+        sc.camera = bpy.data.objects["photo " + p]; sc.render.filepath = os.path.join(OUT, f"r{p}.png"); bpy.ops.render.render(write_still=True)
+else:
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "yy1.blend"))
+    for o in sc.objects: o.select_set(o.type == "MESH")
+    root = bpy.data.objects.new("YY1", None); sc.collection.objects.link(root)
+    for o, *_ in PARTS: o.parent = root
+    root.scale = (.001,) * 3; bpy.context.view_layer.update()
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "yy1.glb"), export_format="GLB")

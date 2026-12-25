@@ -1,0 +1,405 @@
+/*
+ * Line protocol, 115200 8N1. Every line is answered with COMPLETE or
+ * `error: ...`. Two bytes act at once, wherever they arrive:
+ *   0x18  stop        0x05  heartbeat, which also turns the host watchdog on
+ */
+#include <stddef.h>
+
+#include "hal.h"
+#include "machine.h"
+#include "proto.h"
+
+#define LINE_MAX_LEN    250
+#define QUEUE           4
+
+uint32_t proto_host_timeout_ms = 1000;
+
+static char queue[QUEUE][LINE_MAX_LEN + 1];
+static volatile uint8_t q_head, q_tail;         /* head: being written by proto_rx */
+static uint16_t fill;
+static bool too_long;
+static volatile bool overrun, busy, watchdog;
+static volatile uint32_t last_heard;
+
+/* ---- interrupt side ---- */
+
+static void
+halt(enum abort_cause cause)
+{
+    machine_homed = false;
+    /* Only a command that exists can answer for it. */
+    if (busy || q_head != q_tail || fill)
+        motion_abort(cause);
+    else
+        motion_quiesce();
+}
+
+void
+proto_rx(uint8_t byte)
+{
+    last_heard = hal_ms();
+    if (byte == 0x18) {
+        halt(ABORT_STOP);
+        return;
+    }
+    if (byte == 0x05) {
+        watchdog = true;
+        return;
+    }
+    if (byte == '\r')
+        return;
+    if (byte != '\n') {
+        if (fill < LINE_MAX_LEN)
+            queue[q_head][fill++] = (char)byte;
+        else
+            too_long = true;
+        return;
+    }
+    if (too_long || (uint8_t)((q_head + 1) % QUEUE) == q_tail) {
+        overrun = true;
+    } else {
+        queue[q_head][fill] = 0;
+        q_head = (uint8_t)((q_head + 1) % QUEUE);
+    }
+    fill = 0;
+    too_long = false;
+}
+
+void
+proto_tick(void)
+{
+    if (watchdog && hal_ms() - last_heard > proto_host_timeout_ms) {
+        watchdog = false;                       /* until the host is back */
+        halt(ABORT_TIMEOUT);
+    }
+}
+
+/* ---- output ---- */
+
+static void
+put(const char *s)
+{
+    while (*s)
+        hal_tx(*s++);
+}
+
+static void
+put_int(int32_t v)
+{
+    char text[12];
+    int n = 0;
+    uint32_t u = v < 0 ? 0u - (uint32_t)v : (uint32_t)v;
+
+    if (v < 0)
+        hal_tx('-');
+    do
+        text[n++] = (char)('0' + u % 10);
+    while (u /= 10);
+    while (n)
+        hal_tx(text[--n]);
+}
+
+static void
+put_fixed(float v)                              /* four decimals */
+{
+    int32_t scaled = (int32_t)(v * 10000.0f + (v < 0 ? -0.5f : 0.5f));
+    int32_t whole = scaled / 10000, part = scaled % 10000;
+
+    if (scaled < 0) {
+        hal_tx('-');
+        whole = -whole;
+        part = -part;
+    }
+    put_int(whole);
+    hal_tx('.');
+    for (int32_t d = 1000; d; d /= 10)
+        hal_tx((char)('0' + part / d % 10));
+}
+
+/* ---- commands ---- */
+
+struct words {
+    uint32_t seen;                              /* bit per letter */
+    float value[26];
+};
+
+static bool
+has(const struct words *w, char c)
+{
+    return w->seen >> (c - 'A') & 1;
+}
+
+static float
+get(const struct words *w, char c)
+{
+    return w->value[c - 'A'];
+}
+
+static const char *
+parse(const char *s, struct words *w, char *code, int *number)
+{
+    bool first = true;
+
+    w->seen = 0;
+    *code = 0;
+    for (;;) {
+        float value = 0, scale = 1;
+        bool minus = false, dot = false;
+        int digits = 0;
+        char letter;
+
+        while (*s == ' ' || *s == '\t')
+            s++;
+        if (*s == 0 || *s == ';')
+            return NULL;
+        letter = *s++;
+        if (letter < 'A' || letter > 'Z')
+            return "bad gcode";
+        if (*s == '-' || *s == '+')
+            minus = *s++ == '-';
+        for (; (*s >= '0' && *s <= '9') || (*s == '.' && !dot); s++) {
+            if (*s == '.') {
+                dot = true;
+                continue;
+            }
+            if (++digits > 12)
+                return "bad gcode";
+            value = value * 10 + (float)(*s - '0');
+            if (dot)
+                scale *= 10;
+        }
+        if (!digits)
+            return "bad gcode";
+        value /= scale;
+        if (value > 1e7f)
+            return "bad gcode";
+        if (minus)
+            value = -value;
+        if (first) {
+            if (value < 0 || value > 999 || value != (float)(int)value)
+                return "bad gcode";
+            *code = letter;
+            *number = (int)value;
+            first = false;
+            continue;
+        }
+        if (has(w, letter))
+            return "bad gcode";
+        w->seen |= 1u << (letter - 'A');
+        w->value[letter - 'A'] = value;
+    }
+}
+
+static bool
+only(const struct words *w, const char *allowed)
+{
+    uint32_t mask = 0;
+
+    while (*allowed)
+        mask |= 1u << (*allowed++ - 'A');
+    return (w->seen & ~mask) == 0;
+}
+
+static const char AXIS[] = "XYZIJ";
+
+static const char *
+do_move(const struct words *w, bool contact)
+{
+    struct move m = { .contact = contact };
+
+    if (!only(w, "XYZIJF"))
+        return "bad gcode";
+    for (int a = 0; a < AXES; a++) {
+        m.set[a] = has(w, AXIS[a]);
+        m.to[a] = m.set[a] ? get(w, AXIS[a]) : 0;
+    }
+    m.feed = has(w, 'F') ? get(w, 'F') : 0;
+    return machine_move(&m);
+}
+
+static const char *
+do_actuate(const struct words *w)
+{
+    static const struct { char letter; uint8_t output; } map[] = {
+        { 'P', OUT_PUMP }, { 'V', OUT_VAC1 }, { 'W', OUT_VAC2 }, { 'D', OUT_NEEDLE },
+        { 'L', OUT_PEEL_L }, { 'R', OUT_PEEL_R }, { 'S', OUT_VIBRATOR } };
+    uint32_t ms = 0;
+
+    /* T and B (camera lights in the community fork) would drive what are
+     * probably the stock cameras' serial lines, so they are refused. */
+    if (!only(w, "PVWDLRSEQ"))
+        return "bad gcode";
+    for (int i = 0; i < 26; i++)
+        if (i != 'Q' - 'A' && w->seen >> i & 1 && w->value[i] != 0 && w->value[i] != 1)
+            return "actuators take 0 or 1";
+    if (has(w, 'Q')) {
+        if (get(w, 'Q') < 0 || get(w, 'Q') > 10000)
+            return "Q must be 0 to 10000 ms";
+        ms = (uint32_t)get(w, 'Q');
+    }
+    for (unsigned i = 0; i < sizeof map / sizeof map[0]; i++) {
+        const char *error;
+        if (!has(w, map[i].letter))
+            continue;
+        error = machine_output(map[i].output, get(w, map[i].letter) != 0, ms);
+        if (error)
+            return error;
+    }
+    return has(w, 'E') ? machine_hold_rotation(get(w, 'E') != 0) : NULL;
+}
+
+static const char *
+do_sensor(const struct words *w)
+{
+    int n = has(w, 'N') ? (int)get(w, 'N') : 0;
+
+    if (n != 1 && n != 2)
+        return "unknown sensor";
+    put(n == 1 ? "ok V:" : "ok W:");
+    put_int(!hal_in(n == 1 ? IN_NO_PART1 : IN_NO_PART2));
+    put("\n");
+    return NULL;
+}
+
+static void
+do_position(void)
+{
+    float p[AXES];
+
+    machine_position(p);
+    put("ok");
+    for (int a = 0; a < AXES; a++) {
+        hal_tx(' ');
+        hal_tx(AXIS[a]);
+        hal_tx(':');
+        put_fixed(p[a]);
+    }
+    put("\n");
+}
+
+static void
+do_inputs(void)
+{
+    static const char *const names[INPUTS] = { "X", "YL", "YR", "Z", "NEEDLE", "S1", "S2" };
+
+    put("ok");
+    for (int i = 0; i < INPUTS; i++) {
+        hal_tx(' ');
+        put(names[i]);
+        hal_tx(':');
+        put_int(hal_in(i));
+    }
+    put("\n");
+}
+
+/* M203: top speed, M204: acceleration. X/Y in mm, Z/I/J in degrees. */
+static const char *
+do_tune(const struct words *w, bool accel)
+{
+    static const float unit[AXES] = { 160, 160, 12800 / 360.0f, 12800 / 360.0f, 12800 / 360.0f };
+    static const float top_rate[AXES] = { 15000, 15000, 36000, 36000, 36000 };
+    static const float top_accel[AXES] = { 5000, 5000, 5000, 5000, 5000 };
+
+    if (!only(w, "XYZIJ"))
+        return "bad gcode";
+    for (int a = 0; a < AXES; a++)
+        if (has(w, AXIS[a]) && !(get(w, AXIS[a]) >= 10
+            && get(w, AXIS[a]) <= (accel ? top_accel[a] : top_rate[a])))
+            return "limit out of range";
+    put("ok");
+    for (int a = 0; a < AXES; a++) {
+        float per = accel ? unit[a] : unit[a] / 60;
+        float *slot = accel ? &axis_limits[a].accel : &axis_limits[a].rate;
+        if (has(w, AXIS[a]))
+            *slot = get(w, AXIS[a]) * per;
+        hal_tx(' ');
+        hal_tx(AXIS[a]);
+        hal_tx(':');
+        put_fixed(*slot / per);
+    }
+    put("\n");
+    return NULL;
+}
+
+static const char *
+execute(const char *line)
+{
+    struct words w;
+    const char *error;
+    char code;
+    int n = 0;
+
+    error = parse(line, &w, &code, &n);
+    if (error)
+        return error;
+    if (code == 0)
+        return NULL;                            /* blank line or comment */
+    if (code == 'G' && (n == 0 || n == 1))
+        return do_move(&w, n == 1);
+    if (code == 'G' && n == 28)
+        return w.seen ? "bad gcode" : machine_home();
+    if (code == 'M') {
+        switch (n) {
+        case 18: machine_motors_off(); return NULL;
+        case 105: return do_sensor(&w);
+        case 114: do_position(); return NULL;
+        case 115:
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog RESET:");
+            put(hal_reset_cause());
+            put("\n");
+            return NULL;
+        case 119: do_inputs(); return NULL;
+        case 203: return do_tune(&w, false);
+        case 204: return do_tune(&w, true);
+        case 800: return do_actuate(&w);
+        case 810:
+            if (!only(&w, "AS") || !has(&w, 'A') || !has(&w, 'S'))
+                return "bad gcode";
+            return machine_jog((int)get(&w, 'A'), (int32_t)get(&w, 'S'));
+        }
+    }
+    return "unknown command";
+}
+
+/* Handle one queued line, if there is one. */
+void
+proto_poll(void)
+{
+    static uint32_t last_command;
+    const char *error;
+    uint8_t cause;
+    uint32_t lock;
+
+    if (overrun) {
+        overrun = false;
+        put("error: line lost\n");
+    }
+    lock = hal_lock();
+    busy = q_head != q_tail;
+    hal_unlock(lock);
+    if (!busy) {
+        machine_idle(hal_ms() - last_command);
+        hal_idle();
+        return;
+    }
+    error = motion_aborted ? "stopped" : execute(queue[q_tail]);
+
+    lock = hal_lock();
+    q_tail = (uint8_t)((q_tail + 1) % QUEUE);
+    busy = false;
+    cause = motion_aborted;
+    if (q_head == q_tail && !fill)              /* otherwise the next line reports it too */
+        motion_aborted = ABORT_NONE;
+    hal_unlock(lock);
+
+    if (cause)
+        error = cause == ABORT_TIMEOUT ? "host timeout" : "stopped";
+    if (error) {
+        put("error: ");
+        put(error);
+        put("\n");
+    } else {
+        put("COMPLETE\n");
+    }
+    last_command = hal_ms();
+}

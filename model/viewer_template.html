@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YY1 model</title>
+<style>
+body{margin:0;background:#e9ebec;color:#1c2226;font:14px system-ui,sans-serif;height:100vh;display:flex;overflow:hidden}
+aside{width:230px;padding:16px;background:#fff;border-right:1px solid #cfd4d7;overflow:auto;flex:none;box-sizing:border-box}
+h1{font-size:18px;margin:0 0 12px}h2{font-size:13px;margin:18px 0 6px}
+button{display:block;width:100%;text-align:left;padding:7px 9px;margin:3px 0;border:1px solid #cfd4d7;background:#fff;border-radius:5px;font:inherit;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#1f5f7a;color:#fff;border-color:#1f5f7a}button:focus-visible,input:focus-visible{outline:2px solid #1f5f7a;outline-offset:2px}
+label{display:block;margin:4px 0}input[type=range]{width:100%}.k i{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:2px}
+main{flex:1;position:relative;min-width:0;display:flex;align-items:center;justify-content:center}#stage{position:relative}#stage img{position:absolute;inset:0;width:100%;height:100%}
+canvas{position:relative;display:block}#tip{position:absolute;left:12px;bottom:12px;background:#fff;padding:7px 10px;border-radius:5px;border:1px solid #cfd4d7;max-width:80%}
+@media(max-width:700px){body{flex-direction:column}aside{width:100%;height:38vh;border:0;border-bottom:1px solid #cfd4d7}}
+</style></head><body>
+<aside><h1>YY1 model</h1><button id="free">Free view</button><h2>Compare with a photo</h2><div id="ph"></div>
+<label id="opl" hidden>Model over photo<input type="range" id="op" min="0" max="100" value="55"></label>
+<h2>Colour</h2><label><input type="checkbox" id="conf"> Show how sure each part is</label>
+<div class="k" id="key" hidden><div><i style="background:#2b8a57"></i>Several photos</div><div><i style="background:#d99a1c"></i>One photo</div><div><i style="background:#c0432f"></i>Estimate</div></div>
+<h2>Show</h2><div id="gr"></div></aside>
+<main id="m"><div id="stage"><img id="im" alt="" hidden></div><div id="tip">Drag to turn, scroll to zoom, right-drag to move. Click a part for its name.</div></main>
+<script>/*THREE*/</script><script>
+const D=/*MESH*/[],P=/*PHOTOS*/[],$=i=>document.getElementById(i),T=THREE;
+const R=new T.WebGLRenderer({antialias:true,alpha:true});$('stage').append(R.domElement);const cv=R.domElement;
+const S=new T.Scene(),cam=new T.PerspectiveCamera(40,1,5,6000);cam.up.set(0,0,1);
+S.add(new T.HemisphereLight(0xffffff,0x8a8f94,.85));const L=new T.DirectionalLight(0xffffff,.55);L.position.set(-500,-800,1200);S.add(L);
+const CC={measured:0x2b8a57,single:0xd99a1c,estimate:0xc0432f},G={},M=[];
+for(const o of D){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(o.v,3));g.setIndex(o.i);const n=g.toNonIndexed();n.computeVertexNormals();
+ const c=new T.Color().setRGB(o.c[0],o.c[1],o.c[2]).convertLinearToSRGB(),a=o.c[3];const m=new T.Mesh(n,new T.MeshLambertMaterial({color:c,transparent:a<1,opacity:a,side:T.DoubleSide,depthWrite:a==1}));
+ m.userData={o,c};(G[o.g]=G[o.g]||new T.Group()).add(m);M.push(m)}
+let t=new T.Vector3(0,190,40),r=1250,az=-1.95,el=.5,cur=null;
+function draw(){const w=$('m').clientWidth,h=$('m').clientHeight;let W=w,H=h;if(cur){W=Math.min(w,h*4/3);H=W*3/4}
+ R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(W,H);cam.aspect=W/H;
+ if(cur){const c=cur.c,v=new T.Vector3(c[0],c[1],c[2]),a=v.length(),q=new T.Quaternion().setFromAxisAngle(v.normalize(),a).invert();
+  cam.position.copy(new T.Vector3(c[3],c[4],c[5]).applyQuaternion(q).negate());cam.quaternion.copy(q).multiply(new T.Quaternion(1,0,0,0));cam.fov=2*Math.atan(750/Math.exp(c[6]))*180/Math.PI}
+ else{cam.fov=40;cam.position.set(t.x+r*Math.cos(el)*Math.cos(az),t.y+r*Math.cos(el)*Math.sin(az),t.z+r*Math.sin(el));cam.lookAt(t)}
+ cam.updateProjectionMatrix();cv.style.opacity=cur?$('op').value/100:1;R.render(S,cam)}
+const bs=[$('free')];function pick(p,b){cur=p;$('im').hidden=$('opl').hidden=!p;if(p){$('im').src=p.src;$('im').alt='Photo: '+p.t}bs.forEach(x=>x.setAttribute('aria-pressed',x==b));draw()}
+$('free').onclick=()=>pick(null,$('free'));for(const p of P){const b=document.createElement('button');b.textContent=p.t;b.onclick=()=>pick(p,b);$('ph').append(b);bs.push(b)}
+for(const k in G){S.add(G[k]);const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=true;i.onchange=()=>{G[k].visible=i.checked;draw()};l.append(i,' '+k);$('gr').append(l)}
+$('op').oninput=draw;$('conf').onchange=e=>{$('key').hidden=!e.target.checked;M.forEach(m=>m.material.color.set(e.target.checked?CC[m.userData.o.f]:m.userData.c));draw()};
+let d=null,mv=0;cv.style.touchAction='none';cv.oncontextmenu=e=>e.preventDefault();
+cv.onpointerdown=e=>{d=[e.clientX,e.clientY];mv=0;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!d)return;const x=e.clientX-d[0],y=e.clientY-d[1];mv+=Math.abs(x)+Math.abs(y);d=[e.clientX,e.clientY];if(cur)return;
+ if(e.buttons==2||e.shiftKey){const k=r/900,q=new T.Vector3(-x*k,y*k,0).applyQuaternion(cam.quaternion);t.add(q)}else{az-=x*.006;el=Math.max(-1.5,Math.min(1.5,el+y*.006))}draw()};
+cv.onpointerup=e=>{d=null;if(mv>5)return;const b=cv.getBoundingClientRect(),y=new T.Raycaster();y.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),cam);
+ const h=y.intersectObjects(M.filter(m=>m.parent.visible&&m.userData.o.c[3]==1))[0];if(h){const o=h.object.userData.o,p=h.point;$('tip').textContent=`${o.n} · x ${p.x.toFixed(0)}, y ${p.y.toFixed(0)}, z ${p.z.toFixed(0)} mm · ${{measured:'several photos',single:'one photo',estimate:'estimate'}[o.f]}`}};
+cv.onwheel=e=>{e.preventDefault();if(!cur){r=Math.max(120,Math.min(3500,r*Math.exp(e.deltaY*.001)));draw()}};
+addEventListener('resize',draw);pick(null,$('free'));
+</script></body></html>

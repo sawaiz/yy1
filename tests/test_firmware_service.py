@@ -1,0 +1,119 @@
+"""The Pi service driving the real firmware core through a serial port."""
+import math
+import subprocess
+import threading
+import time
+
+import pytest
+from conftest import EXAMPLE, wait_for
+from fw import FIRMWARE, H1, H2, OUT, X, YL, Z, Firmware
+
+from yy1.config import Config
+from yy1.jobs import JobRunner
+from yy1.link import Link
+from yy1.machine import Machine, MachineError
+from yy1.sim import SimBoard, SimCamera, SimWorld
+
+
+@pytest.fixture(scope="session", autouse=True)
+def build():
+    subprocess.run(["make", "-s", "host"], cwd=FIRMWARE, check=True)
+
+
+class Twin(Link):
+    """Sends every command to the firmware and to the simulator.
+
+    The simulator supplies the parts and cameras; both have to agree on every
+    reply and on where the machine is.
+    """
+
+    def __init__(self, link, board):
+        self.link, self.board, self.lines = link, board, []
+
+    def command(self, line, timeout=60.0):
+        real = self.link.command(line, timeout)
+        self.lines.append(line)
+        if line == "M115":
+            return real
+        simulated = self.board.command(line)
+        if line.startswith("M105"):
+            return simulated                     # only the simulator has parts
+        assert len(real) == len(simulated)
+        return real
+
+    def realtime(self, byte):
+        self.link.realtime(byte)
+        self.board.realtime(byte)
+
+    def close(self):
+        self.link.close()
+
+
+def test_whole_job_through_the_firmware(tmp_path):
+    fw = Firmware(tmp_path, speed=100)
+    cfg = Config(calibrated=True, settle_s=0)
+    world = SimWorld(cfg, speed=5000)
+    board = SimBoard(world)
+    codes = []
+    machine = Machine(cfg, Twin(fw.link, board), SimCamera(board), codes.append)
+    try:
+        assert machine.caps == {"stop", "watchdog"}
+        machine.arm(codes[-1])
+        machine.home()
+        runner = JobRunner(machine)
+        job = runner.load("board", EXAMPLE)
+        runner.start(job.id)
+        assert wait_for(lambda: job.state in ("done", "paused", "stopped"), 60)
+        assert job.state == "done", job.reason
+        assert len(world.placed) == 4 and not world.crashes and not world.dropped
+
+        # Where the firmware's pulses really put the nozzle when each part let go.
+        steps, outputs = fw.replay()
+        wanted = [p for p in job.file.placements if not p.skip]
+        let_go = [(t, o) for t, o, on in outputs if o in (1, 2) and not on]
+        assert len(let_go) == len(wanted)
+        for (when, output), want, placed in zip(let_go, wanted, world.placed):
+            at = [p for t, p in steps if t <= when][-1]
+            nozzle = output                      # vacuum outputs 1 and 2
+            ox, oy = cfg.nozzle_offsets[nozzle]
+            x = at[X] / 160 + ox - cfg.board_origin[0]
+            y = 368 - at[YL] / 160 + oy - cfg.board_origin[1]
+            assert math.hypot(x - want.x, y - want.y) < 1.2      # part offset + board shift
+            assert (at[Z] > 0) == (nozzle == 2) and abs(at[Z]) > 1319
+        final = steps[-1][1]
+        assert final[H1] == final[H2] == 0       # parked, so the drivers could switch off
+    finally:
+        machine.close()
+        fw.process.kill()
+        fw.process.wait()
+
+
+def test_service_stop_reaches_the_firmware(tmp_path):
+    fw = Firmware(tmp_path, speed=1, start="400,400,20")
+    codes = []
+    machine = Machine(Config(calibrated=True), fw.link, None, codes.append)
+    try:
+        machine.arm(codes[-1])
+        errors = []
+
+        def go():
+            try:
+                machine.home()
+            except MachineError as error:
+                errors.append(str(error))
+        thread = threading.Thread(target=go)
+        thread.start()
+        time.sleep(1)
+        began = time.monotonic()
+        assert machine.stop() == {"stopped": True, "can_interrupt_moves": True}
+        assert time.monotonic() - began < 0.5
+        thread.join(2)
+        assert "stopped" in errors[0]
+        count = len(fw.replay()[0])
+        time.sleep(0.5)
+        fw.link.command("M114")
+        assert len(fw.replay()[0]) == count > 0
+    finally:
+        machine.close()
+        fw.process.kill()
+        fw.process.wait()

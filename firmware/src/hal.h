@@ -1,0 +1,37 @@
+/* What the core needs from the hardware. Implemented in stm32/ and host/. */
+#ifndef HAL_H
+#define HAL_H
+#include <stdbool.h>
+#include <stdint.h>
+
+#define TIMER_HZ 84000000u      /* step timer ticks per second */
+
+enum { M_X, M_YL, M_YR, M_Z, M_H1, M_H2, MOTORS };
+enum { OUT_PUMP, OUT_VAC1, OUT_VAC2, OUT_NEEDLE, OUT_PEEL_L, OUT_PEEL_R, OUT_VIBRATOR, OUTPUTS };
+enum { IN_HOME_X, IN_HOME_YL, IN_HOME_YR, IN_HOME_Z, IN_NEEDLE, IN_NO_PART1, IN_NO_PART2, INPUTS };
+enum { PWR_X, PWR_Y, PWR_Z, PWR_H, POWER_GROUPS };
+
+void hal_step(unsigned motor_mask);         /* raise step pins */
+void hal_step_end(void);                    /* lower them all */
+void hal_dir(int motor, bool level);        /* level of the driver's FR pin */
+void hal_vref(int group, bool on);
+void hal_enable(int group, bool on);        /* driver ST pins */
+void hal_out(int output, bool on);
+bool hal_in(int input);
+
+void hal_timer_start(uint32_t ticks);       /* calls motion_isr() every period */
+void hal_timer_next(uint32_t ticks);        /* from motion_isr(): the period now starting */
+void hal_timer_stop(void);
+
+uint32_t hal_ms(void);
+void hal_idle(void);                        /* wait for an interrupt, feed the MCU watchdog */
+void hal_tx(char c);
+uint32_t hal_lock(void);
+void hal_unlock(uint32_t state);
+const char *hal_reset_cause(void);
+
+/* Called by the hardware layer. Step timer above UART above millisecond tick. */
+void motion_isr(void);
+void proto_rx(uint8_t byte);
+void proto_tick(void);
+#endif

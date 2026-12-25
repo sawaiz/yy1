@@ -1,0 +1,439 @@
+"""Machine operations with the safety rules in one place.
+
+Rules:
+  * Nothing moves or switches until a person arms the machine with the code
+    shown at the machine. Agents never see that code.
+  * stop() always works, whoever calls it and whatever is running. It also
+    disarms and forgets the position, so a person has to arm again.
+  * Nozzles are levelled before any X/Y move.
+"""
+import collections
+import functools
+import hmac
+import math
+import re
+import secrets
+import threading
+import time
+
+from .link import HEARTBEAT, STOP, LinkError
+from .sim import rotate, wrap
+
+ACTUATORS = {"pump": "P", "vacuum1": "V", "vacuum2": "W", "peel_left": "L",
+             "peel_right": "R"}
+
+
+class MachineError(Exception):
+    """The request cannot be done; the message says why."""
+
+
+class NotArmed(MachineError):
+    pass
+
+
+class PickFailed(MachineError):
+    pass
+
+
+class VisionRejected(MachineError):
+    pass
+
+
+def operation(method):
+    """One operation at a time, armed only, never carried on past a stop."""
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            outermost = self._depth == 0
+            if outermost:
+                self._epoch = self._stops
+            self._depth += 1
+            try:
+                self._require_armed()
+                return method(self, *args, **kwargs)
+            finally:
+                self._depth -= 1
+                self._last_used = time.monotonic()
+    return wrapper
+
+
+def finite(**values):
+    for name, value in values.items():
+        if value is not None and not math.isfinite(value):
+            raise MachineError("%s must be a finite number" % name)
+
+
+class Machine:
+    def __init__(self, cfg, link, camera=None, show_code=None):
+        if not link.simulated and not cfg.calibrated:
+            raise MachineError("a real machine needs a measured config with calibrated = true")
+        self.cfg, self.link, self.camera = cfg, link, camera
+        self.caps = link.capabilities()
+        if not link.simulated and "stop" not in self.caps and not cfg.allow_no_stop:
+            raise MachineError("this firmware cannot stop a move in progress; "
+                               "set allow_no_stop = true to accept that")
+        self._lock = threading.RLock()
+        self._depth = 0
+        self._stops = 0
+        self._epoch = 0
+        self._in_flight = False
+        self._show_code = show_code or (lambda code: None)
+        self._code_lock = threading.Lock()
+        self._wrong_codes = 0
+        self._locked_until = 0.0
+        self.armed = False
+        self._last_used = time.monotonic()
+        self.homed = False
+        self.position = dict.fromkeys("XYZIJ", 0.0)
+        self.actuators = dict.fromkeys(ACTUATORS, False)
+        self.held = {1: None, 2: None}
+        self.used = collections.Counter()     # parts taken per tray feeder
+        self.board_shift = (0.0, 0.0)
+        self.events = collections.deque(maxlen=500)
+        self._event_id = 0
+        self._closing = threading.Event()
+        self._new_code()
+        threading.Thread(target=self._housekeeping, daemon=True).start()
+
+    # -- arming, stopping, reporting
+    def log(self, kind, message):
+        self._event_id += 1
+        self.events.append({"id": self._event_id, "time": time.time(),
+                            "kind": kind, "message": message})
+
+    def _new_code(self):
+        self._code = "%06d" % secrets.randbelow(1000000)
+        self._wrong_codes = 0
+        self._show_code(self._code)
+
+    def arm(self, code):
+        with self._code_lock:
+            if time.monotonic() < self._locked_until:
+                raise MachineError("too many wrong codes; wait a minute")
+            if not hmac.compare_digest(str(code).encode(), self._code.encode()):
+                self._wrong_codes += 1
+                if self._wrong_codes >= 5:
+                    self._locked_until = time.monotonic() + 60
+                    self._new_code()
+                raise MachineError("wrong arming code")
+            self._new_code()              # a code works once
+            self._last_used = time.monotonic()
+            self.armed = True
+        self.log("arm", "armed by a person at the machine")
+
+    def disarm(self, reason="disarmed"):
+        if self.armed:
+            self.armed = False
+            self.log("arm", reason)
+
+    def _require_armed(self):
+        if self._stops != self._epoch:
+            raise MachineError("stopped")
+        if not self.armed:
+            raise NotArmed("not armed: a person must enter the code shown at the machine")
+
+    def stop(self, reason="stop requested"):
+        """Does not take the operation lock: it must work during a move."""
+        self._stops += 1
+        self.armed = False
+        self.homed = False
+        self.link.realtime(STOP)
+        # Repeat, in case the byte landed just before a command started.
+        deadline = time.monotonic() + 2.0
+        while self._in_flight and time.monotonic() < deadline:
+            time.sleep(0.02)
+            self.link.realtime(STOP)
+        self.log("stop", reason)
+        return {"stopped": not self._in_flight,
+                "can_interrupt_moves": "stop" in self.caps}
+
+    def _housekeeping(self):
+        while not self._closing.wait(0.25):
+            try:
+                if "watchdog" in self.caps:
+                    self.link.realtime(HEARTBEAT)
+            except Exception as error:
+                self.disarm("link lost: %s" % error)
+            if (self.armed and self._depth == 0
+                    and time.monotonic() - self._last_used > self.cfg.arm_idle_s):
+                self.disarm("disarmed after being idle")
+
+    def close(self):
+        self._closing.set()
+        self.link.close()
+
+    def status(self):
+        return {"simulated": self.link.simulated, "armed": self.armed, "homed": self.homed,
+                "busy": self._depth > 0, "position": dict(self.position),
+                "actuators": dict(self.actuators),
+                "held": {str(n): dict(p) if p else None for n, p in self.held.items()},
+                "board_shift": list(self.board_shift),
+                "capabilities": sorted(self.caps), "camera": self.camera is not None}
+
+    # -- low level
+    def _send(self, line, timeout=60.0):
+        self._require_armed()
+        self._in_flight = True
+        try:
+            replies = self.link.command(line, timeout)
+        except LinkError as error:
+            self.homed = False
+            self.log("error", "%s: %s" % (line, error))
+            raise MachineError("main board: %s" % error) from error
+        finally:
+            self._in_flight = False
+        self._require_armed()
+        return replies
+
+    def _go(self, feed, **axes):
+        cfg = self.cfg
+        finite(**axes)
+        if not self.homed:
+            raise MachineError("not homed")
+        limits = {"X": (0, cfg.x_max), "Y": (0, cfg.y_max), "Z": (-cfg.z_max, cfg.z_max),
+                  "I": (-180, 180), "J": (-180, 180)}
+        for axis, value in axes.items():
+            low, high = limits[axis]
+            if not low <= value <= high:
+                raise MachineError("%s=%.2f is outside %g to %g" % (axis, value, low, high))
+        words = " ".join("%s%.4f" % item for item in axes.items())
+        self._send("G0 %s F%.0f" % (words, feed))
+        self.position.update(axes)
+
+    def _level(self):
+        if abs(self.position["Z"]) > 1e-6:
+            self._go(self.cfg.feed_z, Z=0.0)
+
+    def _travel(self, x, y, speed=100, **turn):
+        self._level()
+        self._go(self.cfg.feed_xy * self._speed(speed), X=x, Y=y, **turn)
+
+    def _nozzle_to(self, nozzle, x, y, speed=100, angle=None):
+        ox, oy = self.cfg.nozzle_offsets[nozzle]
+        turn = {} if angle is None else {self._turn_axis(nozzle): wrap(angle)}
+        self._travel(x - ox, y - oy, speed, **turn)
+
+    @staticmethod
+    def _speed(percent):
+        finite(speed=percent)
+        if not 1 <= percent <= 100:
+            raise MachineError("speed must be 1 to 100 percent")
+        return percent / 100.0
+
+    @staticmethod
+    def _turn_axis(nozzle):
+        return "I" if nozzle == 1 else "J"
+
+    def _check_nozzle(self, nozzle):
+        if nozzle not in (1, 2):
+            raise MachineError("nozzle must be 1 or 2")
+
+    def _lower(self, nozzle, height):
+        depth = self.cfg.touch_depth - height
+        self._go(self.cfg.feed_z, Z=-depth if nozzle == 1 else depth)
+
+    def _switch(self, name, on):
+        self._send("M800 %s%d" % (ACTUATORS[name], on))
+        self.actuators[name] = bool(on)
+
+    def _has_part(self, nozzle):
+        for line in self._send("M105 N%d" % nozzle):
+            match = re.match(r"ok [VW]:(\d)", line)
+            if match:
+                return match.group(1) == "1"
+        raise MachineError("no reading from the vacuum sensor")
+
+    def _feeder(self, slot):
+        if slot not in self.cfg.feeders:
+            raise MachineError("no feeder %s in the config" % slot)
+        return self.cfg.feeders[slot]
+
+    # -- operations
+    @operation
+    def home(self):
+        self._send("G28", timeout=120)
+        self.position = dict.fromkeys("XYZIJ", 0.0)
+        self.homed = True
+        self.log("home", "homed")
+        return self.status()
+
+    @operation
+    def move(self, x, y, speed=50):
+        """Point the down-looking camera at machine position x, y."""
+        self._travel(x, y, speed)
+        return dict(self.position)
+
+    @operation
+    def actuate(self, name, on):
+        if name not in ACTUATORS:
+            raise MachineError("unknown actuator; use one of " + ", ".join(sorted(ACTUATORS)))
+        self._switch(name, on)
+        return dict(self.actuators)
+
+    @operation
+    def feed(self, slot):
+        """Advance a tape feeder by one part with the needle."""
+        f = self._feeder(slot)
+        if f.kind != "tape":
+            raise MachineError("feeder %d is a tray; it does not advance" % slot)
+        nx, ny = self.cfg.needle_offset
+        peel = "peel_left" if f.peel == "L" else "peel_right"
+        self._travel(f.x - nx, f.y - ny)
+        self._send("M800 D1")
+        try:
+            self._switch(peel, True)
+            self._go(self.cfg.feed_drag, X=f.x - nx + f.drag)
+        finally:
+            # After a stop these are refused, which is right: a person looks.
+            if self.armed and self._stops == self._epoch:
+                self._switch(peel, False)
+                self._send("M800 D0")
+        return {"feeder": slot}
+
+    @operation
+    def pick(self, slot, nozzle, height=0.0, speed=100, check_vacuum=True):
+        self._check_nozzle(nozzle)
+        finite(height=height)
+        if not 0 <= height <= 12:
+            raise MachineError("height must be 0 to 12 mm")
+        if self.held[nozzle]:
+            raise MachineError("nozzle %d already holds a part" % nozzle)
+        f = self._feeder(slot)
+        for attempt in range(1, self.cfg.pick_attempts + 1):
+            x, y = f.x, f.y
+            if f.kind == "tape":
+                self.feed(slot)
+            else:
+                index = self.used[slot]
+                if index >= f.rows * f.columns:
+                    raise MachineError("feeder %d is empty; refill it, then reload it" % slot)
+                x += (index % f.columns) * f.pitch_x
+                y += (index // f.columns) * f.pitch_y
+            if not self.actuators["pump"]:
+                self._switch("pump", True)
+            self._nozzle_to(nozzle, x, y, speed, angle=0.0)
+            self._lower(nozzle, height)
+            self._switch("vacuum%d" % nozzle, True)
+            self._level()
+            if f.kind != "tape":
+                self.used[slot] += 1
+            if not check_vacuum or self._has_part(nozzle):
+                self.held[nozzle] = {"feeder": slot, "feeder_angle": f.angle, "measured": None}
+                self.log("pick", "picked from feeder %d with nozzle %d" % (slot, nozzle))
+                return {"nozzle": nozzle, "feeder": slot, "attempts": attempt,
+                        "vacuum_checked": check_vacuum}
+            self._switch("vacuum%d" % nozzle, False)
+            self.log("retry", "nothing picked from feeder %d (attempt %d)" % (slot, attempt))
+        raise PickFailed("feeder %d: no part after %d attempts" % (slot, self.cfg.pick_attempts))
+
+    @operation
+    def inspect(self, nozzle, footprint=None, angle=0.0):
+        """Measure a held part over the up-looking camera.
+
+        `angle` is the angle the part should end up at; it is turned there
+        first so the remaining correction is small.
+        """
+        self._check_nozzle(nozzle)
+        finite(angle=angle)
+        part = self.held[nozzle]
+        if not part:
+            raise MachineError("nozzle %d holds nothing" % nozzle)
+        if not self.camera:
+            raise MachineError("no camera link yet")
+        size = self.cfg.footprints.get(str(footprint or "").upper())
+        turn = wrap(angle - part["feeder_angle"])
+        self._nozzle_to(nozzle, *self.cfg.up_camera, angle=turn)
+        time.sleep(0 if self.link.simulated else self.cfg.settle_s)
+        for _ in range(self.cfg.vision_attempts):
+            self._require_armed()
+            seen = self.camera.inspect(nozzle, size)
+            error = wrap(seen["angle"] - angle)
+            good = (seen["confidence"] >= self.cfg.min_confidence
+                    and math.hypot(seen["x"], seen["y"]) <= self.cfg.max_correction_mm
+                    and abs(error) <= self.cfg.max_correction_deg)
+            if good:
+                # Offset from the nozzle axis, at the nozzle angle it was seen at.
+                part["measured"] = {"x": seen["x"], "y": seen["y"], "angle": wrap(seen["angle"]),
+                                    "nozzle_angle": turn, "confidence": seen["confidence"]}
+                self.log("vision", "measured part on nozzle %d: x %.3f, y %.3f, off by %.2f deg"
+                         % (nozzle, seen["x"], seen["y"], error))
+                return dict(part["measured"])
+        raise VisionRejected("part on nozzle %d rejected: x %.2f, y %.2f, off by %.1f deg, "
+                             "confidence %.2f" % (nozzle, seen["x"], seen["y"], error,
+                                                  seen["confidence"]))
+
+    @operation
+    def place(self, nozzle, x, y, rotation=0.0, height=0.0, speed=100):
+        """Place a held part at board coordinates, corrected if inspected."""
+        self._check_nozzle(nozzle)
+        finite(x=x, y=y, rotation=rotation, height=height)
+        cfg, part = self.cfg, self.held[nozzle]
+        if not part:
+            raise MachineError("nozzle %d holds nothing" % nozzle)
+        if not (0 <= x <= cfg.board_size[0] and 0 <= y <= cfg.board_size[1]):
+            raise MachineError("x, y is outside the board area")
+        if not 0 <= height <= 12:
+            raise MachineError("height must be 0 to 12 mm")
+        dx = dy = 0.0
+        turn = wrap(rotation - part["feeder_angle"])
+        seen = part["measured"]
+        if seen:
+            turn = wrap(seen["nozzle_angle"] + rotation - seen["angle"])
+            dx, dy = rotate(seen["x"], seen["y"], turn - seen["nozzle_angle"])
+        self._nozzle_to(nozzle, cfg.board_origin[0] + self.board_shift[0] + x - dx,
+                        cfg.board_origin[1] + self.board_shift[1] + y - dy, speed, angle=turn)
+        self._lower(nozzle, height)
+        self._release(nozzle)
+        self._level()
+        self._rest_rotation()
+        self.log("place", "placed at x %.2f, y %.2f, %g deg%s" % (x, y, rotation, "" if seen else
+                                                      " (not inspected)"))
+        return {"x": x, "y": y, "rotation": rotation, "corrected": bool(seen)}
+
+    def _release(self, nozzle):
+        # Keep the nozzle angle powered while the part lets go.
+        self._send("M800 E1")
+        self._switch("vacuum%d" % nozzle, False)
+        self.held[nozzle] = None
+
+    def _rest_rotation(self):
+        """Let the rotation drivers cool; left powered they overheat the head."""
+        if not any(self.held.values()):
+            self._send("M800 E0")
+
+    @operation
+    def discard(self, nozzle):
+        self._check_nozzle(nozzle)
+        self._nozzle_to(nozzle, *self.cfg.waste)
+        self._release(nozzle)
+        self._rest_rotation()
+        self.log("discard", "nozzle %d emptied over the waste box" % nozzle)
+        return {"nozzle": nozzle}
+
+    @operation
+    def locate_board(self, x, y):
+        """Correct the board position from a fiducial at board x, y."""
+        if not self.camera:
+            raise MachineError("no camera link yet")
+        cfg = self.cfg
+        self._travel(cfg.board_origin[0] + x, cfg.board_origin[1] + y)
+        seen = self.camera.find_fiducial()
+        if seen["confidence"] < cfg.min_confidence or math.hypot(seen["x"], seen["y"]) > 3:
+            raise VisionRejected("fiducial not found at %.2f, %.2f" % (x, y))
+        self.board_shift = (seen["x"], seen["y"])
+        self.log("fiducial", "board shifted by %.3f, %.3f" % self.board_shift)
+        return {"shift_x": seen["x"], "shift_y": seen["y"]}
+
+    def reload_feeder(self, slot):
+        self._feeder(slot)
+        with self._lock:
+            self.used[slot] = 0
+        self.log("feeder", "feeder %d marked full" % slot)
+        return {"feeder": slot}
+
+    def image(self, which):
+        if which not in ("up", "down"):
+            raise MachineError("camera must be up or down")
+        if not self.camera:
+            raise MachineError("no camera link yet")
+        return self.camera.image(which)

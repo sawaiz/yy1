@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+.pytest_cache/
+firmware/build/
+.DS_Store
+
+# Not published: NeoDen's firmware, and photos that show a private room
+backup/
+model/viewer.html
+docs/images/yy1-1645-front-left-high.jpg
+docs/images/yy1-1645-front-left-low.jpg
+docs/images/yy1-1645-head-front.jpg
+docs/images/yy1-1645-head-top.jpg
+docs/images/yy1-1645-right-feeders.jpg
+docs/images/yy1-1645-right-rear.jpg
+# Third-party photo: linked, not copied
+docs/images/published-main-board-mdepx.jpg
