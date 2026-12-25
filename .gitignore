@@ -4,8 +4,7 @@ __pycache__/
 firmware/build/
 .DS_Store
 
-# Not published: NeoDen's firmware, and photos that show a private room
-backup/
+# Not published: photos that show a private room
 model/viewer.html
 docs/images/yy1-1645-front-left-high.jpg
 docs/images/yy1-1645-front-left-low.jpg
@@ -16,6 +15,6 @@ docs/images/yy1-1645-right-rear.jpg
 # Third-party photo: linked, not copied
 docs/images/published-main-board-mdepx.jpg
 
-# Made by tools/stock from the private backup
+# Working copies made by tools/stock
 tools/stock/fw.bin
 tools/stock/d.pkl

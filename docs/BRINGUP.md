@@ -65,7 +65,7 @@ brew install open-ocd
 
 > **Done for SN 1645 on 25 Dec 2026.** The chip is an STM32F407 with 512 KB of flash and is **open** (`0x0fffaaed`).
 > Two matching reads are in `backup/stock-20261225-114907/`. They were taken without resetting or pausing the chip,
-> using pyOCD instead of the commands below. Still to do: a second copy off this Mac.
+> using pyOCD instead of the commands below. A copy is in this repository.
 
 ### Read the lock state
 
@@ -123,7 +123,7 @@ It is good only if **all** of these are true:
 - `cmp` prints nothing.
 - In the `xxd` line, the 4th byte is `20` or `10` and the 8th byte is `08`. All `ff` or all `00` is not a backup.
 
-Keep copies in two places, one of them not on this Mac. The files are NeoDen's, so keep them private.
+Keep copies in two places, one of them not on this Mac. The firmware is NeoDen's work, not covered by any licence here.
 
 Switch off, remove the probe, and check that the stock machine still homes and places normally.
 

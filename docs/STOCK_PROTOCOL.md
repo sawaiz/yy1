@@ -112,10 +112,10 @@ NeoDen's page layout lives in the display, not in this image, so page contents c
 
 ## Repeat the analysis
 
-The image isn't in this repository. Copy your own backup to `tools/stock/fw.bin`, then:
+From the top folder of this repository:
 
 ```bash
-cd tools/stock && pip install capstone unicorn && python mkdis.py && python frames.py && python checks.py
+cp backup/stock-20261225-114907/yy1-stock-a.bin tools/stock/fw.bin && cd tools/stock && pip install capstone unicorn && python mkdis.py && python frames.py && python checks.py
 ```
 
 `mkdis.py` disassembles, `frames.py` lists every camera command sent, `rng.py START-END` prints a range with names, and
