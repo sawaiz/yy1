@@ -7,7 +7,8 @@
   "empty": 44,
   "problem": 45,
   "stopped": 46,
-  "start": 47
+  "start": 47,
+  "shake": 48
  },
  "keys": {
   "1": "stop",
@@ -43,7 +44,10 @@
   "31": "tab_load",
   "32": "tab_move",
   "33": "tab_machine",
-  "34": "all_off"
+  "34": "all_off",
+  "35": "tab_shake",
+  "36": "shake",
+  "37": "shake_end"
  },
  "key_address": 12032,
  "library": 57,
@@ -740,6 +744,19 @@
    "align": 0,
    "file": 20,
    "first": 101
+  },
+  "shake_text": {
+   "kind": "text",
+   "address": 17664,
+   "words": 183,
+   "length": 60,
+   "x": 138,
+   "y": 402,
+   "width": 862,
+   "size": 36,
+   "align": 0,
+   "file": 20,
+   "first": 0
   }
  }
 }

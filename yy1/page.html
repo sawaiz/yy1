@@ -61,7 +61,7 @@ dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:
 <p class="dim">The YY1 can't tell what is in a slot. This list is what someone has confirmed.</p></section>
 <section data-tab="move" hidden><div class="grid"><div class="card"><h2 id="pos"></h2><div class="pad" id="pad"></div><div class="seg" id="steps" role="group" aria-label="Step size"></div></div><div><div id="nozzles"></div><div class="card row" style="justify-content:space-between"><b>Air pump</b><button class="switch" role="switch" data-switch="pump"></button></div></div></div></section>
 <section data-tab="machine" hidden><div class="card"><dl id="info"></dl></div><div class="card row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Agent control</b><div class="dim">An agent can work only while the machine is armed. It can never arm it.</div></div><button class="switch" role="switch" id="agent"></button></div>
- <div class="row" style="margin-bottom:14px"><button id="homeb" class="main">Home machine</button></div><div class="card"><h2>Recent events</h2><ul id="events"></ul></div></section>
+ <div class="row" style="margin-bottom:14px"><button id="homeb" class="main">Home machine</button></div><div class="card"><h2>Shake test</h2><p class="dim">Hard strokes in 8 directions, about 2 minutes, to film in slow motion so the vibration can be measured. Film a sharp mark on the head, close up, with the phone off the YY1 and its table. Someone has to be at the machine.</p><p id="shaketext"></p><div class="row"><button id="shake" class="main">Start shake test</button><button id="shakeend">End test</button></div></div><div class="card"><h2>Recent events</h2><ul id="events"></ul></div></section>
 </main>
 <dialog id="sheet" aria-labelledby="ask"><h1 id="ask">Ready to move?</h1><p>You may not be able to see the machine. It can start at any time once armed, and the only sure way to cut the motors is its power switch.</p><ul><li>Hands and tools are off the bed</li><li>The lid is closed</li><li>Someone can reach the power switch</li></ul><button id="armyes" class="main">Arm machine</button><button id="armno">Cancel</button></dialog>
 <script>
@@ -77,7 +77,7 @@ function show(t){tab=t;for(const s of document.querySelectorAll('[data-tab]'))s.
 for(const[k,v]of Object.entries(TABS)){const b=el('button');b.dataset.to=k;b.append(icon(k),v);b.onclick=()=>show(k);$('tabs').append(b)}
 $('save').onclick=()=>{token=$('token').value.trim();sessionStorage.setItem('yy1',token);last=0;$('events').replaceChildren();fail('');refresh()};
 $('token').onkeydown=e=>{if(e.key=='Enter')$('save').click()};
-on('stop',()=>call('stop',{}));on('homeb',()=>call('home',{}));on('agent',()=>call('agent',{on:!S.agent_allowed}));
+on('stop',()=>call('stop',{}));on('homeb',()=>call('home',{}));on('shake',()=>call('shake',{}));on('shakeend',()=>call('shake/end',{}));on('agent',()=>call('agent',{on:!S.agent_allowed}));
 on('arm',()=>$('arm').className=='on'?call('disarm',{}):$('sheet').showModal());on('armno',()=>$('sheet').close());on('armyes',async()=>{$('sheet').close();await call('arm',{confirmed:true})});
 const held=()=>{const h=[1,2].filter(n=>S.held[n]);return h.find(n=>S.held[n].for)||h[0]};
 on('discard',()=>call('discard/'+held(),{}));on('putback',()=>call('put_back/'+held(),{}));
@@ -117,6 +117,7 @@ function draw(){const p=job&&job.state=='paused'&&job.problem,busy=S.busy||job&&
   $('check').textContent=l&&w&&l.footprint==w.footprint&&l.verdict!='looking'?{good:'Camera check is good',unsure:"Camera isn't sure",bad:'Camera rejected it'}[l.verdict]+(l.size?', '+size(l.size):''):'';
   $('next').replaceChildren(...job.coming.slice(1).map(x=>{const li=el('li');li.append(el('span','grow',`${x.designator}  ${x.comment}`),el('span','dim','Slot '+x.feeder));return li}));
   $('go').hidden=job.state=='done'||job.state=='pausing'||!!p;$('go').textContent=job.state=='running'?'Pause':!S.armed?'Arm to start':!S.homed?'Home first':job.state=='paused'?'Continue':'Start';$('skip').hidden=job.state!='paused'||!!p}
+ $('shaketext').textContent=S.shake.text;$('shake').hidden=S.shake.running;$('shakeend').hidden=!S.shake.running;$('shake').disabled=!S.armed;
  const P=S.position;$('pos').textContent=`X ${P.X.toFixed(2)}   Y ${P.Y.toFixed(2)}   Z ${P.Z.toFixed(2)}`;
  for(const b of document.querySelectorAll('[data-switch]'))flip(b,S.actuators[b.dataset.switch],b.dataset.switch=='pump'?'Pump':'Vacuum');flip($('agent'),S.agent_allowed,'Agent');
  pairs('info',[['Machine',S.simulated?'Simulated':'YY1'],['Armed',S.armed?'Yes':'No'],['Homed',S.homed?'Yes':'No'],['Main board can',S.capabilities.join(', ')||'nothing extra']])}

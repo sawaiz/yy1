@@ -108,6 +108,7 @@ class JobRunner:
     def start(self, job_id):
         """Start a loaded job or resume a paused one."""
         job = self.get(job_id)
+        self.machine.refuse_while_shaking()
         with self._lock:
             if job.state not in ("ready", "paused"):
                 raise MachineError("job %d is %s" % (job.id, job.state))
@@ -123,6 +124,13 @@ class JobRunner:
             job.began = (time.monotonic(), job.index)
         threading.Thread(target=self._run, args=(job, self.machine._stops), daemon=True).start()
         return job
+
+    def shake(self):
+        """Start the shake test, unless a job is running."""
+        with self._lock:
+            if any(j.state in ("running", "pausing") for j in self.jobs.values()):
+                raise MachineError("a job is running")
+            self.machine.start_shake()
 
     def pause(self, job_id):
         """Pause once the current part is down."""

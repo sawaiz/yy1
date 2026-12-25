@@ -35,7 +35,7 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Pi mount | [Designed](#3d-models-and-printed-parts) and sliced; not fitted yet |
 | Down-camera (board marks), Wi-Fi inside the display | Not built |
 
-286 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
+293 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
 
 ## How it fits together
 
@@ -71,7 +71,7 @@ the tests count every step pulse.
 
 - X, Y and nozzle rotation move together in a straight line with smooth acceleration.
 - Each side of the gantry homes on its own switch. Homing refuses if they differ by over 3 mm.
-- Input shaping can cancel vibration after a move. It is off until measured with an accelerometer.
+- Input shaping can cancel vibration after a move. It is off until measured, with an accelerometer or by [filming the shake test](docs/IDEAS.md#3-measure-shaking-with-a-phone).
 - It shows its own [start page](docs/STARTUP.md) until the Pi is ready. Stop on the touchscreen works even if the Pi has frozen.
 - The last 16 events survive a crash, so there is something to look at afterwards.
 - Nothing moves at power-up, out of range, or sideways with a nozzle down.

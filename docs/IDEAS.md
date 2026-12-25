@@ -44,18 +44,26 @@ This measures the head **over the camera**. It doesn't say where the board is; t
 
 ## 3. Measure shaking with a phone
 
-**For:** input shaping without an accelerometer. **Needs:** the Debug Probe, and someone at the power switch.
+**For:** input shaping without an accelerometer. **Needs:** someone at the power switch, and our firmware running.
 
-[`tools/bench/shake.py`](../tools/bench/shake.py) makes short, hard strokes in X and Y at three places each, still for 1.2 s after every stop.
-Built, tried in simulation only.
+**On either screen: Machine, then Shake test.** Arm the YY1, then start. It homes, counts down 10 seconds for you to start filming, then
+makes 40 mm strokes around the middle of the bed in 8 directions: X, Y, and both together at 45, 135, 30, 60, 120 and 150 degrees. Each
+direction gets a buzz and then 6 strokes, with 1.2 s of stillness after each. It takes about 2 minutes, all in one video. "End test" ends it
+after the current stroke. Stop and Disarm work as always.
 
-- **Film at 240 pictures a second**, close up, on a sharp black and white mark on the head. Mark something fixed in the same view, to
-  subtract the phone's own shake. The phone must not touch the YY1 or its table.
-- **Film X strokes and Y strokes separately**, square to the movement, with a ruler in view.
+Nothing else can move meanwhile, it won't start with a part held or a job running, and agents can't start it. Home the machine
+afterwards, because hard strokes can lose steps. Without the Pi, [`tools/bench/shake.py`](../tools/bench/shake.py) runs the same strokes
+through the Debug Probe. Tried in simulation only.
+
+- **Film at 240 pictures a second**, close up, on a sharp black and white mark on the head. The view has to cover about 60 mm. Mark
+  something fixed in the same view, to subtract the phone's own shake. The phone must not touch the YY1 or its table.
+- **Film from straight above** if you can, with a ruler in view: only then are all directions seen equally well.
+- X and Y alone give the settings. The slanted strokes check that they still hold when both move, and show whether one shakes the other.
+- One place only: it doesn't show how the shaking differs near the edges of the bed.
 - What it gives: frequency up to about 100 Hz, and how fast the shaking dies away. Those are the two numbers `M593` needs.
 - Expected movement is only 0.02 to 0.1 mm *(simulated)*, so the mark should fill much of the picture.
 - **Sound** is a cross-check. Motors and drivers are loud at their step rate, which hides the head's own low note. The buzz before each
-  group marks the start in both picture and sound.
+  direction marks the start in both picture and sound.
 - It does not calibrate positions. A phone picture has no reliable scale over the whole bed.
 
 An accelerometer stays more exact, and measures the head directly.
@@ -89,4 +97,4 @@ The Zero W has one slow core. It is good at small sums and at remembering, and m
 
 1. Record boxes from a held nRF9151 while turning it (1), together with the nozzle axis (2)
 2. Save the job's place, and learn per part (4)
-3. Film the shake pattern (3)
+3. Film the shake test (3)

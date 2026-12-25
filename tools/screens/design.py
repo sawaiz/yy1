@@ -14,8 +14,8 @@ BLACK, RAISED, LINE = "#000000", "#1a201d", "#2c3530"
 WHITE, SOFT, GREEN, BRIGHT = "#f4f7f5", "#a3aea8", "#17653a", "#58c486"
 RED, AMBER, WAITING = "#9c1f1f", "#f0a630", "#5a655f"
 SMALLEST = 72
-JOB, LOAD, MOVE, MACHINE, EMPTY, PROBLEM, STOPPED, START = range(40, 48)
-PAGES = {"job": JOB, "load": LOAD, "move": MOVE, "machine": MACHINE, "empty": EMPTY, "problem": PROBLEM, "stopped": STOPPED, "start": START}
+JOB, LOAD, MOVE, MACHINE, EMPTY, PROBLEM, STOPPED, START, SHAKE = range(40, 49)
+PAGES = {"job": JOB, "load": LOAD, "move": MOVE, "machine": MACHINE, "empty": EMPTY, "problem": PROBLEM, "stopped": STOPPED, "start": START, "shake": SHAKE}
 PRESSED = 20                    # the pressed look of page 40 is picture 60, and so on
 ICON_FILE = 61
 BIG_FILE = 18                   # large figures
@@ -25,7 +25,7 @@ KEYS = 0x2F00                   # every tap reports its key number here
 TABS = ((JOB, "Job", "job"), (LOAD, "Load", "reel"), (MOVE, "Move", "move"), (MACHINE, "Machine", "gear"))
 KEY_NAMES = ["", "stop", "arm", "main", "skip", "previous", "loaded", "discard", "x-", "x+", "y-", "y+", "home", "step0", "step1", "step2",
              "vacuum1", "vacuum2", "pump", "up1", "down1", "left1", "right1", "up2", "down2", "left2", "right2", "retry", "stop_job", "agent"] \
-    + ["tab_%s" % t[1].lower() for t in TABS] + ["all_off"]
+    + ["tab_%s" % t[1].lower() for t in TABS] + ["all_off", "tab_shake", "shake", "shake_end"]
 KEY = {n: i for i, n in enumerate(KEY_NAMES) if n}
 ART = {
     "play": '<path d="M7 4l13 8-13 8z" fill="C" stroke="none"/>', "pause": '<path d="M8 5v14M16 5v14" stroke-width="4"/>',
@@ -147,9 +147,9 @@ class Page:
         self.touch.append(struct.pack(">8H", self.number, x, y, x + w, y + h, page if page else 0xFF00, self.number + PRESSED, 0xFE05)
                           + b"\xfe" + struct.pack(">HBH", KEYS, 0, KEY[key]) + bytes(10))
 
-    def button(self, key, x, y, w, h, text, symbol=None, fill=RAISED, size=26):
+    def button(self, key, x, y, w, h, text, symbol=None, fill=RAISED, size=26, page=None):
         body = place(x, y, face(w, h, text, symbol, fill, WHITE, size))
-        self.tap(key, x, y, w, h, None, body, body + rect(x, y, w, h, "#ffffff", 'fill-opacity="0.25"'))
+        self.tap(key, x, y, w, h, page, body, body + rect(x, y, w, h, "#ffffff", 'fill-opacity="0.25"'))
 
     def switch(self, key, x, y, w, h, faces):
         """A button whose face depends on a live number. The picture is drawn over the pressed look, so only its edge would flash."""
@@ -262,7 +262,8 @@ def design():
     p.back.append(label(138, 380, "An agent can work only while the YY1 is armed.", 22, SOFT) + label(138, 410, "It can never arm it.", 22, SOFT))
     p.switch("agent", 714, 314, 286, 100, onoff(286, 100, "Agent"))
     p.line(114, 440, 910, 2)
-    p.button("home", 138, 480, 862, 100, "Home machine", "home", GREEN, 32)
+    p.button("home", 138, 480, 560, 100, "Home machine", "home", GREEN, 32)
+    p.button("tab_shake", 714, 480, 286, 100, "Shake test", "next", page=SHAKE)
 
     p = Page(d, EMPTY, JOB)
     p.back.append(label(138, 180, "No job yet", 56, WHITE, 500) + label(138, 236, "Send a placement file from your phone or computer:", 26, SOFT))
@@ -312,6 +313,18 @@ def design():
         p.line(114, y + 46, 910, 1)
     p.text("boot_version", 138, 444, 862, 24, SOFT)
     p.button("all_off", 138, 484, 862, 96, "Switch motors, pump and vacuum off", "power", RAISED, 28)
+
+    p = Page(d, SHAKE, MACHINE)             # last, so that everything above keeps its address
+    p.back.append(label(138, 138, "Shake test", 44, WHITE, 500))
+    p.back.append(label(138, 184, "Hard strokes in 8 directions to film in one go, about 2 minutes.", 24, SOFT))
+    p.line(114, 214, 910, 2)
+    for i, t in enumerate(("1.  Film a sharp mark on the head in slow motion, close up.", "2.  Keep the phone off the YY1 and its table.",
+                           "3.  Clear the bed, close the lid and tap Arm.")):
+        p.back.append(label(138, 262 + i * 44, t, 28))
+    p.line(114, 380, 910, 2)
+    p.text("shake_text", 138, 402, 862, 36)
+    p.button("shake", 138, 484, 570, 96, "Start shake test", "play", GREEN, 32)
+    p.button("shake_end", 722, 484, 278, 96, "End test")
     return d
 
 

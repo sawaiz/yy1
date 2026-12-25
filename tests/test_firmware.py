@@ -1,7 +1,6 @@
 """The real firmware core, compiled for this computer, driven over its serial protocol."""
 import math
 import subprocess
-import sys
 import threading
 import time
 
@@ -473,11 +472,10 @@ def test_a_jogged_motor_is_switched_off_too(fw):
 
 
 def test_the_shake_pattern_is_accepted_and_stays_inside(fw):
-    sys.path.insert(0, str(FIRMWARE.parent / "tools/bench"))
-    from shake import pattern
+    from yy1.shake import lines
     f = fw(speed=1000)
-    for line, _, _ in pattern():
+    for line in ["M593 X0 Y0", "G28", *lines()]:
         f(line, 120)
-        if line.startswith("G0"):
+        if line.startswith("G0"):                # all in view of one camera
             at = f.values("M114")
-            assert 30 <= at["X"] <= 334 and 30 <= at["Y"] <= 338 and at["Z"] == 0
+            assert 160 <= at["X"] <= 204 and 162 <= at["Y"] <= 206 and at["Z"] == 0

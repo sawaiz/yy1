@@ -44,7 +44,7 @@ def test_nothing_of_neodens_changes():
     screens = design.design().pages
     before, _ = build.touch_records(touch)
     after, _ = build.touch_records(build.add_touch(touch, screens))
-    assert [r for r in after if r[1] not in range(40, 48)] == before
+    assert [r for r in after if r[1] not in range(40, 49)] == before
     assert len(after) == len(before) + sum(len(s.touch) for s in screens)
     new = build.add_fields(fields, screens)
     assert new[:16 + 4 * 40] == fields[:16 + 4 * 40]

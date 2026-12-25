@@ -137,7 +137,7 @@ def example():
                 load_count="3 of 7 loaded", slot="14", load_part="100 nF", load_value="C0402, 12 needed", load_kind="Tape, 2 mm for each part", load_turn="Turned 90 degrees",
                 tape=1, load_tip=0, slots=slots({1, 2, 3, 5, 9, 27, 28, 30}, {14, 15, 31, 40}, 14),
                 position="X 120.00  Y 210.00  Z 0.00", step_size=1, vacuum1=0, vacuum2=1, pump=1,
-                address="http://yy1.local", wifi="Connected", mainboard="Our firmware 0.3", agent=1,
+                address="http://yy1.local", wifi="Connected", shake_text="Homes first, then counts down 10 seconds.", mainboard="Our firmware 0.6", agent=1,
                 problem=1, detail1="Right size not seen often enough. The part is still held.", detail2="32 of 49 placed, about 6 min left",
                 expected="12.1 x 11.1 mm", measured="8.4 x 3.0 mm", holding="2, has a part", discard=2, retry=1, reason="Stopped from the touchscreen",
                 boot_time="0:42", boot_version="Firmware 0.6, last start: power", lamp_headline=0, boot_headline="Starting the controller",

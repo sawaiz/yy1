@@ -2,7 +2,7 @@
 
     python tools/screens/build.py BACKUP_FOLDER OUTPUT_FOLDER
 
-Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 47, with their pressed looks at 60 to 67. Pictures go in
+Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 48, with their pressed looks at 60 to 68. Pictures go in
 blank files 57 to 59, icons in blank file 61, letters in blank files 18 to 21, and entries are added after NeoDen's own in files 13 (touch) and 14 (fields). No existing
 entry is changed. Addresses are written to yy1/touchscreen.json, which the display driver reads,
 and for the start page to firmware/src/screen_map.h.

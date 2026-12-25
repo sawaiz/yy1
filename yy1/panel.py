@@ -118,6 +118,10 @@ class Panel:
             m.jog("turn" + key[-1], step if key.startswith("left") else -step)
         elif key in ("vacuum1", "vacuum2", "pump"):
             m.actuate(key, not m.actuators[key])
+        elif key == "shake":
+            self.jobs.shake()
+        elif key == "shake_end":
+            m.end_shake()
         elif key == "discard":
             n = self._holding()
             if not n:
@@ -187,6 +191,8 @@ class Panel:
         m = self.machine
         if m.stopped:
             return 5
+        if m.shaking:
+            return 2
         if job and job.state == "paused":
             return 4 if job.problem else 3
         if m._depth or job and job.state in ("running", "pausing"):
@@ -209,7 +215,7 @@ class Panel:
         p = m.position
         note = self.note[1] if self.screen.clock() < self.note[0] else ""
         held = self._holding()
-        out = {**self.fixed, **({} if m.connected else {"mainboard": "Not answering"}), "state": self._state(job), "arm": m.armed, "step_size": self.step, "agent": m.agent_allowed,
+        out = {**self.fixed, **({} if m.connected else {"mainboard": "Not answering"}), "state": self._state(job), "arm": m.armed, "step_size": self.step, "shake_text": m.shake_text, "agent": m.agent_allowed,
                "banner": sentence(note) or (job.name if job else ""), "reason": sentence(m.stopped),
                "position": "X %.2f  Y %.2f  Z %.2f" % (p["X"], p["Y"], p["Z"]),
                "discard": 0 if not held else 2 if m.held[held]["tray"] else 1, "holding": "%d, has a part" % held if held else "Empty",

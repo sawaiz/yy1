@@ -17,6 +17,7 @@ import secrets
 import threading
 import time
 
+from . import shake
 from .link import HEARTBEAT, STOP, LinkError
 from .rack import NozzleProblem, Rack
 from .sim import rotate, wrap
@@ -56,7 +57,8 @@ class PartLost(MachineError):
 
 DOING = {"home": "Homing", "move": "Moving", "jog": "Moving", "feed": "Advancing the tape", "pick": "Picking up",
          "_inspect": "Checking with the camera", "place": "Placing", "discard": "Throwing the part away",
-         "locate_board": "Finding the board", "change_nozzle": "Changing the nozzle", "rehearse_change": "Rehearsing a nozzle change"}
+         "locate_board": "Finding the board", "change_nozzle": "Changing the nozzle", "rehearse_change": "Rehearsing a nozzle change",
+         "_shake": "Shake test"}
 HOLDER_X = {True: {1: 0.0, 2: 0.0, 3: 47.5}, False: {1: -15.0, 2: 15.0, 3: 32.5}}      # open point, place; from the gap
 HEALTH_S = 5.0                   # how often to ask the main board how it is
 JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
@@ -66,6 +68,7 @@ def operation(method):
     """One operation at a time, armed only, never carried on past a stop."""
     @functools.wraps(method)
     def wrapper(self, *args, **kwargs):
+        self.refuse_while_shaking()      # nothing may wait behind the test and then move by surprise
         with self._lock:
             outermost = self._depth == 0
             if outermost:
@@ -135,6 +138,9 @@ class Machine:
         self.events = collections.deque(maxlen=500)
         self._event_id = 0
         self._closing = threading.Event()
+        self._shaker = None                   # the thread that runs the shake test
+        self._shake_end = False
+        self.shake_text = "Homes first, then counts down %d seconds." % shake.COUNTDOWN
         self._new_code()
         threading.Thread(target=self._heart, daemon=True).start()
         threading.Thread(target=self._housekeeping, daemon=True).start()
@@ -307,6 +313,7 @@ class Machine:
                 "actuators": dict(self.actuators),
                 "held": {str(n): dict(p) if p else None for n, p in self.held.items()},
                 "board_shift": list(self.board_shift), "rack": self.rack and self.rack.as_dict(),
+                "shake": {"running": self.shaking, "text": self.shake_text},
                 "connected": self.connected, "board": dict(self.board),
                 "capabilities": sorted(self.caps), "camera": self.camera is not None}
 
@@ -765,6 +772,81 @@ class Machine:
         rack.begin("")
         self.log("nozzle", "rehearsed place %d with head %d, %g mm deep" % (place, nozzle, depth))
         return dict(self.position)
+
+    # -- shake test
+    @property
+    def shaking(self):
+        return self._shaker is not None
+
+    def refuse_while_shaking(self):
+        if self.shaking and threading.current_thread() is not self._shaker:
+            raise MachineError("the shake test is running")
+
+    def start_shake(self):
+        """Strokes in several directions for a person to film. Returns at once. Use JobRunner.shake, which also looks at the jobs."""
+        self.refuse_while_shaking()
+        if not self._lock.acquire(timeout=1):
+            raise MachineError("the machine is busy")
+        try:
+            self.refuse_while_shaking()
+            if not self.armed:
+                raise NotArmed("not armed: a person must arm it")
+            if any(self.held.values()):
+                raise MachineError("a part is still held")
+            self._shake_end, self.shake_text = False, "Homing first"
+            self._shaker = threading.Thread(target=self._shake_thread, args=(self._stops,), daemon=True)
+            self._shaker.start()
+        finally:
+            self._lock.release()
+
+    def end_shake(self):
+        """End the test after the stroke that is under way. The machine stays armed."""
+        self._shake_end = True
+
+    def _shake_thread(self, stops):
+        text = "Ended early. Home the machine before the next job."
+        try:
+            if stops == self._stops and self._shake():
+                text = "Finished. Home the machine before the next job."
+        except MachineError as error:
+            self.log("shake", "shake test ended: %s" % error)
+            if self.armed:
+                text = "Ended: %s" % error
+        except Exception as error:
+            self.log("error", "shake test: %r" % error)
+        finally:
+            self.homed = False                # hard strokes can lose steps
+            self.shake_text = text
+            self._shaker = None
+
+    def _shake_wait(self, seconds):
+        """True once the time is up, False if a person ended the test."""
+        end = time.monotonic() + seconds
+        while not self._shake_end and time.monotonic() < end:
+            self._require_armed()
+            time.sleep(min(.05, max(0, end - time.monotonic())))
+        return not self._shake_end
+
+    @operation
+    def _shake(self):
+        self.home()
+        if "shaper" in self.caps:
+            self._send("M593 X0 Y0")          # the shaking itself is what we want to see
+        for left in range(shake.COUNTDOWN, 0, -1):
+            self.shake_text = "Start filming. The strokes begin in %d" % left
+            if not self._shake_wait(1):
+                return False
+        self.log("shake", "shake test started")
+        for what, target, feed, n in shake.strokes():
+            self.shake_text = "Direction %d of %d. Keep filming." % (n, len(shake.ANGLES))
+            if what == "buzz":
+                self._send("M800 S1 Q150")
+            else:
+                self._go(feed, **target)
+            if not self._shake_wait(shake.PAUSE):
+                return False
+        self.log("shake", "shake test finished")
+        return True
 
     @operation
     def locate_board(self, x, y):

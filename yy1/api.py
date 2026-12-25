@@ -218,9 +218,9 @@ class Guard:
     """Token check and body limit for every /api and /mcp request.
 
     A person's token opens everything. An agent's token cannot arm the machine, lift the agent switch or
-    vouch for the nozzles.
+    vouch for the nozzles, or start the shake test, which someone has to film.
     """
-    people_only = ("/api/arm", "/api/agent", "/api/nozzles", "/api/nozzles/checked", "/api/nozzles/free", "/api/nozzles/rehearse")
+    people_only = ("/api/arm", "/api/agent", "/api/nozzles", "/api/nozzles/checked", "/api/nozzles/free", "/api/nozzles/rehearse", "/api/shake")
 
     def __init__(self, app, token, agent_token, machine):
         self.app, self.machine = app, machine
@@ -336,6 +336,16 @@ def create_app(machine, token, agent_token=None, loading=None):
     @app.post("/api/home")
     def home():
         return machine.home()
+
+    @app.post("/api/shake")
+    def shake():
+        jobs.shake()
+        return machine.status()["shake"]
+
+    @app.post("/api/shake/end")
+    def end_shake():
+        machine.end_shake()
+        return machine.status()["shake"]
 
     @app.post("/api/move")
     def move(b: Move):
