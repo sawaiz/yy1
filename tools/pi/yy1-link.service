@@ -4,6 +4,8 @@ Description=YY1 main board link over D C G
 [Service]
 ExecStart=/usr/bin/python3 -u /opt/yy1/tools/pi/link.py
 Restart=always
+# Stop only link.py: it ends OpenOCD and lets go of the pins, which needs a helper that must not be stopped too.
+KillMode=mixed
 RestartSec=15
 # Commands to the machine must not wait for the web page.
 Nice=-10
