@@ -1,14 +1,13 @@
 """Draw our pages with example values, as the display should show them.
 
     python tools/screens/preview.py OUTPUT_FOLDER
-
-The built-in display font is replaced by Menlo, so live text looks smoother here than on the screen.
 """
 import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parents[2]))
 import design  # noqa: E402
+import font  # noqa: E402
 from yy1 import touchscreen  # noqa: E402
 
 
@@ -20,13 +19,14 @@ def draw(d, page, values):
             continue
         if kind == "text":
             x, y, w, size, colour, align = a
-            at, anchor = ((x, "start"), (x + w, "end"), (x + w / 2, "middle"))[align]
-            out += '<text x="%g" y="%g" font-family="Menlo, monospace" font-size="%g" fill="%s" text-anchor="%s">%s</text>' % (at, y + size * .88, size * .83, colour, anchor, design.escape(v))
+            place = next(n for n, i in d.live.items() if (n == name or i.get("same_as") == name) and (i["x"], i["y"]) == (x, y))
+            out += "".join('<text x="%g" y="%g" font-size="%g" fill="%s">%s</text>' % (at, y + round(size * .9), font.POINT[size], colour, design.escape(c))
+                           for c, at in touchscreen.typeset(d.live[place], v))
         elif kind == "state" and 0 <= v < d.live[name]["count"]:
             out += design.place(a[0], a[1], d.icons[d.live[name]["first"] + v][2])
         elif kind == "number":
-            x, y, font, right = a
-            f, s = d.live[font], str(v)
+            x, y, digits, right = a
+            f, s = d.live[digits], str(v)
             x -= f["width"] * len(s) if right else 0
             out += "".join(design.place(x + i * f["width"], y, d.icons[f["first"] + int(c)][2]) for i, c in enumerate(s))
         elif kind == "drawing":

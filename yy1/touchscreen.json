@@ -61,298 +61,529 @@
   },
   "job": {
    "kind": "text",
-   "address": 8194,
-   "words": 32,
-   "length": 60
+   "address": 12288,
+   "words": 183,
+   "length": 60,
+   "x": 164,
+   "y": 112,
+   "width": 812,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 0
   },
   "placed": {
    "kind": "number",
-   "address": 8226,
+   "address": 8194,
    "words": 1
   },
   "total": {
    "kind": "number",
-   "address": 8228,
+   "address": 8196,
    "words": 1
   },
   "left": {
    "kind": "text",
-   "address": 8230,
-   "words": 32,
-   "length": 25
+   "address": 12472,
+   "words": 105,
+   "length": 34,
+   "x": 676,
+   "y": 160,
+   "width": 300,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 101
   },
   "rejects": {
    "kind": "text",
-   "address": 8262,
-   "words": 32,
-   "length": 25
+   "address": 12578,
+   "words": 105,
+   "length": 34,
+   "x": 676,
+   "y": 196,
+   "width": 300,
+   "size": 24,
+   "align": 1,
+   "file": 20,
+   "first": 0
   },
   "progress": {
    "kind": "blocks",
-   "address": 8294,
+   "address": 8198,
    "words": 9,
    "most": 1
   },
   "part": {
    "kind": "text",
-   "address": 8304,
-   "words": 32,
-   "length": 28
+   "address": 12684,
+   "words": 120,
+   "length": 39,
+   "x": 164,
+   "y": 362,
+   "width": 452,
+   "size": 32,
+   "align": 0,
+   "file": 20,
+   "first": 101
   },
   "where": {
    "kind": "text",
-   "address": 8336,
-   "words": 32,
-   "length": 37
+   "address": 12804,
+   "words": 159,
+   "length": 52,
+   "x": 164,
+   "y": 408,
+   "width": 452,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 0
   },
   "step": {
    "kind": "text",
-   "address": 8368,
-   "words": 32,
-   "length": 37
+   "address": 12964,
+   "words": 159,
+   "length": 52,
+   "x": 164,
+   "y": 446,
+   "width": 452,
+   "size": 24,
+   "align": 0,
+   "file": 21,
+   "first": 0
   },
   "next1": {
    "kind": "text",
-   "address": 8400,
-   "words": 32,
-   "length": 24
+   "address": 13124,
+   "words": 105,
+   "length": 34,
+   "x": 680,
+   "y": 364,
+   "width": 296,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 101
   },
   "next2": {
    "kind": "text",
-   "address": 8432,
-   "words": 32,
-   "length": 24
+   "address": 13230,
+   "words": 105,
+   "length": 34,
+   "x": 680,
+   "y": 406,
+   "width": 296,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 101
   },
   "next3": {
    "kind": "text",
-   "address": 8464,
-   "words": 32,
-   "length": 24
+   "address": 13336,
+   "words": 105,
+   "length": 34,
+   "x": 680,
+   "y": 448,
+   "width": 296,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 101
   },
   "main": {
    "kind": "state",
-   "address": 8496,
+   "address": 8208,
    "words": 1,
    "first": 30,
    "count": 5
   },
   "slot": {
    "kind": "number",
-   "address": 8498,
+   "address": 8210,
    "words": 1
   },
   "load_count": {
    "kind": "text",
-   "address": 8500,
-   "words": 32,
-   "length": 30
+   "address": 13442,
+   "words": 126,
+   "length": 41,
+   "x": 300,
+   "y": 112,
+   "width": 360,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 0
   },
   "tape": {
    "kind": "state",
-   "address": 8532,
+   "address": 8212,
    "words": 1,
    "first": 35,
    "count": 4
   },
   "load_part": {
    "kind": "text",
-   "address": 8534,
-   "words": 32,
-   "length": 31
+   "address": 13568,
+   "words": 132,
+   "length": 43,
+   "x": 164,
+   "y": 262,
+   "width": 496,
+   "size": 32,
+   "align": 0,
+   "file": 20,
+   "first": 101
   },
   "load_value": {
    "kind": "text",
-   "address": 8566,
-   "words": 32,
-   "length": 41
+   "address": 13700,
+   "words": 174,
+   "length": 57,
+   "x": 164,
+   "y": 302,
+   "width": 496,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 0
   },
   "load_kind": {
    "kind": "text",
-   "address": 8598,
-   "words": 32,
-   "length": 33
+   "address": 13874,
+   "words": 138,
+   "length": 45,
+   "x": 264,
+   "y": 360,
+   "width": 396,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 101
   },
   "load_turn": {
    "kind": "text",
-   "address": 8630,
-   "words": 32,
-   "length": 33
+   "address": 14012,
+   "words": 138,
+   "length": 45,
+   "x": 264,
+   "y": 406,
+   "width": 396,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 101
   },
   "load_tip": {
    "kind": "state",
-   "address": 8662,
+   "address": 8214,
    "words": 1,
    "first": 39,
    "count": 3
   },
   "slots": {
    "kind": "blocks",
-   "address": 8664,
+   "address": 8216,
    "words": 304,
    "most": 60
   },
   "outline": {
    "kind": "frames",
-   "address": 8968,
+   "address": 8520,
    "words": 14,
    "most": 2
   },
   "verdict": {
    "kind": "state",
-   "address": 8982,
+   "address": 8534,
    "words": 1,
    "first": 42,
    "count": 4
   },
   "seen_part": {
    "kind": "text",
-   "address": 8984,
-   "words": 32,
-   "length": 19
+   "address": 14150,
+   "words": 84,
+   "length": 27,
+   "x": 744,
+   "y": 191,
+   "width": 236,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 101
   },
   "expected": {
    "kind": "text",
-   "address": 9016,
-   "words": 32,
-   "length": 19
+   "address": 14234,
+   "words": 84,
+   "length": 27,
+   "x": 744,
+   "y": 231,
+   "width": 236,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 101
   },
   "measured": {
    "kind": "text",
-   "address": 9048,
-   "words": 32,
-   "length": 19
+   "address": 14318,
+   "words": 84,
+   "length": 27,
+   "x": 744,
+   "y": 271,
+   "width": 236,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 101
   },
   "offset": {
    "kind": "text",
-   "address": 9080,
-   "words": 32,
-   "length": 19
+   "address": 14402,
+   "words": 84,
+   "length": 27,
+   "x": 744,
+   "y": 311,
+   "width": 236,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 101
   },
   "turned": {
    "kind": "text",
-   "address": 9112,
-   "words": 32,
-   "length": 19
+   "address": 14486,
+   "words": 84,
+   "length": 27,
+   "x": 744,
+   "y": 351,
+   "width": 236,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 101
   },
   "vacuum": {
    "kind": "text",
-   "address": 9144,
-   "words": 32,
-   "length": 19
+   "address": 14570,
+   "words": 84,
+   "length": 27,
+   "x": 744,
+   "y": 391,
+   "width": 236,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 101
   },
   "look_note1": {
    "kind": "text",
-   "address": 9176,
-   "words": 32,
-   "length": 34
+   "address": 14654,
+   "words": 147,
+   "length": 48,
+   "x": 636,
+   "y": 432,
+   "width": 348,
+   "size": 20,
+   "align": 0,
+   "file": 21,
+   "first": 101
   },
   "look_note2": {
    "kind": "text",
-   "address": 9208,
-   "words": 32,
-   "length": 34
+   "address": 14802,
+   "words": 147,
+   "length": 48,
+   "x": 636,
+   "y": 460,
+   "width": 348,
+   "size": 20,
+   "align": 0,
+   "file": 21,
+   "first": 101
   },
   "position": {
    "kind": "text",
-   "address": 9240,
-   "words": 32,
-   "length": 31
+   "address": 14950,
+   "words": 132,
+   "length": 43,
+   "x": 164,
+   "y": 108,
+   "width": 372,
+   "size": 24,
+   "align": 2,
+   "file": 19,
+   "first": 0
   },
   "step_size": {
    "kind": "state",
-   "address": 9272,
+   "address": 8536,
    "words": 1,
    "first": 46,
    "count": 3
   },
   "vacuum1": {
    "kind": "state",
-   "address": 9274,
+   "address": 8538,
    "words": 1,
    "first": 49,
    "count": 2
   },
   "vacuum2": {
    "kind": "state",
-   "address": 9276,
+   "address": 8540,
    "words": 1,
    "first": 51,
    "count": 2
   },
   "pump": {
    "kind": "state",
-   "address": 9278,
+   "address": 8542,
    "words": 1,
    "first": 53,
    "count": 2
   },
   "address": {
    "kind": "text",
-   "address": 9280,
-   "words": 32,
-   "length": 48
+   "address": 15082,
+   "words": 183,
+   "length": 60,
+   "x": 400,
+   "y": 115,
+   "width": 576,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 0
   },
   "wifi": {
    "kind": "text",
-   "address": 9312,
-   "words": 32,
-   "length": 48
+   "address": 15266,
+   "words": 183,
+   "length": 60,
+   "x": 400,
+   "y": 181,
+   "width": 576,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 0
   },
   "mainboard": {
    "kind": "text",
-   "address": 9344,
-   "words": 32,
-   "length": 48
+   "address": 15450,
+   "words": 183,
+   "length": 60,
+   "x": 400,
+   "y": 247,
+   "width": 576,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 0
   },
   "agent": {
    "kind": "text",
-   "address": 9376,
-   "words": 32,
-   "length": 32
+   "address": 15634,
+   "words": 138,
+   "length": 45,
+   "x": 400,
+   "y": 313,
+   "width": 392,
+   "size": 24,
+   "align": 1,
+   "file": 19,
+   "first": 0
   },
   "agent_on": {
    "kind": "state",
-   "address": 9408,
+   "address": 8544,
    "words": 1,
    "first": 55,
    "count": 2
   },
   "hold": {
    "kind": "blocks",
-   "address": 9410,
+   "address": 8546,
    "words": 9,
    "most": 1
   },
+  "address@46": {
+   "kind": "text",
+   "address": 15772,
+   "words": 162,
+   "length": 53,
+   "x": 260,
+   "y": 366,
+   "width": 620,
+   "size": 32,
+   "align": 2,
+   "file": 20,
+   "first": 101,
+   "same_as": "address"
+  },
   "problem": {
    "kind": "state",
-   "address": 9420,
+   "address": 8556,
    "words": 1,
    "first": 57,
    "count": 5
   },
   "detail1": {
    "kind": "text",
-   "address": 9422,
-   "words": 32,
-   "length": 50
+   "address": 15934,
+   "words": 183,
+   "length": 60,
+   "x": 164,
+   "y": 226,
+   "width": 812,
+   "size": 32,
+   "align": 0,
+   "file": 20,
+   "first": 101
   },
   "detail2": {
    "kind": "text",
-   "address": 9454,
-   "words": 32,
-   "length": 60
+   "address": 16118,
+   "words": 183,
+   "length": 60,
+   "x": 164,
+   "y": 276,
+   "width": 812,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 0
   },
   "detail3": {
    "kind": "text",
-   "address": 9486,
-   "words": 32,
-   "length": 60
+   "address": 16302,
+   "words": 183,
+   "length": 60,
+   "x": 164,
+   "y": 312,
+   "width": 812,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 0
   },
   "reason": {
    "kind": "text",
-   "address": 9518,
-   "words": 32,
-   "length": 60
+   "address": 16486,
+   "words": 183,
+   "length": 60,
+   "x": 164,
+   "y": 300,
+   "width": 812,
+   "size": 24,
+   "align": 2,
+   "file": 19,
+   "first": 0
   }
  }
 }

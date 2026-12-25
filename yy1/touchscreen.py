@@ -6,10 +6,15 @@ machine: the arm button only reports that it was held long enough, and the calle
 import json
 import struct
 import time
+import unicodedata
 from pathlib import Path
 
 MAP = json.loads(Path(__file__).with_name("touchscreen.json").read_text())
 LIVE = MAP["live"]
+FONT = json.loads(Path(__file__).with_name("font.json").read_text())
+LETTER = {c: i for i, c in enumerate(FONT["chars"])}
+SAME = {n: [m for m, v in LIVE.items() if v.get("same_as") == n] for n in LIVE}      # one text shown at several places
+ALIKE = {"\u03bc": "\u00b5", "\u2126": "\u03a9", "\u2014": "\u2013", "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\t": " ", "\u00a0": " "}
 STATES = ("not_armed", "ready", "working", "paused", "needs_you", "stopped")
 MAIN = ("start", "pause", "continue", "arm", "home")
 VERDICTS = ("looking", "good", "unsure", "bad")
@@ -18,12 +23,41 @@ HOLD_SECONDS, HOLD_GAP = 2.0, 0.5
 SLOTS, BAR, VIEW = (724, 146, 252, 372), (164, 256, 812, 16), (370, 296)
 
 
+def readable(text, widths):
+    """Text using only letters the display has. Accents are dropped and anything else becomes a question mark."""
+    out = ""
+    for c in "".join(ALIKE.get(c, c) for c in str(text)):
+        out += c if c in widths else "".join(x for x in unicodedata.normalize("NFKD", c) if x in widths) or "?"
+    return out
+
+
+def typeset(item, text):
+    """[(letter, x)] for one line, in its place. Text that is too wide ends in an ellipsis."""
+    widths = FONT["widths"][str(item["size"])]
+    text = readable(text, widths)
+    size = lambda s: sum(widths[c] for c in s)
+    fits = lambda s: size(s) <= item["width"] and len(s) - s.count(" ") <= item["length"]
+    if not fits(text):
+        while text and not fits(text.rstrip() + "\u2026"):
+            text = text[:-1]
+        text = text.rstrip() + "\u2026"
+    x = item["x"] + (0, item["width"] - size(text), (item["width"] - size(text)) // 2)[item["align"]]
+    out = []
+    for c in text:
+        if c != " ":
+            out.append((c, x))
+        x += widths[c]
+    return out
+
+
 def encode(name, value):
     """The bytes for one live item, or an error if the display has no such item or it doesn't fit."""
     item = LIVE[name]
     kind = item["kind"]
     if kind == "text":
-        return str(value).encode("ascii", "replace")[:item["length"]].ljust(64, b"\0")
+        letters = typeset(item, value)
+        return struct.pack(">HH", item["file"] << 8 | 7, len(letters)) + b"".join(
+            struct.pack(">3H", x, item["y"], item["first"] + LETTER[c]) for c, x in letters) + b"\xff\0"
     if kind == "state":
         return struct.pack(">H", int(value) if value is not None else 0xFFFF)
     if kind == "number":
@@ -45,17 +79,18 @@ class Touchscreen:
         self.link.write(MAP["hold_address"], b"\0\1\0\0")
         self.link.write(MAP["release_address"], b"\0\1\0\0")
         self.shown.clear()
-        self.update({n: None if v["kind"] == "state" else [] if v["kind"] in ("blocks", "frames") else 0 if v["kind"] == "number" else "" for n, v in LIVE.items()})
+        self.update({n: None if v["kind"] == "state" else [] if v["kind"] in ("blocks", "frames") else 0 if v["kind"] == "number" else "" for n, v in LIVE.items() if "same_as" not in v})
 
     def update(self, values):
         """Send only what changed. Returns how many items were sent."""
         sent = 0
         for name, value in values.items():
-            data = encode(name, value)
-            if self.shown.get(name) != data:
-                self.link.write(LIVE[name]["address"], data)
-                self.shown[name] = data
-                sent += 1
+            for place in [name] + SAME[name]:
+                data = encode(place, value)
+                if self.shown.get(place) != data:
+                    self.link.write(LIVE[place]["address"], data)
+                    self.shown[place] = data
+                    sent += 1
         return sent
 
     def show(self, name):

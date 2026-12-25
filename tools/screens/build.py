@@ -3,7 +3,7 @@
     python tools/screens/build.py BACKUP_FOLDER OUTPUT_FOLDER
 
 Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 48, with their pressed looks at 60 to 68. Pictures go in
-blank files 57 to 59, icons in blank file 61, and entries are added after NeoDen's own in files 13 (touch) and 14 (fields). No existing
+blank files 57 to 59, icons in blank file 61, letters in blank files 19 to 21, and entries are added after NeoDen's own in files 13 (touch) and 14 (fields). No existing
 entry is changed. Addresses are written to yy1/touchscreen.json, which the display driver reads.
 """
 import json
@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 import design
+import font
 
 SIZE = 0x40000
 LIBRARY, LIBRARY_FILES = 57, 3
@@ -118,10 +119,18 @@ def build(backup):
     icons = library({i: (jpeg(design.svg(body, w, h), w, h, 93), w, h) for i, (w, h, body) in enumerate(d.icons)})
     if len(lib) > LIBRARY_FILES * SIZE or len(icons) > SIZE:
         raise ValueError("pictures don't fit: %d and %d bytes" % (len(lib), len(icons)))
+    if len(d.styles) > 2 * len(design.FONT_FILES):
+        raise ValueError("too many text styles")
+    letters = {}
+    for i, number in enumerate(design.FONT_FILES):
+        glyphs = [(c, *style) for style in d.styles[2 * i:2 * i + 2] for c in font.CHARS]
+        letters["font%d" % number] = library({k: font.letter(*g) for k, g in enumerate(glyphs)}) if glyphs else b""
+        if len(letters["font%d" % number]) > SIZE:
+            raise ValueError("letters don't fit in file %d" % number)
     touch = add_touch(read(13), d.pages)
     if touch is None:
         raise ValueError("too many touch areas")
-    return dict(library=lib, icons=icons, touch=touch, fields=add_fields(read(14), d.pages)), d
+    return dict(library=lib, icons=icons, touch=touch, fields=add_fields(read(14), d.pages), **letters), d
 
 
 def addresses(d):
@@ -140,4 +149,6 @@ if __name__ == "__main__":
     for name, data in made.items():
         (out / (name + ".bin")).write_bytes(data)
     MAP.write_text(json.dumps(addresses(d), indent=1) + "\n")
+    font.WIDTHS.write_text(json.dumps({"chars": font.CHARS, "widths": font.widths()}, indent=0) + "\n")
+    print("letters: " + ", ".join("%s %d bytes" % (n, len(v)) for n, v in made.items() if n.startswith("font")))
     print("%d pages %d bytes, %d icons %d bytes" % (len(d.pages), len(made["library"]), len(d.icons), len(made["icons"])))

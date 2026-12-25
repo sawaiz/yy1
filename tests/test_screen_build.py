@@ -81,7 +81,8 @@ def test_live_addresses_do_not_overlap_and_match_the_driver():
     assert build.addresses(d) == json.loads(build.MAP.read_text())
     spans = sorted((v["address"], v["address"] + v["words"]) for v in d.live.values() if v["kind"] != "font")
     assert all(a[1] <= b[0] for a, b in zip(spans, spans[1:]))
-    assert spans[0][0] >= 0x2000 and spans[-1][1] <= design.KEYS
+    assert spans[0][0] >= 0x2000 and spans[-1][1] <= 0x8000      # install and touch buffers start at 8000
+    assert not any(a < design.KEYS + 0x20 and b > design.KEYS for a, b in spans)
 
 
 def test_records_have_the_size_the_display_expects():

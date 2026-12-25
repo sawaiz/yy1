@@ -115,7 +115,8 @@ touch areas of at least 56 pixels (about 8 mm), and a word or symbol beside ever
   `5A00 0039` to register `0xDE` selects our pictures; `5A00 0020` selects NeoDen's. After a power cycle the display uses NeoDen's again.
 - **Fields and buttons** are added to files 14 and 13. All of NeoDen's entries stay as they were. The display reads these two files only when it
   starts, so it needs a restart: `5A A5 07 82 0004 55AA 5AA5`.
-- **Fixed words, states and large numbers** are pictures, so they are smooth. Only names and measurements use the built-in font.
+- **Fixed words, states and large numbers** are pictures, so they are smooth. Names, measurements and other live text are
+  set letter by letter from small pictures of each letter ([Live text](#live-text)).
 - **Buttons** report a number at `2F00`: `5A A5 06 83 2F00 01 <number>`. The Arm button repeats at `2F10` about five times a second while held and sends
   `2F12` when let go. A gap of half a second starts the count again, so a lost release can't arm the machine.
 - **Addresses and button numbers** are in [`touchscreen.json`](../yy1/touchscreen.json), written by the builder and read by the driver.
@@ -129,8 +130,27 @@ touch areas of at least 56 pixels (about 8 mm), and a word or symbol beside ever
 
 The on-screen Stop works only while a controller is listening. It never replaces the power switch.
 
-**A custom font for live text** is being built on the `smooth-text` branch. DWIN's own smooth font file (`GTF`) isn't documented and this display holds no
-example, so letters are drawn as small icons instead. Pasting letters out of a stored page also works, but took about 6 ms each on the real display.
+### Live text
+
+**Not loaded on the real display yet.** This is on the `smooth-text` branch until it is.
+
+DWIN's own smooth font files (`GTF`, or a "gray word library" for text) aren't documented, and this display holds no example. So each letter is a small
+icon, and the controller works out where every letter goes:
+
+- **Letters** are 101 characters of Helvetica Neue in six size and colour styles, drawn by [`font.py`](../tools/screens/font.py) into blank files 19 to 21.
+  They cover plain English text plus `… ° ± µ Ω × –`. Accents are dropped, and anything else shows as `?`.
+- **A line of text** is one "basic graphics" field (`5A21`). The controller writes `<file>07`, the number of letters, then X, Y and icon number for each,
+  and `FF00`. That is 6 bytes for each letter, where the built-in font needed 1.
+- **Letter widths** are in [`font.json`](../yy1/font.json). The driver uses them to align text, and ends a line that is too long with `…`.
+
+| Measured on the real display | One display cycle |
+|---|---|
+| Nothing drawn this way | 114 ms |
+| 10 letters pasted from a stored page | 170 ms |
+| 40 letters pasted from a stored page | 347 ms |
+
+Pasting is too slow, which is why letters are icons. **Icon speed hasn't been measured yet.** If icons are slow too, the fallback is the built-in font for the
+longest lines.
 
 ### Commands
 
@@ -175,7 +195,7 @@ serial even with damaged pages, because its own system is separate, but that has
 | 32 to 56 | **57 full-screen pictures** |
 | 60 | 58 icons: buttons, locks, arrows, sliders |
 | 62 | One test icon, "flash1" |
-| 15, 17 to 21, 30, 31, 57 to 59, 61, 63 | Blank |
+| 15, 17 to 21, 30, 31, 57 to 59, 61, 63 | Blank. Our pages use 57 to 59 and 61, and our letters 19 to 21 |
 
 The internal database (512 KB) is copied too. It looks random, its purpose is unknown, and there is no checksum to compare.
 

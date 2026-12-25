@@ -1,11 +1,13 @@
 """The YY1's own touchscreen pages: what they look like, and where every live value and touch area is.
 
 Layout follows Apple's Human Interface Guidelines: one purpose and one prominent button per page, large titles, grouped white cards, targets
-of at least 56 px, and never colour alone. Fixed words, buttons and states are pictures, so they are smooth. Only names and measurements use
-the display's built-in font. Drawn with Helvetica; Apple's own San Francisco font may only be used on Apple platforms.
+of at least 56 px, and never colour alone. Fixed words, buttons and states are pictures. Names and measurements are set letter by letter from
+pictures of each letter (font.py), so they match. Drawn with Helvetica; Apple's own San Francisco font may only be used on Apple platforms.
 """
 import struct
 from html import escape
+
+from font import CHARS
 
 W, H = 1024, 600
 BG, CARD, FILL, LINE = "#f2f2f7", "#ffffff", "#e5e5ea", "#d1d1d6"
@@ -15,6 +17,8 @@ TINT = {BLUE: "#dcebfb", GREEN: "#dff3e4", ORANGE: "#fdebd9", RED: "#fde3e5", DI
 JOB, LOAD, CAMERA, MANUAL, MACHINE, ARM, EMPTY, PROBLEM, STOPPED = range(40, 49)
 PRESSED = 20                    # the pressed look of page 40 is picture 60, and so on
 ICON_FILE = 61
+FONT_FILES = (19, 20, 21)        # letters for live text, two styles in each
+TEXT = 0x3000                   # live text is a list of letters and places, so it needs more room
 KEYS = 0x2F00                   # every tap reports its key number here
 HOLD, RELEASE = 0x2F10, 0x2F12  # sent while the arm button is held, and when it is let go
 TABS = ((JOB, "Job", "job"), (LOAD, "Load", "reel"), (CAMERA, "Camera", "camera"), (MANUAL, "Manual", "jog"), (MACHINE, "Machine", "sliders"))
@@ -80,11 +84,12 @@ class Design:
     """Shared addresses and icon pictures."""
 
     def __init__(self):
-        self.live, self.icons, self.pages = {}, [], []
+        self.live, self.icons, self.pages, self.styles = {}, [], [], []
 
     def address(self, name, kind, words, **more):
         if name not in self.live:
-            at = max([0x2000] + [v["address"] + v["words"] for v in self.live.values()])
+            first = TEXT if kind == "text" else 0x2000
+            at = max([first] + [v["address"] + v["words"] for v in self.live.values() if (v["kind"] == "text") == (kind == "text")])
             self.live[name] = dict(kind=kind, address=at + at % 2, words=words, **more)
         return self.live[name]["address"]
 
@@ -135,11 +140,17 @@ class Page:
                           + b"\xfe\0\0\0\0\0\0\2" + b"\xfe\1" + struct.pack(">HHH", HOLD, HOLD, 2) + b"\xfe\1" + struct.pack(">HHH", RELEASE, RELEASE, 2) + bytes(8))
 
     def text(self, name, x, y, w, size=24, colour=INK, align=0):
-        n = min(60, w // (size // 2))
-        at = self.d.address(name, "text", 32, length=n)
-        h = size + 4
-        self.fields.append(struct.pack(">4H", 0x5A11, 0xFFFF, 13, at) + struct.pack(">3H", x, y, rgb(colour)) + struct.pack(">5H", x, y, x + w, y + h, n)
-                           + bytes([0, 0x17, size, size, 0x11 | align << 5, 0, 0, 0]))
+        style = (size, colour)
+        if style not in self.d.styles:
+            self.d.styles.append(style)
+        k = self.d.styles.index(style)
+        place, more = name, {}
+        if name in self.d.live:               # the same text at a second place
+            place, more = "%s@%d" % (name, self.number), {"same_as": name}
+        n = min(60, int(w / (size * .36)))
+        at = self.d.address(place, "text", 3 + 3 * n, length=n, x=x, y=y, width=w, size=size, align=align, file=FONT_FILES[k // 2],
+                            first=k % 2 * len(CHARS), **more)
+        self.fields.append(struct.pack(">4H", 0x5A21, 0xFFFF, 8, at) + struct.pack(">4H", x, y, x + w, y + size + 6) + bytes(16))
         self.previews.append(("text", name, x, y, w, size, colour, align))
 
     def states(self, name, x, y, w, h, faces, behind=CARD):
@@ -290,7 +301,7 @@ def design():
     p.back.append(rect(522, 150, 96, 96, TINT[BLUE], 48) + art("job", 546, 174, 48, BLUE, 1.8))
     p.say(570, 300, "No job yet", 34, INK, True, "middle")
     p.say(570, 342, "Send a placement file from your phone or computer:", 23, DIM, False, "middle")
-    p.text("address", 260, 366, 620, 32, BLUE, 2)
+    p.text("address", 260, 366, 620, 32, INK, 2)
     p.button("tab_load", 410, 456, 320, 72, "Load parts", "reel", "plain", BLUE, LOAD)
 
     p = Page(d, PROBLEM, "Needs you", JOB)

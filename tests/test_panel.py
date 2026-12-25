@@ -1,7 +1,7 @@
 """The touchscreen buttons, driving the simulated machine through the same code as the real screen."""
 import pytest
 from conftest import EXAMPLE, wait_for
-from test_touchscreen import Display
+from test_touchscreen import Display, text_on
 
 from yy1 import touchscreen as t
 from yy1.jobs import JobRunner
@@ -23,8 +23,9 @@ def ui(make_rig):
     def shown(name):
         rig.panel.refresh()
         item = t.LIVE[name]
-        data = rig.panel.screen.link.read(item["address"], item["words"])
-        return data.rstrip(b"\0").decode() if item["kind"] == "text" else int.from_bytes(data[:2], "big")
+        if item["kind"] == "text":
+            return text_on(rig.panel.screen.link, name)
+        return int.from_bytes(rig.panel.screen.link.read(item["address"], 1), "big")
     rig.shown = shown
     return rig
 
