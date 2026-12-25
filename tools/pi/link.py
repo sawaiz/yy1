@@ -5,6 +5,7 @@ STM32F4 pulls D up through about 40 kohm, and an unpowered one doesn't. It drive
 again within a few seconds once the chip stops answering.
 """
 import pathlib
+import random
 import re
 import signal
 import socket
@@ -23,16 +24,20 @@ def release():
 
 
 def level():
+    """Drain the line, let go, and see if something pulls it up again."""
+    for pull in ("pd", "pn"):
+        subprocess.run(["pinctrl", "set", str(D), "ip", pull], check=True)
     out = subprocess.run(["pinctrl", "get", str(D)], capture_output=True, text=True, check=True).stdout
     return bool(re.search(r"\|\s*hi\b", out))
 
 
-def powered(read=level, looks=10, pause=.05):
-    """High every time. A wire that hangs loose picks up noise, and shouldn't pass."""
+def powered(read=level, looks=40, pause=.03):
+    """High every time. A loose wire picks up mains hum and reads high about half the time, so the looks are many and
+    unevenly spaced: at an even 50 ms, all of them could land on the same part of the wave."""
     for _ in range(looks):
         if not read():
             return False
-        time.sleep(pause)
+        time.sleep(random.uniform(0, pause))
     return True
 
 

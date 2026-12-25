@@ -172,7 +172,7 @@ def test_refuses_while_the_service_uses_the_board(chip, monkeypatch):
 def test_only_a_steady_high_counts_as_power():
     assert pi_link.powered(lambda: True, pause=0)
     assert not pi_link.powered(lambda: False, pause=0)
-    noise = iter([True] * 7 + [False])
+    noise = iter([True] * 30 + [False])
     assert not pi_link.powered(lambda: next(noise), pause=0)
 
 

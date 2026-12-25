@@ -1,7 +1,8 @@
 # Raspberry Pi setup
 
 For the Pi Zero W that goes inside the YY1. It takes over from the Debug Probe: once it is wired to `D C G`, everything the probe did is
-done through the Pi, from anywhere you can reach it. The card, Wi-Fi and SSH work on the real Pi since 25 December 2026; the rest has not run on it yet.
+done through the Pi, from anywhere you can reach it. On the real Pi since 25 December 2026: the card, Wi-Fi,
+SSH, `setup.sh` (11 minutes) and both services starting. Not yet: anything over `D C G`, because it isn't wired.
 
 ## What it uses
 
@@ -66,7 +67,8 @@ Positions go in `/etc/yy1.toml`. Until that file says `calibrated = true`, the s
 
     journalctl -fu yy1 -u yy1-link
 
-`yy1-link` drives the pads only while the YY1 is on. It first listens on `D`, which the main board's chip pulls up when it has power, and
+`yy1-link` drives the pads only while the YY1 is on. It first drains `D` and looks if something pulls it up again, 40 times over about a
+second: the main board's chip does when it has power, and a loose wire, which picks up mains hum, did not in 474 tries. It
 lets go again within a few seconds of the YY1 going off. So the Pi can stay on all the time.
 
 ## 5. Start our firmware from memory
