@@ -38,7 +38,8 @@ The same survey with it off:
 | 200 | Nothing | Not tried with the light off |
 
 At 60 the disc is close to the nRF9151 in size (12.1 x 11.1 mm). So size alone is not enough: the checks use thresholds
-of 120 and up, and need vacuum. **Why Mode 4 rejects the nRF9151 is still open**; it needs a look with the part held.
+of 120 and up, and need vacuum. A photo of the up-camera's screen shows one box around both the bright corners of the view and the nozzle ring, so it
+seems to join everything bright into one part. **Why Mode 4 rejects the nRF9151 is still open**; it needs a look with the part held.
 
 ## Can the boards be updated through the main board?
 
