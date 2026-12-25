@@ -62,15 +62,16 @@ Read from the photos, **not measured**.
 - Each camera board has its own STM32H7, reads the sensor over DCMI, and sends results over low-speed
   serial. Both run the same firmware, and each drives its own small display. [mdepx][mdepx]
 - The exposed camera pins cannot be remapped to USB. [mdepx][mdepx]
-- **Not published anywhere we found:** exact H7 part, sensor, pinout, SWD pads, serial protocol,
-  read-protection state, small-display model.
+- Serial ports and protocol, worked out from the stock firmware: [STOCK_PROTOCOL.md](STOCK_PROTOCOL.md).
+- **Not published anywhere we found:** exact H7 part, sensor, SWD pads, read-protection state, small-display model.
 
 ## Main display
 
 - Identified as DWIN `DMG10600C070_03WTC` by a [forum user][forum]: 7 inch, 1024x600, T5L2 controller,
   DGUS II, capacitive touch (search-result summary; the datasheet itself was blocked).
 - DGUS II frames start `5A A5`; `82` writes and `83` reads a variable; touch events arrive in the same
-  form as a read reply (search-result summary).
+  form as a read reply (search-result summary). The stock firmware confirms this; see
+  [STOCK_PROTOCOL.md](STOCK_PROTOCOL.md).
 - **Unknown:** serial voltage level, supply voltage, whether NeoDen's screens can be copied off.
 
 ## Job file

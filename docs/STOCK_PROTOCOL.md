@@ -1,0 +1,122 @@
+# Stock camera and display protocols
+
+Worked out from the stock main-board firmware of SN 1645 (STM32F407, image SHA-256 starting `ac36c5affccc0580`).
+Nothing was captured on real wires yet. Each statement is marked:
+
+- **[run]** the original code was executed in an emulator with made-up input and gave this result
+- **[code]** read from the disassembly
+- **[guess]** fits the code, but isn't proven
+
+## Ports [code]
+
+All three run at **115200 baud, 8N1, no flow control**. The voltage level at the connectors is not known.
+
+| Port | Pins (TX, RX) | Connected to |
+|---|---|---|
+| USART1 | PA9, PA10 | Touchscreen |
+| USART2 | PD5, PD6 | Down-looking camera |
+| USART3 | PC10, PC11 | Up-looking camera |
+
+## Camera commands
+
+Main board to camera: `55`, number of bytes that follow, command, data. No checksum.
+
+| Bytes | Sent to | Meaning |
+|---|---|---|
+| `55 02 02 tt` | Up | Measure the part. `tt` is the threshold **[code]** |
+| `55 06 01 00 ss tt kk 00` | Down | Find one mark. `tt` is the threshold. `ss` is `08`, `09`, `0A`, `11` or `17` and `kk` is `45` or `70`: unknown, perhaps shape or size limits |
+| `55 02 03 tt` | Down | Find loose parts. `tt` is the threshold **[code]** |
+| `55 02 32 vv` | Both | View: `00` wide, `01` close **[guess, see below]** |
+| `55 03 37 nn 00` | Both | `C8` (200) with the wide view, `64` (100) with the close one. Unknown, perhaps exposure |
+| `55 02 35 vv` | Both | Light on (`01`) or off (`00`) **[guess]**. Toggled by touch addresses `1247` (up) and `1248` (down) |
+| `55 02 34 vv` | Up | Sent when changing pages. Unknown |
+| `55 02 36 00` | Down | Sent once at start-up. Unknown |
+
+**Why `32` looks like a view size:** results taken after `32 00` are scaled by exactly twice as much as results
+taken after `32 01`, on both cameras.
+
+## Camera replies [run]
+
+Replies have **no header, length or checksum**. The main board only counts bytes. Values are 16-bit, low byte first.
+Positions are centred on 12000.
+
+| Command | Reply | Main board gives up after |
+|---|---|---|
+| `02` | 10 bytes: X, Y, width, height, angle | 1.5 s |
+| `01` | 8 bytes: X, Y, then 4 bytes it ignores | 0.5 s, then tries other settings |
+| `03` | Count, then 12 bytes per part: X, Y, width, height, angle, unknown. Only the first part is used | 1.5 s |
+
+| Reading | One count is |
+|---|---|
+| `02` in modes 1 and 3 (close) | 0.357 um (1/28 of 0.01 mm) |
+| `02` in mode 4 (wide) | 0.714 um |
+| `01` (close) | 0.4 um |
+| `03` (wide) | 0.8 um |
+
+Angle is in thousandths of a radian, 0 to 1571 (0 to 90 degrees). Below 785 the correction is `-angle`, otherwise
+`90 degrees - angle`.
+
+For `02`, the correction in 0.01 mm is `(12000 - count) / 28`, doubled in mode 4.
+
+## Mode 4 and the nRF9151
+
+The up-camera sequence for mode 4 **[code]**: light on, move to the big-IC position, `32 00`, `37 C8 00`, `02 tt`,
+wait, `32 01`, `37 64 00`. Modes 1 and 3 send `02 tt` in the close view.
+
+- **Threshold [run]:** `tt = 2 x global setting + 5 x feeder setting`, capped at 255 (`FF`). One step of the feeder
+  setting therefore moves it by 5, and one step of the global setting by 2. Use the global one for fine tuning.
+- **The main board never judges the picture [run].** In modes 1 and 4 a part counts as good if 10 bytes arrive within
+  1.5 s. Ten bytes of `FF` are accepted. Mode 4 doesn't check vacuum at this point either.
+- **So a mode 4 reject means the camera board didn't answer in time**, not that the main board disliked the size.
+  Why it stays silent is decided in the camera's own firmware, which we don't have.
+- **Width and height are stored, but no code was found that reads them.** A wrong lock, such as on a pad or on glare,
+  would be placed with a wrong offset.
+
+What our own firmware can do with the stock camera unchanged:
+
+1. Send `02` with several thresholds and keep the answers whose size is close to 12.1 x 11.1 mm.
+2. Require two or three answers that agree on X, Y and angle.
+3. Reject the part otherwise, instead of placing it.
+
+This helps only if the camera finds the outline at some threshold. Locking on to the pads still needs new camera firmware.
+
+## Touchscreen [code]
+
+Standard DWIN DGUS II frames, no checksum:
+
+- **Write:** `5A A5`, length, `82`, address (2 bytes, high first), data
+- **Touch event:** `5A A5`, length, `83`, address, word count, value. Example **[run]**: `5A A5 06 83 12 55 01 00 01`
+- Write acknowledgements (`5A A5 03 82 4F 4B`) are ignored **[run]**.
+
+System addresses used: `0084` with `5A 01 00 nn` changes to page `nn`; `00A0` and `00D4` are also written (in DGUS II,
+sound and simulated touch). `00A0` data looks like `nn 01 40 00`.
+
+Text fields take 32 bytes: `1010`, `11C0`, `11F0`, `1340`. `1340` is the status line ("Mounting", "Ready", "Stop"...).
+
+| Touch address | Action |
+|---|---|
+| `1247`, `1248` | Up and down camera light **[guess]** |
+| `12BE` | Down camera view, `32 00` or `32 01` |
+
+The firmware reacts to about 200 touch addresses, between `1140` and `16D4`, and writes about 130. Most aren't
+matched to a button yet. `tools/stock` lists them.
+
+NeoDen's page layout lives in the display, not in this image, so page contents can't be recovered from it.
+
+## Still unknown
+
+- Voltage levels on the camera and display connectors
+- What `34`, `36`, `37`, `ss` and `kk` do
+- When the camera board chooses not to answer
+- Whether the camera sends anything else. A listen-only capture on `UpLook` would settle most of this
+
+## Repeat the analysis
+
+The image isn't in this repository. Copy your own backup to `tools/stock/fw.bin`, then:
+
+```bash
+cd tools/stock && pip install capstone unicorn && python mkdis.py && python frames.py && python checks.py
+```
+
+`mkdis.py` disassembles, `frames.py` lists every camera command sent, `rng.py START-END` prints a range with names, and
+`checks.py` runs the original reply handlers with made-up replies. The addresses in `checks.py` fit this image only.

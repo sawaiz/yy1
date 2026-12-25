@@ -49,6 +49,10 @@ An agent can do everything except arm the machine. `--sim-armed` skips arming, i
 Run the tests with `.venv/bin/python -m pytest`. The firmware tests need `make` and a C compiler; two
 more run the ARM build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 
+## Stock protocols
+
+[docs/STOCK_PROTOCOL.md](docs/STOCK_PROTOCOL.md) covers how NeoDen's firmware talks to the cameras and touchscreen.
+
 ## 3D model
 
 [model/yy1.glb](model/yy1.glb) opens in most 3D viewers. `model/viewer.html` compares the model with the photos; it

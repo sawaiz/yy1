@@ -15,3 +15,7 @@ docs/images/yy1-1645-right-feeders.jpg
 docs/images/yy1-1645-right-rear.jpg
 # Third-party photo: linked, not copied
 docs/images/published-main-board-mdepx.jpg
+
+# Made by tools/stock from the private backup
+tools/stock/fw.bin
+tools/stock/d.pkl
