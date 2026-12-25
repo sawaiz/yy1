@@ -18,6 +18,7 @@ import time
 
 from .link import HEARTBEAT, STOP, LinkError
 from .sim import rotate, wrap
+from .upcam import CameraError, Rejected, StockUpCamera
 
 ACTUATORS = {"pump": "P", "vacuum1": "V", "vacuum2": "W", "peel_left": "L",
              "peel_right": "R"}
@@ -37,6 +38,10 @@ class PickFailed(MachineError):
 
 class VisionRejected(MachineError):
     pass
+
+
+class PartLost(MachineError):
+    """The part is somewhere on the machine: a person has to look."""
 
 
 def operation(method):
@@ -69,6 +74,8 @@ class Machine:
             raise MachineError("a real machine needs a measured config with calibrated = true")
         self.cfg, self.link, self.camera = cfg, link, camera
         self.caps = link.capabilities()
+        if camera is None and "upcam" in self.caps:
+            self.camera = StockUpCamera(self._send, cfg)
         if not link.simulated and "stop" not in self.caps and not cfg.allow_no_stop:
             raise MachineError("this firmware cannot stop a move in progress; "
                                "set allow_no_stop = true to accept that")
@@ -243,6 +250,19 @@ class Machine:
                 return match.group(1) == "1"
         raise MachineError("no reading from the vacuum sensor")
 
+    def needs_vacuum(self, footprint):
+        """Parts too big to lose quietly."""
+        size = self.cfg.footprints.get(str(footprint or "").upper())
+        return bool(size) and max(size) > self.cfg.big_part_mm
+
+    def _check_still_held(self, nozzle, when):
+        part = self.held[nozzle]
+        if part["check_vacuum"] and not self._has_part(nozzle):
+            self.held[nozzle] = None
+            self._switch("vacuum%d" % nozzle, False)
+            self.log("error", "nozzle %d lost its part %s" % (nozzle, when))
+            raise PartLost("nozzle %d lost its part %s; find it before going on" % (nozzle, when))
+
     def _feeder(self, slot):
         if slot not in self.cfg.feeders:
             raise MachineError("no feeder %s in the config" % slot)
@@ -318,7 +338,8 @@ class Machine:
             if f.kind != "tape":
                 self.used[slot] += 1
             if not check_vacuum or self._has_part(nozzle):
-                self.held[nozzle] = {"feeder": slot, "feeder_angle": f.angle, "measured": None}
+                self.held[nozzle] = {"feeder": slot, "feeder_angle": f.angle, "measured": None,
+                                     "check_vacuum": check_vacuum}
                 self.log("pick", "picked from feeder %d with nozzle %d" % (slot, nozzle))
                 return {"nozzle": nozzle, "feeder": slot, "attempts": attempt,
                         "vacuum_checked": check_vacuum}
@@ -341,20 +362,32 @@ class Machine:
         if not self.camera:
             raise MachineError("no camera link yet")
         size = self.cfg.footprints.get(str(footprint or "").upper())
+        part["measured"] = None               # an old answer must not outlive a failed look
+        part["check_vacuum"] = part["check_vacuum"] or self.needs_vacuum(footprint)
         turn = wrap(angle - part["feeder_angle"])
         self._nozzle_to(nozzle, *self.cfg.up_camera, angle=turn)
+        self._check_still_held(nozzle, "on the way to the camera")
         time.sleep(0 if self.link.simulated else self.cfg.settle_s)
         for _ in range(self.cfg.vision_attempts):
             self._require_armed()
-            seen = self.camera.inspect(nozzle, size)
+            try:
+                seen = self.camera.inspect(nozzle, size, angle)
+            except CameraError as error:
+                raise MachineError("up-camera: %s" % error) from error
+            except Rejected as error:
+                self._check_still_held(nozzle, "over the camera")
+                raise VisionRejected("part on nozzle %d rejected: %s" % (nozzle, error)) from error
             error = wrap(seen["angle"] - angle)
             good = (seen["confidence"] >= self.cfg.min_confidence
                     and math.hypot(seen["x"], seen["y"]) <= self.cfg.max_correction_mm
                     and abs(error) <= self.cfg.max_correction_deg)
             if good:
+                self._check_still_held(nozzle, "over the camera")
                 # Offset from the nozzle axis, at the nozzle angle it was seen at.
                 part["measured"] = {"x": seen["x"], "y": seen["y"], "angle": wrap(seen["angle"]),
                                     "nozzle_angle": turn, "confidence": seen["confidence"]}
+                if "size" in seen:
+                    part["measured"].update(size=seen["size"], looks=seen["looks"])
                 self.log("vision", "measured part on nozzle %d: x %.3f, y %.3f, off by %.2f deg"
                          % (nozzle, seen["x"], seen["y"], error))
                 return dict(part["measured"])
@@ -382,6 +415,7 @@ class Machine:
             dx, dy = rotate(seen["x"], seen["y"], turn - seen["nozzle_angle"])
         self._nozzle_to(nozzle, cfg.board_origin[0] + self.board_shift[0] + x - dx,
                         cfg.board_origin[1] + self.board_shift[1] + y - dy, speed, angle=turn)
+        self._check_still_held(nozzle, "on the way to the board")
         self._lower(nozzle, height)
         self._release(nozzle)
         self._level()
@@ -417,7 +451,7 @@ class Machine:
             raise MachineError("no camera link yet")
         cfg = self.cfg
         self._travel(cfg.board_origin[0] + x, cfg.board_origin[1] + y)
-        seen = self.camera.find_fiducial()
+        seen = self._camera_call(self.camera.find_fiducial)
         if seen["confidence"] < cfg.min_confidence or math.hypot(seen["x"], seen["y"]) > 3:
             raise VisionRejected("fiducial not found at %.2f, %.2f" % (x, y))
         self.board_shift = (seen["x"], seen["y"])
@@ -436,4 +470,11 @@ class Machine:
             raise MachineError("camera must be up or down")
         if not self.camera:
             raise MachineError("no camera link yet")
-        return self.camera.image(which)
+        return self._camera_call(self.camera.image, which)
+
+    @staticmethod
+    def _camera_call(method, *args):
+        try:
+            return method(*args)
+        except CameraError as error:
+            raise MachineError(str(error)) from error

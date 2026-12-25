@@ -36,7 +36,7 @@ class Twin(Link):
         if line == "M115":
             return real
         simulated = self.board.command(line)
-        if line.startswith("M105"):
+        if line.startswith(("M105", "M820")):
             return simulated                     # only the simulator has parts
         assert len(real) == len(simulated)
         return real
@@ -49,19 +49,24 @@ class Twin(Link):
         self.link.close()
 
 
-def test_whole_job_through_the_firmware(tmp_path):
+@pytest.mark.parametrize("stock_camera", [False, True])
+def test_whole_job_through_the_firmware(tmp_path, stock_camera):
     fw = Firmware(tmp_path, speed=100)
     cfg = Config(calibrated=True, settle_s=0)
     world = SimWorld(cfg, speed=5000)
-    board = SimBoard(world)
+    board = SimBoard(world, ("stop", "watchdog", "upcam"))
     codes = []
-    machine = Machine(cfg, Twin(fw.link, board), SimCamera(board), codes.append)
+    machine = Machine(cfg, Twin(fw.link, board), None if stock_camera else SimCamera(board),
+                      codes.append)
     try:
-        assert machine.caps == {"stop", "watchdog", "shaper"}
+        assert machine.caps == {"stop", "watchdog", "shaper", "upcam"}
         machine.arm(codes[-1])
         machine.home()
         runner = JobRunner(machine)
-        job = runner.load("board", EXAMPLE)
+        # The stock down-camera cannot find board marks yet.
+        text = "\n".join(l for l in EXAMPLE.splitlines()
+                         if not (stock_camera and l.startswith("Fiducial")))
+        job = runner.load("board", text)
         runner.start(job.id)
         assert wait_for(lambda: job.state in ("done", "paused", "stopped"), 60)
         assert job.state == "done", job.reason

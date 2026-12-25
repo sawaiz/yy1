@@ -14,12 +14,13 @@ EXAMPLE = (Path(__file__).resolve().parents[1] / "examples" / "nrf9151.csv").rea
 
 
 class Rig:
-    def __init__(self, speed=200, caps=("stop", "watchdog"), seed=1, cfg=None):
+    def __init__(self, speed=200, caps=("stop", "watchdog"), seed=1, cfg=None, stock_camera=False):
         self.cfg = cfg or Config()
         self.codes = []
         self.world = SimWorld(self.cfg, speed, seed)
         self.board = SimBoard(self.world, caps)
-        self.machine = Machine(self.cfg, self.board, SimCamera(self.board), self.codes.append)
+        self.machine = Machine(self.cfg, self.board, None if stock_camera else SimCamera(self.board),
+                               self.codes.append)
 
     def ready(self):
         self.machine.arm(self.codes[-1])

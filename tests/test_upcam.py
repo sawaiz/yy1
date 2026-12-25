@@ -1,0 +1,174 @@
+"""The stock up-camera: its protocol in the firmware, and the checks on its answers."""
+import math
+import time
+
+import pytest
+from fw import Firmware
+
+from yy1.machine import MachineError, PartLost, VisionRejected
+from yy1.jobs import JobRunner
+from yy1.link import LinkError
+from yy1.sim import wrap
+from yy1.upcam import decode
+from conftest import EXAMPLE, wait_for
+
+CAPS = ("stop", "watchdog", "upcam")
+JOB = "\n".join(l for l in EXAMPLE.splitlines() if not l.startswith(("Fiducial", "C1", "C2", "R1", "R2")))
+
+
+@pytest.fixture
+def look(tmp_path):
+    running = []
+
+    def start(camera, speed=50):
+        running.append(Firmware(tmp_path, speed=speed, camera=camera))
+        return running[-1]
+    yield start
+    for f in running:
+        f.close()
+
+
+def test_firmware_sets_the_view_and_reads_the_answer(look):
+    f = look("good")
+    # The stand-in stays silent if the light, view or exposure is wrong.
+    assert f("M820 S140 W1") == ["ok X:11720 Y:11860 W:16940 H:15540 A:35"]
+    assert f("M820 S140 W0") == ["ok X:11440 Y:11720 W:33880 H:31080 A:35"]
+    assert f("M821") == []
+    assert f("M820 S140 W1") == ["ok X:11720 Y:11860 W:16940 H:15540 A:35"]
+
+
+@pytest.mark.parametrize("camera,reply", [("silent", "ok NONE"), ("short", "ok GARBLED"),
+                                          ("extra", "ok GARBLED"), ("restart", "ok RESTARTED")])
+def test_firmware_refuses_bad_answers(look, camera, reply):
+    f = look(camera)
+    assert f("M820 S140 W1") == [reply]
+    if camera == "restart":                    # and it sets the camera up again
+        assert f("M820 S140 W1")[0].startswith("ok X:")
+
+
+@pytest.mark.parametrize("line", ["M820", "M820 S0 W1", "M820 S256 W1", "M820 S9", "M820 S9 W1 X2"])
+def test_firmware_checks_the_command(look, line):
+    with pytest.raises(LinkError):
+        look("good")(line)
+
+
+def test_stop_ends_a_wait_for_the_camera(look):
+    import threading
+    f, errors = look("silent", speed=1), []
+
+    def go():
+        try:
+            f("M820 S140 W1")
+        except LinkError as error:
+            errors.append(str(error))
+    thread = threading.Thread(target=go)
+    thread.start()
+    time.sleep(0.8)
+    began = time.monotonic()
+    f.link.realtime(b"\x18")
+    thread.join(2)
+    assert errors and "stop" in errors[0] and time.monotonic() - began < 0.3
+
+
+def test_decode_matches_the_stock_firmware():
+    """Stock: 0.01 mm = (12000 - n) / 28, doubled in the wide view; it turns the nozzle by -angle."""
+    seen = decode(9200, 14800, 16940, 15540, 100, True)
+    assert seen["x"] == pytest.approx(2.0) and seen["y"] == pytest.approx(-2.0)
+    assert seen["size"] == pytest.approx((12.1, 11.1)) and seen["turn"] == pytest.approx(5.73, abs=.01)
+    assert decode(12000, 12000, 100, 100, 1471, False)["turn"] == pytest.approx(-5.72, abs=.01)
+    assert decode(0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, True) is None
+    assert decode(24931, 25965, 24946, 29472, 24948, True) is None      # "camera sta..."
+
+
+def holding(make_rig, seed=1):
+    rig = make_rig(speed=5000, seed=seed, caps=CAPS, stock_camera=True).ready()
+    rig.machine.pick(53, 2, check_vacuum=False)       # as mode 4 did
+    return rig
+
+
+@pytest.mark.parametrize("seed", range(5))
+@pytest.mark.parametrize("rotation", [0, 90, 180, -45, 30])
+def test_nrf9151_lands_on_target(make_rig, seed, rotation):
+    rig = holding(make_rig, seed)
+    seen = rig.machine.inspect(2, "NRF9151", rotation)
+    assert len(seen["looks"]) == 3
+    rig.machine.place(2, 42.5, 61.25, rotation)
+    (part,) = rig.world.placed
+    ex, ey = rig.world.board_error                    # board marks are not used here
+    assert math.hypot(part["x"] + ex - 42.5, part["y"] + ey - 61.25) < 0.05
+    assert abs(wrap(part["angle"] - rotation)) < 0.3
+
+
+def pads_only(threshold, seen):
+    return seen[:2] + [7.4, 7.4] + seen[4:]
+
+
+def merged_with_glare(threshold, seen):
+    return [seen[0] + 1.2, seen[1] + 1.2, 14.5, 13.5, seen[4]]
+
+
+def drifting(threshold, seen):
+    return [seen[0] + threshold / 100, *seen[1:]]
+
+
+@pytest.mark.parametrize("view,text", [
+    (pads_only, "7.4 x 7.4 mm"), (merged_with_glare, "13.5 x 14.5 mm|14.5 x 13.5 mm"), (drifting, "disagree"),
+    (lambda t, s: "NONE", "nothing seen"),
+    (lambda t, s: s if t == 140 else "NONE", "disagree|often enough")])
+def test_wrong_views_are_rejected(make_rig, view, text):
+    rig = holding(make_rig)
+    rig.world.up_view = view
+    with pytest.raises(VisionRejected, match=text):
+        rig.machine.inspect(2, "NRF9151")
+    assert rig.machine.held[2]["measured"] is None and rig.machine.homed
+
+
+def test_a_few_bad_thresholds_are_outvoted(make_rig):
+    rig = holding(make_rig)
+    rig.world.up_view = lambda t, s: s if t in (120, 160, 180) else pads_only(t, s) if t < 150 else "NONE"
+    seen = rig.machine.inspect(2, "NRF9151", 90)
+    assert seen["size"] == pytest.approx([12.1, 11.1], abs=.1) or seen["size"] == pytest.approx([11.1, 12.1], abs=.1)
+    assert seen["confidence"] < 1
+
+
+@pytest.mark.parametrize("answer", ["GARBLED", "RESTARTED"])
+def test_a_broken_camera_pauses_instead_of_wasting_parts(make_rig, answer):
+    rig = holding(make_rig)
+    rig.world.up_view = lambda t, s: answer
+    with pytest.raises(MachineError, match="up-camera") as caught:
+        rig.machine.inspect(2, "NRF9151")
+    assert not isinstance(caught.value, VisionRejected)
+
+
+def test_unknown_size_is_refused(make_rig):
+    rig = holding(make_rig)
+    with pytest.raises(MachineError, match="footprints"):
+        rig.machine.inspect(2, "MYSTERY")
+
+
+@pytest.mark.parametrize("where", ["camera", "board"])
+def test_a_lost_part_pauses_the_job(make_rig, where):
+    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    rig.world.lose_part = where
+    runner = JobRunner(rig.machine)
+    job = runner.load("board", JOB)
+    runner.start(job.id)
+    assert wait_for(lambda: job.state in ("done", "paused", "stopped"))
+    assert job.state == "paused" and "lost its part" in job.reason
+    assert not rig.world.placed and not rig.board.on["W"]
+    rig.world.lose_part, rig.world.dropped = None, []
+    runner.start(job.id)
+    assert wait_for(lambda: job.state in ("done", "paused", "stopped"))
+    assert job.state == "done", job.reason
+    assert len(rig.world.placed) == 1
+
+
+def test_job_wastes_a_bad_part_and_tries_the_next(make_rig):
+    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    rig.world.up_view = lambda t, s: s if rig.world.wasted else pads_only(t, s)
+    runner = JobRunner(rig.machine)
+    job = runner.load("board", JOB)
+    runner.start(job.id)
+    assert wait_for(lambda: job.state in ("done", "paused", "stopped"))
+    assert job.state == "done", job.reason
+    assert job.rejects == 1 and len(rig.world.wasted) == 1 and len(rig.world.placed) == 1

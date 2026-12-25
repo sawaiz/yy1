@@ -40,6 +40,9 @@ class SimWorld:
         self.placed, self.wasted, self.dropped, self.crashes = [], [], [], []
         self.fail_picks = 0           # injected faults
         self.fail_vision = 0
+        self.up_view = None           # stock up-camera: replaces what it reports, see _look
+        self.lose_part = None         # "camera" or "board": falls off once it gets there
+        self.sizes = {s: (12.1, 11.1) if s >= 53 else (1.6, 0.8) for s in cfg.feeders}
 
     def sleep(self, seconds):
         time.sleep(seconds / self.speed)
@@ -85,7 +88,7 @@ class SimBoard(Link):
                 raise LinkError("bad gcode")
             code, args = "%s%d" % (words[0][0], words[0][1]), dict(words[1:])
             handler = {"G0": self._move, "G28": self._home, "M114": self._position,
-                       "M105": self._sensor, "M800": self._actuate,
+                       "M105": self._sensor, "M800": self._actuate, "M820": self._look,
                        "M115": self._identify}.get(code)
             return (handler(args) or []) if handler else []
 
@@ -122,6 +125,35 @@ class SimBoard(Link):
         if nozzle not in (1, 2):
             raise LinkError("unknown sensor")
         return ["ok %s:%d" % ("VW"[nozzle - 1], self.world.held[nozzle] is not None)]
+
+    def _look(self, args):
+        """The stock up-camera's raw counts for what is really over it."""
+        if "upcam" not in self.caps:
+            raise LinkError("unknown command")
+        self._run(0.2)
+        world, wide, threshold = self.world, bool(args["W"]), args["S"]
+        cx, cy = world.cfg.up_camera
+        seen = None
+        for nozzle in (1, 2):
+            if world.held[nozzle]:
+                x, y, angle = self.part_pose(nozzle, world.held[nozzle])
+                if math.hypot(x - cx, y - cy) < 5:
+                    seen = [x - cx, y - cy, *world.sizes[world.held[nozzle]["slot"]], angle]
+        if seen is None:                      # the real one finds a reflection
+            return ["ok X:11600 Y:11150 W:2050 H:2050 A:785" if threshold < 95 else "ok NONE"]
+        if world.up_view:
+            seen = world.up_view(threshold, seen)
+            if isinstance(seen, str):
+                return ["ok " + seen]
+        x, y, w, h, angle = seen
+        rnd, scale = world.random, 2800 / (2 if wide else 1)
+        turn = angle % 180
+        if turn >= 90:
+            turn, w, h = turn - 90, h, w
+        counts = (12000 - (x + rnd.gauss(0, .005)) * scale, 12000 - (y + rnd.gauss(0, .005)) * scale,
+                  (w + rnd.gauss(0, .02)) * scale, (h + rnd.gauss(0, .02)) * scale,
+                  math.radians(turn) * 1000)
+        return ["ok X:%d Y:%d W:%d H:%d A:%d" % tuple(max(0, round(c)) for c in counts)]
 
     def _run(self, seconds, step=None):
         """Let time pass in slices so that a stop lands mid-move."""
@@ -166,6 +198,15 @@ class SimBoard(Link):
 
         self._run(max(line, turn) + 0.05, step)
         self.pos.update(target)
+        if sideways and self.world.lose_part:
+            spot = {"camera": self.world.cfg.up_camera, "board": self.world.cfg.board_origin}
+            reach = {"camera": 5, "board": 120}[self.world.lose_part]
+            for nozzle in (1, 2):
+                x, y = self.nozzle_xy(nozzle)
+                sx, sy = spot[self.world.lose_part]
+                if self.world.held[nozzle] and math.hypot(x - sx, y - sy) < reach:
+                    self.world.dropped.append(self.world.held[nozzle])
+                    self.world.held[nozzle] = None
         if sideways and self.on["D"]:
             self._drag(start, target)
         self._contact()
@@ -247,12 +288,12 @@ class SimBoard(Link):
 
 
 class SimCamera:
-    """Both cameras. The real camera protocol is still unknown."""
+    """Both cameras, without the stock up-camera's quirks (see SimBoard._look)."""
 
     def __init__(self, board):
         self.board, self.world = board, board.world
 
-    def inspect(self, nozzle, size):
+    def inspect(self, nozzle, size, angle=0.0):
         """Part centre relative to the up-camera axis, its angle, confidence."""
         world = self.world
         world.sleep(0.2)

@@ -3,8 +3,8 @@
 A small service for a Raspberry Pi that puts a NeoDen YY1 pick-and-place machine on the network,
 with an HTTP API, tools for AI agents (MCP) and a status page. It currently runs against a simulated YY1.
 
-**Not ready for the real machine.** The [main-board firmware](firmware/README.md) is written but has
-never run on a YY1, and measured positions and the camera serial protocol are still missing. See [docs/HARDWARE.md](docs/HARDWARE.md) for what is and isn't known.
+**Not ready for production.** The [main-board firmware](firmware/README.md) has homed a real YY1 and read its
+up-camera ([test results](docs/REAL_TESTS.md)), but has not picked a part. Measured positions are still missing. See [docs/HARDWARE.md](docs/HARDWARE.md) for what is and isn't known.
 The [bring-up guide](docs/BRINGUP.md) covers wiring, backup and first power-up.
 The Raspberry Pi is covered in [Pi setup](docs/PI_SETUP.md).
 
@@ -78,4 +78,5 @@ The web interface will walk a person through setting up a job:
 - Panels, and automatic nozzle changes (the job pauses and asks a person)
 - Bulk feeders (81-99) and flexible feeders other than slot 53
 - `Head` 0 in a job file is treated as head 1; its real meaning is unconfirmed
-- Real cameras, the touchscreen, and firmware updates
+- The stock down-camera (board marks), the touchscreen, and firmware updates
+- The up-camera checks work in simulation; `--sim-camera stock` tries them. No real part has been measured yet

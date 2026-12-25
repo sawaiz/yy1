@@ -1,5 +1,7 @@
 # Stock camera and display protocols
 
+Later checks on the real cameras and screen are in [REAL_TESTS.md](REAL_TESTS.md).
+
 Worked out from the stock main-board firmware of SN 1645 (STM32F407, image SHA-256 starting `ac36c5affccc0580`).
 The machine's memory confirms the `32`, `34`, `35`, `36` and `37` commands sent at start-up, and that both cameras send
 `camera start successfull` when powered. The rest has not been captured on a real machine yet. Each statement is marked:

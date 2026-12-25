@@ -5,6 +5,7 @@
  */
 #include <stddef.h>
 
+#include "camera.h"
 #include "hal.h"
 #include "machine.h"
 #include "proto.h"
@@ -354,6 +355,36 @@ do_shaper(const struct words *w)
     return NULL;
 }
 
+/* M820 S<threshold> W<1 wide, 0 close>: one look by the up-camera, in its own counts. */
+static const char *
+do_look(const struct words *w)
+{
+    static const char field[] = "XYWHA";
+    uint16_t answer[5];
+    float s = get(w, 'S');
+
+    if (!only(w, "SW") || !has(w, 'S') || !has(w, 'W'))
+        return "bad gcode";
+    if (!(s >= 1 && s <= 255))
+        return "S must be 1 to 255";
+    switch (camera_measure((uint8_t)s, get(w, 'W') != 0, answer)) {
+    case CAM_STOPPED: return "stopped";
+    case CAM_NONE: put("ok NONE\n"); break;
+    case CAM_GARBLED: put("ok GARBLED\n"); break;
+    case CAM_RESTARTED: put("ok RESTARTED\n"); break;
+    case CAM_OK:
+        put("ok");
+        for (int i = 0; i < 5; i++) {
+            hal_tx(' ');
+            hal_tx(field[i]);
+            hal_tx(':');
+            put_int(answer[i]);
+        }
+        put("\n");
+    }
+    return NULL;
+}
+
 static const char *
 execute(const char *line)
 {
@@ -377,7 +408,7 @@ execute(const char *line)
         case 105: return do_sensor(&w);
         case 114: do_position(); return NULL;
         case 115:
-            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper RESET:");
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam RESET:");
             put(hal_reset_cause());
             put("\n");
             return NULL;
@@ -386,6 +417,8 @@ execute(const char *line)
         case 204: return do_tune(&w, true);
         case 593: return do_shaper(&w);
         case 800: return do_actuate(&w);
+        case 820: return do_look(&w);
+        case 821: return camera_rest() ? NULL : "stopped";
         case 810:
             if (!only(&w, "AS") || !has(&w, 'A') || !has(&w, 'S'))
                 return "bad gcode";

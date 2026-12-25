@@ -32,6 +32,8 @@ def main():
     parser.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to allow the network")
     parser.add_argument("--port", type=int, default=8010)
     parser.add_argument("--sim-speed", type=float, default=1.0)
+    parser.add_argument("--sim-camera", choices=("ideal", "stock"), default="ideal",
+                        help="stock: the real up-camera's protocol, but no pictures or board marks")
     parser.add_argument("--sim-armed", action="store_true", help="start armed; simulator only")
     args = parser.parse_args()
     if args.sim_armed and not args.sim:
@@ -40,10 +42,12 @@ def main():
     cfg = load(args.config)
     camera = None
     if args.sim:
-        link = SimBoard(SimWorld(cfg, speed=args.sim_speed))
+        link = SimBoard(SimWorld(cfg, speed=args.sim_speed), ("stop", "watchdog", "upcam"))
         camera = SimCamera(link)
     else:
         link = SerialLink(args.serial)
+    if args.sim and args.sim_camera == "stock":
+        camera = None                     # Machine then measures as on the real YY1
     machine = Machine(cfg, link, camera,
                       show_code=lambda code: print("ARMING CODE: " + code, flush=True))
     machine.armed = args.sim_armed

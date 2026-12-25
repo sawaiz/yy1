@@ -3,7 +3,7 @@
 New firmware for the STM32F407VET6 on the NeoDen YY1 main board (`TY309 v1.4`). It answers the serial
 protocol the Pi service uses.
 
-**It has never run on a YY1.** There is no flash target on purpose; go through the [bring-up guide](../docs/BRINGUP.md) first.
+**It has run on a YY1 from RAM only** ([results](../docs/REAL_TESTS.md)); it was never flashed. There is no flash target on purpose; go through the [bring-up guide](../docs/BRINGUP.md) first.
 
     make          # build/yy1fw.bin for the board, build/yy1host for this computer
     make host     # only the desktop build, which the tests use
@@ -41,11 +41,13 @@ and the peelers and vibrator switch off. Position is forgotten, so it has to hom
 | `M203`, `M204` | Show or set top speed (mm/min) and acceleration (mm/s²). Lost at reset |
 | `M593 X Y D` | Input shaping: frequency per axis in Hz (5 to 200, 0 = off) and damping (0 to 0.5). Lost at reset |
 | `M810 A S` | Turn one motor by up to 160 steps. A: 0 X, 1 Y left, 2 Y right, 3 Z, 4 and 5 nozzles |
+| `M820 S W` | One look by the stock up-camera. S: threshold 1 to 255. W: 1 wide, 0 close. Replies `X Y W H A` in camera counts, or `NONE`, `GARBLED`, `RESTARTED` |
+| `M821` | Up-camera light off |
 | `M18` | Motors off |
 
 Starting limits are cautious guesses: X 10000 mm/min at 1500 mm/s², Y 4000 at 800.
 
-Camera light commands (`M800 T`, `B`) are refused: those pins are probably the stock cameras' serial lines.
+Camera light commands (`M800 T`, `B`) are refused: those pins are the stock cameras' serial lines.
 
 ## What has been tested
 

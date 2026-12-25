@@ -59,6 +59,14 @@ class Config:
     min_confidence: float = 0.6
     pick_attempts: int = 3
     vision_attempts: int = 2
+    # Stock up-camera. An empty view answered below about 95 on the real machine.
+    up_thresholds: tuple = (140, 120, 160, 105, 180, 200)
+    size_tolerance_mm: float = 0.6
+    agree_looks: int = 3
+    agree_mm: float = 0.08
+    agree_deg: float = 1.5
+    wide_view_mm: float = 6.0     # longest side above this uses the wide view
+    big_part_mm: float = 5.0      # longest side above this always needs vacuum
     arm_idle_s: float = 600.0
     allow_no_stop: bool = False   # accept firmware that cannot abort a move
     footprints: dict = field(default_factory=lambda: {

@@ -1,0 +1,124 @@
+"""The stock up-camera, through our main-board firmware (M820).
+
+The camera reports the outline of whatever is brighter than a threshold, with
+no hint of how sure it is. On the real machine it also reports a reflection in
+an empty view, at thresholds below about 95. So one answer proves nothing. A
+part is accepted only when several looks, at different thresholds, have the
+right size and agree with each other.
+
+Scale and signs come from NeoDen's firmware (docs/STOCK_PROTOCOL.md).
+"""
+import math
+import re
+import statistics
+
+COUNTS_PER_MM = 2800          # close view; the wide view has half as many
+CENTRE = 12000
+
+
+class CameraError(Exception):
+    """The camera itself misbehaved; another part will not help."""
+
+
+class Rejected(Exception):
+    """The camera works, but what it saw is not the expected part."""
+
+
+def decode(x, y, w, h, a, wide):
+    """Counts to mm and degrees, or None if they cannot be a measurement.
+
+    x, y: part centre from the nozzle axis. turn: how far the part is turned
+    from square, -45 to 45; the camera cannot tell quarter turns apart.
+    """
+    if not (0 < x < 2 * CENTRE and 0 < y < 2 * CENTRE and w and h and a <= 1571):
+        return None
+    scale = (2 if wide else 1) / COUNTS_PER_MM
+    turn = math.degrees(a / 1000)
+    return {"x": (CENTRE - x) * scale, "y": (CENTRE - y) * scale,
+            "size": (w * scale, h * scale), "turn": turn if a < 785 else turn - 90}
+
+
+def right_size(seen, size, tolerance):
+    (a, b), (w, h) = seen["size"], size
+    return any(abs(a - p) <= tolerance and abs(b - q) <= tolerance for p, q in ((w, h), (h, w)))
+
+
+def turn_gap(a, b):
+    return abs((a - b + 45) % 90 - 45)
+
+
+class StockUpCamera:
+    def __init__(self, send, cfg):
+        self.send, self.cfg = send, cfg
+
+    def look(self, threshold, wide):
+        """One measurement: a dict, or the reason there is none."""
+        for line in self.send("M820 S%d W%d" % (threshold, wide)):
+            match = re.match(r"ok X:(\d+) Y:(\d+) W:(\d+) H:(\d+) A:(\d+)$", line)
+            if match:
+                return decode(*map(int, match.groups()), wide) or "impossible numbers"
+            if line.startswith("ok "):
+                return {"NONE": "nothing seen", "GARBLED": "garbled answer",
+                        "RESTARTED": "camera restarted"}.get(line[3:], "unknown answer")
+        raise CameraError("no reply to the camera command")
+
+    def inspect(self, nozzle, size, angle):
+        try:
+            return self._inspect(size, angle)
+        finally:
+            self.rest()
+
+    def _inspect(self, size, angle):
+        cfg = self.cfg
+        if not size:
+            raise CameraError("the camera check needs the part's size; add it to footprints")
+        wide = max(size) > cfg.wide_view_mm
+        tolerance = min(cfg.size_tolerance_mm, max(0.15, 0.2 * min(size)))
+        good, notes = [], []
+        for sweep in range(2):
+            for threshold in cfg.up_thresholds:
+                seen = self.look(threshold, wide)
+                if isinstance(seen, str):
+                    notes.append("%d: %s" % (threshold, seen))
+                    continue
+                if not right_size(seen, size, tolerance):
+                    notes.append("%d: %.1f x %.1f mm" % ((threshold,) + seen["size"]))
+                    continue
+                notes.append("%d: size ok" % threshold)
+                seen["threshold"] = threshold
+                # From here on: how far it is turned from where it should be.
+                seen["turn"] = (seen["turn"] - angle + 45) % 90 - 45
+                good.append(seen)
+                group = [g for g in good
+                         if math.hypot(g["x"] - seen["x"], g["y"] - seen["y"]) <= cfg.agree_mm
+                         and turn_gap(g["turn"], seen["turn"]) <= cfg.agree_deg]
+                if len(group) >= cfg.agree_looks and len({g["threshold"] for g in group}) > 1:
+                    first = group[0]["turn"]
+                    turn = first + statistics.median(
+                        (g["turn"] - first + 45) % 90 - 45 for g in group)
+                    return {"x": statistics.median(g["x"] for g in group),
+                            "y": statistics.median(g["y"] for g in group),
+                            "angle": angle + turn, "confidence": len(group) / len(notes),
+                            "size": [round(statistics.median(g["size"][i] for g in group), 2)
+                                     for i in (0, 1)],
+                            "looks": notes}
+            if not good:
+                break
+        why = "looks of the right size disagree" if len(good) > 1 else "right size not seen often enough"
+        text = "%s (expected %g x %g mm; by threshold %s)" % (why, *size, ", ".join(notes))
+        if all("mm" not in n and "ok" not in n and "nothing" not in n for n in notes):
+            raise CameraError(text)
+        raise Rejected(text)
+
+    def rest(self):
+        """Light off. After a stop the board refuses this, which is fine."""
+        try:
+            self.send("M821")
+        except Exception:
+            pass
+
+    def find_fiducial(self):
+        raise CameraError("the stock down-camera is not supported yet")
+
+    def image(self, which):
+        raise CameraError("the stock cameras cannot send pictures")

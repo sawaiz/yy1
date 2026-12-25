@@ -152,11 +152,13 @@ class JobRunner:
             if machine.held[nozzle]:
                 machine.discard(nozzle)
             machine.pick(part.feeder, nozzle, part.pick_height, part.speed,
-                         check_vacuum=part.uses_vacuum_check)
+                         check_vacuum=part.uses_vacuum_check
+                         or machine.needs_vacuum(part.footprint))
             try:
                 if part.uses_camera:
                     machine.inspect(nozzle, part.footprint, part.rotation)
-            except VisionRejected:
+            except VisionRejected as error:
+                machine.log("reject", str(error))
                 job.rejects += 1
                 machine.discard(nozzle)
                 if attempt == machine.cfg.pick_attempts:

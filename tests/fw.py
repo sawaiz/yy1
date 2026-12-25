@@ -15,11 +15,13 @@ X, YL, YR, Z, H1, H2 = range(6)
 
 
 class Firmware:
-    def __init__(self, tmp_path, speed=200, start="8000,8000,0", fault=None):
+    def __init__(self, tmp_path, speed=200, start="8000,8000,0", fault=None, camera=None):
         self.trace_path = tmp_path / "trace.bin"
         args = [str(HOST), "--speed", str(speed), "--trace", str(self.trace_path), "--start", start]
         if fault:
             args += ["--fault", fault]
+        if camera:
+            args += ["--camera", camera]
         self.start = [int(v) for v in start.split(",")]
         self.process = subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
         self.port = self.process.stdout.readline().strip()

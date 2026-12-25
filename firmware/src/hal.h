@@ -26,6 +26,7 @@ void hal_timer_stop(void);
 uint32_t hal_ms(void);
 void hal_idle(void);                        /* wait for an interrupt, feed the MCU watchdog */
 void hal_tx(char c);
+void hal_cam_tx(uint8_t byte);               /* to the up-camera */
 uint32_t hal_lock(void);
 void hal_unlock(uint32_t state);
 const char *hal_reset_cause(void);
@@ -33,5 +34,6 @@ const char *hal_reset_cause(void);
 /* Called by the hardware layer. Step timer above UART above millisecond tick. */
 void motion_isr(void);
 void proto_rx(uint8_t byte);
+void camera_rx(uint8_t byte);
 void proto_tick(void);
 #endif

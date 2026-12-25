@@ -30,12 +30,12 @@ Built on what the stock firmware shows ([STOCK_FIRMWARE.md](STOCK_FIRMWARE.md)) 
 | Stop byte cuts pulses at once | Built, simulated |
 | Watchdog for hung firmware | Built, emulator only |
 | Pi silent for 1 s: finish the move, lift, keep vacuum and position. During homing it stops instead | Built, simulated |
-| Per-switch homing errors, 3 mm gantry skew limit | Built, simulated |
+| Per-switch homing errors, 3 mm gantry skew limit | Built, simulated; normal homing works on the machine |
 | Range limits, no sliding with nozzle or needle down | Built, simulated |
 | Arming code, agent cannot arm | Built, simulated |
-| Camera answers checked for size, agreement and vacuum before placing | Planned |
+| Camera answers checked for size, agreement and vacuum before placing | Built, simulated; camera link tested on the machine |
 | Settings stored twice with a checksum | Planned |
-| Detect a camera restart from its start-up text | Planned |
+| Detect a camera restart from its start-up text | Built, simulated |
 
 **Known gap:** with no lid switch and no emergency stop, nothing stops the machine if someone reaches in, and the
 power switch is the only cut that does not depend on software. Keep it within reach and keep hands out while armed.
@@ -82,7 +82,7 @@ coordinates and rotation offsets per footprint, and shows the result over the bo
 
 ## Order of work
 
-1. Up-camera measurements in our firmware: size check, several thresholds, agreement, vacuum
+1. ~~Up-camera measurements in our firmware~~ Built. Next: a real nRF9151 ([REAL_TESTS.md](REAL_TESTS.md))
 2. Commands over the `D C G` pads, with the job runner on the Pi
 3. KiCad import and the Load page
 4. First power-up from [BRINGUP.md](BRINGUP.md)

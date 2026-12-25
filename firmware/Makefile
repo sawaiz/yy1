@@ -2,7 +2,7 @@
 # make host   desktop build only (used by the tests)
 # There is no flash target on purpose: see README.md.
 
-CORE  := src/main.c src/proto.c src/machine.c src/motion.c
+CORE  := src/main.c src/proto.c src/machine.c src/motion.c src/camera.c
 HEAD  := $(wildcard src/*.h)
 WARN  := -std=c11 -Wall -Wextra -Werror -Wshadow -Wconversion -Wno-sign-conversion
 CROSS ?= arm-none-eabi-
@@ -21,6 +21,12 @@ build/yy1fw.elf: $(CORE) $(HEAD) stm32/hal_stm32.c stm32/stm32f407.ld
 build/yy1emu.elf: $(CORE) $(HEAD) stm32/hal_stm32.c stm32/stm32f407.ld
 	@mkdir -p build
 	$(CROSS)gcc $(WARN) $(ARM) -DEMULATOR $(CORE) stm32/hal_stm32.c -T stm32/stm32f407.ld -Wl,--gc-sections -lgcc -o $@
+
+# Runs from RAM under a debugger, with commands and replies in RAM buffers, to try the
+# hardware layer on a board that keeps its own firmware. A power cycle undoes it.
+build/yy1ram.elf: $(CORE) $(HEAD) stm32/hal_stm32.c stm32/stm32f407-ram.ld
+	@mkdir -p build
+	$(CROSS)gcc $(WARN) $(ARM) -DBENCH $(CORE) stm32/hal_stm32.c -T stm32/stm32f407-ram.ld -Wl,--gc-sections -lgcc -o $@
 
 build/yy1fw.bin: build/yy1fw.elf
 	$(CROSS)objcopy -O binary $< $@

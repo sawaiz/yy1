@@ -24,6 +24,7 @@
 #define BSRR  0x18
 #define AFRH  0x24
 #define USART1(o) REG(0x40011000u + (o))        /* SR 0, DR 4, BRR 8, CR1 C */
+#define USART3(o) REG(0x40004800u + (o))        /* up-camera */
 #define TIM2(o)   REG(0x40000000u + (o))        /* CR1 0 DIER C SR 10 EGR 14 CNT 24 PSC 28 ARR 2C */
 #define TIM11(o)  REG(0x40014800u + (o))        /* CCMR1 18 CCER 20 CCR1 34 OR 50 */
 #define IWDG(o)   REG(0x40003000u + (o))        /* KR 0 PR 4 RLR 8 */
@@ -37,6 +38,7 @@
 
 #define TIM2_IRQ   28
 #define USART1_IRQ 37
+#define USART3_IRQ 39
 
 enum { A, B, C, D, E };
 struct pin { uint8_t port, bit; };
@@ -65,7 +67,7 @@ static const struct pin in_pin[INPUTS] = {
 #define STEP_PINS_B (1u << 6 | 1u << 7 | 1u << 8 | 1u << 14)
 
 static volatile uint32_t milliseconds;
-static uint32_t sysclk = 16000000, apb2 = 16000000;
+static uint32_t sysclk = 16000000, apb1 = 16000000, apb2 = 16000000;
 static const char *cause = "power";
 
 void firmware_main(void);
@@ -202,6 +204,11 @@ tim2_handler(void)
 
 /* ---- time, serial, the rest ---- */
 
+#ifdef BENCH                                    /* the debugger stands in for the serial line */
+volatile uint8_t bench_in[256], bench_out[4096];
+volatile uint32_t bench_in_head, bench_in_tail, bench_out_head;
+#endif
+
 static void
 systick_handler(void)
 {
@@ -210,7 +217,18 @@ systick_handler(void)
     for (int i = 0; i < 50 && emulated_timer; i++)
         motion_isr();
 #endif
+#ifdef BENCH
+    while (bench_in_head != bench_in_tail)
+        proto_rx(bench_in[bench_in_tail++ % sizeof bench_in]);
+#endif
     proto_tick();
+}
+
+static void
+usart3_handler(void)
+{
+    if (USART3(0x00) & (1u << 5 | 1u << 3))
+        camera_rx((uint8_t)USART3(0x04));
 }
 
 static void
@@ -236,9 +254,22 @@ hal_idle(void)
 void
 hal_tx(char c)
 {
+#ifdef BENCH
+    bench_out[bench_out_head % sizeof bench_out] = (uint8_t)c;
+    bench_out_head++;
+    return;
+#endif
     while (!(USART1(0x00) & 1u << 7))
         ;
     USART1(0x04) = (uint8_t)c;
+}
+
+void
+hal_cam_tx(uint8_t byte)
+{
+    while (!(USART3(0x00) & 1u << 7))
+        ;
+    USART3(0x04) = byte;
 }
 
 uint32_t
@@ -329,6 +360,7 @@ start_clocks(void)
     RCC(RCC_CFGR) |= 2;
     if (wait_bit(&RCC(RCC_CFGR), 3u << 2, 2u << 2)) {
         sysclk = 168000000;
+        apb1 = 42000000;
         apb2 = 84000000;
     }
 }
@@ -362,7 +394,7 @@ hal_init(void)
         pin_mode(in_pin[i], 0, 2);
 
     start_clocks();
-    RCC(RCC_APB1ENR) |= 1;                      /* TIM2 */
+    RCC(RCC_APB1ENR) |= 1 | 1u << 18;           /* TIM2, USART3 */
     RCC(RCC_APB2ENR) |= 1u << 4;                /* USART1 */
     (void)RCC(RCC_APB2ENR);
 
@@ -372,15 +404,23 @@ hal_init(void)
     USART1(0x08) = (apb2 + 57600) / 115200;
     USART1(0x0C) = 1u << 13 | 1u << 5 | 1u << 3 | 1u << 2;
 
+    GPIO(C, AFRH) = (GPIO(C, AFRH) & ~(0xFFu << 8)) | 0x77u << 8;
+    pin_mode((struct pin){ C, 10 }, 2, 1);
+    pin_mode((struct pin){ C, 11 }, 2, 1);
+    USART3(0x08) = (apb1 + 57600) / 115200;
+    USART3(0x0C) = 1u << 13 | 1u << 5 | 1u << 3 | 1u << 2;
+
     TIM2(0x28) = 0;
     TIM2(0x14) = 1;                             /* load the prescaler */
     TIM2(0x10) = 0;
 
     NVIC_IPR(TIM2_IRQ) = 0x10;
     NVIC_IPR(USART1_IRQ) = 0x20;
+    NVIC_IPR(USART3_IRQ) = 0x20;
     SCB_SHPR3 = (SCB_SHPR3 & 0x00FFFFFF) | 0x30u << 24;
     NVIC_ISER(TIM2_IRQ / 32) = 1u << TIM2_IRQ % 32;
     NVIC_ISER(USART1_IRQ / 32) = 1u << USART1_IRQ % 32;
+    NVIC_ISER(USART3_IRQ / 32) = 1u << USART3_IRQ % 32;
     SYST(4) = sysclk / 1000 - 1;
     SYST(8) = 0;
     SYST(0) = 7;
@@ -408,6 +448,8 @@ fault_handler(void)
         ;
 }
 
+static void (*const vectors[16 + 82])(void);
+
 __attribute__((noreturn)) void
 reset_handler(void)
 {
@@ -420,7 +462,7 @@ reset_handler(void)
         *to++ = *from++;
     for (uint32_t *to = &_sbss; to < &_ebss;)
         *to++ = 0;
-    SCB_VTOR = 0x08000000;
+    SCB_VTOR = (uint32_t)vectors;
     hal_init();
     firmware_main();
     for (;;)
@@ -439,6 +481,7 @@ __attribute__((section(".vectors"), used)) static void (*const vectors[16 + 82])
     [15] = systick_handler,
     [EXTERNAL + TIM2_IRQ] = tim2_handler,
     [EXTERNAL + USART1_IRQ] = usart1_handler,
+    [EXTERNAL + USART3_IRQ] = usart3_handler,
 };
 
 /* The compiler may call these even without a C library. */

@@ -40,5 +40,5 @@ Raw pictures need no compression, so that is the simplest start.
 4. **Locked:** stop. Unlocking erases NeoDen's firmware for good, and all of its measuring would have to be rewritten
    before the camera is useful again. A spare board is the better route then.
 
-Try the size check and several thresholds first (see [STOCK_PROTOCOL.md](STOCK_PROTOCOL.md)). They need no camera
+Try nozzle 1 and the new camera checks first (see [REAL_TESTS.md](REAL_TESTS.md)). They need no camera
 changes and may be enough for the nRF9151.

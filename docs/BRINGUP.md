@@ -282,7 +282,7 @@ peelers and the pump. Leave the vibrator and the sensors in. Connect the serial 
 
 | Type | Expect |
 |---|---|
-| `M115` | `ok FIRMWARE:yy1fw-0.2 CAPS:stop,watchdog,shaper RESET:power` |
+| `M115` | `ok FIRMWARE:yy1fw-0.3 CAPS:stop,watchdog,shaper,upcam RESET:power` |
 | `G0 X5` | `error: machine not homed` |
 | `M800 S1 Q3000` | The vibrator runs for 3 seconds |
 | `M800 S1 Q3000`, then `Ctrl+X` | It stops at once, `error: stopped` |
@@ -382,7 +382,8 @@ Touch the motors and the driver chips after ten minutes, with the power off. Too
 - [ ] Both ends of the gantry stay level
 
 Next come measuring the camera, nozzle and feeder positions, and switching from the terminal to the Pi
-service. The stock cameras won't work until their serial protocol is known, so parts can't be aligned yet.
+service. The up-camera works through `M820`; the down-camera is not supported yet.
+Homing and the up-camera have been tried from RAM: see [REAL_TESTS.md](REAL_TESTS.md).
 
 ## If something goes wrong
 
