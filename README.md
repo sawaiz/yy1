@@ -83,6 +83,8 @@ flowchart TB
     F <-->|serial| U["Up-camera"]
     F <-->|serial| D["Down-camera"]
     F <-->|serial| T["Touchscreen"]
+    F ~~~ X["&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+    style X fill:none,stroke:none
 ```
 
 The Pi decides **what** to do; the main board decides **how** to move, and can stop or pause without the Pi. Motors, cameras and cables stay as NeoDen
