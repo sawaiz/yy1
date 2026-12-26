@@ -228,6 +228,7 @@ class Machine:
             try:
                 text = self.setup.check(slot, self.position["X"], self.position["Y"])
             except ValueError as error:
+                self.log("setup", "slot %d not saved: %s" % (slot, error))
                 raise MachineError(str(error)) from error
         self.log("setup", text)
         return self.setup.summary()
@@ -249,6 +250,7 @@ class Machine:
                 half = math.copysign(2, self.cfg.feeders[slot].drag) if what == "hole" and slot in self.shifted else 0
                 text = self.setup.correct(slot, what, self.position["X"] - half, self.position["Y"])
             except ValueError as error:
+                self.log("setup", "slot %d not saved: %s" % (slot, error))
                 raise MachineError(str(error)) from error
         self.log("setup", text)
         return self.setup.summary()

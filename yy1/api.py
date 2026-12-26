@@ -197,6 +197,10 @@ class Rehearse(BaseModel):
     depth: float = 0.0
 
 
+class Choice(BaseModel):
+    key: str = Field(max_length=40)
+
+
 class NewJob(BaseModel):
     name: str = Field(max_length=200)
     csv: str
@@ -389,10 +393,22 @@ def build_mcp(machine, jobs, loading, library, records):
 
     def from_kicad(name, positions, groups, marks, inches):
         groups = [g.model_dump() for g in groups]
-        job = jobs.load(name, library.build(positions, groups, marks, inches, loading), kicad=True)
+        source = {"text": positions, "groups": [dict(g) for g in groups], "marks": marks, "inches": inches}
+        job = jobs.load(name, library.build(positions, groups, marks, inches, loading), kicad=source)
         library.remember(groups)
         return job.as_dict()
     mcp.from_kicad = from_kicad
+    jobs.rebuild = lambda k: library.build(k["text"], [dict(g) for g in k["groups"]], k["marks"], k["inches"], loading)
+
+    @tool
+    def list_saved_jobs() -> list[dict]:
+        """Jobs in progress and every saved job, with the key that choose_job takes."""
+        return jobs.choices()
+
+    @act
+    def choose_job(key: str) -> dict:
+        """Make a saved or waiting job the next one. Does not start it, and nothing moves."""
+        return jobs.choose(key).as_dict()
 
     @act
     def set_board_marks(job_id: int, marks: list[tuple[float, float]]) -> dict:
@@ -443,7 +459,7 @@ class Guard:
                     scope, receive, send)
             path = scope["path"].rstrip("/")
             if agent and path.startswith("/api") and scope["method"] != "GET" and path != "/api/stop":
-                if path in self.people_only or path.startswith(("/api/loading/", "/api/stock")) or not self.machine.agent_allowed:
+                if path in self.people_only or path.startswith(("/api/loading/", "/api/stock", "/api/saved")) or not self.machine.agent_allowed:
                     return await JSONResponse({"error": "only a person may do this"}, 403)(
                         scope, receive, send)
             length = headers.get(b"content-length", b"0")
@@ -521,7 +537,7 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     def status():
         current = jobs.current()
         return {**machine.status(), "current_job": current.id if current else None, "next_job": jobs.next_id,
-                "stock": loading.warnings(jobs.current()), "jobs": [j.as_dict() for j in list(jobs.jobs.values())]}
+                "stock": loading.warnings(jobs.current()), "choices": jobs.choices(), "jobs": [j.as_dict() for j in list(jobs.jobs.values())]}
 
     @app.get("/api/events")
     def events(after: int = 0):
@@ -700,6 +716,15 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.get("/api/image/{which}")
     def image(which: str):
         return Response(machine.image(which), media_type="image/png")
+
+    @app.post("/api/choose")
+    def choose(b: Choice):
+        return jobs.choose(b.key).as_dict()
+
+    @app.post("/api/saved/{number}/delete")
+    def delete_saved(number: int):
+        jobs.delete_saved(number)
+        return jobs.choices()
 
     @app.post("/api/jobs")
     def load(b: NewJob):

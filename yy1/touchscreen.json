@@ -55,7 +55,7 @@
   "39": "tab_queue",
   "40": "queue_prev",
   "41": "queue_next",
-  "42": "queue_choose",
+  "42": "pick0",
   "43": "set_-10",
   "44": "set_-1",
   "45": "set_-0.1",
@@ -76,7 +76,11 @@
   "60": "map_x-",
   "61": "map_x+",
   "62": "map_y-",
-  "63": "map_y+"
+  "63": "map_y+",
+  "64": "pick1",
+  "65": "pick2",
+  "66": "pick3",
+  "67": "pick4"
  },
  "key_address": 12032,
  "library": 57,
@@ -494,7 +498,7 @@
    "words": 183,
    "length": 60,
    "x": 138,
-   "y": 262,
+   "y": 246,
    "width": 862,
    "size": 36,
    "align": 0,
@@ -826,40 +830,179 @@
    "file": 20,
    "first": 101
   },
-  "queue_active": {
+  "chosen0": {
+   "kind": "state",
+   "address": 8748,
+   "words": 1,
+   "first": 65,
+   "count": 2
+  },
+  "pick0_name": {
    "kind": "text",
    "address": 18400,
-   "words": 183,
-   "length": 60,
-   "x": 138,
-   "y": 154,
-   "width": 862,
-   "size": 24,
-   "align": 0,
-   "file": 19,
-   "first": 0
-  },
-  "queue_item": {
-   "kind": "text",
-   "address": 18584,
-   "words": 183,
-   "length": 60,
-   "x": 138,
-   "y": 222,
-   "width": 862,
+   "words": 126,
+   "length": 41,
+   "x": 146,
+   "y": 90,
+   "width": 540,
    "size": 36,
    "align": 0,
    "file": 20,
    "first": 0
   },
-  "queue_info": {
+  "pick0_info": {
    "kind": "text",
-   "address": 18768,
-   "words": 183,
-   "length": 60,
-   "x": 138,
-   "y": 288,
-   "width": 862,
+   "address": 18526,
+   "words": 105,
+   "length": 34,
+   "x": 700,
+   "y": 99,
+   "width": 300,
+   "size": 24,
+   "align": 1,
+   "file": 20,
+   "first": 101
+  },
+  "chosen1": {
+   "kind": "state",
+   "address": 8750,
+   "words": 1,
+   "first": 67,
+   "count": 2
+  },
+  "pick1_name": {
+   "kind": "text",
+   "address": 18632,
+   "words": 126,
+   "length": 41,
+   "x": 146,
+   "y": 168,
+   "width": 540,
+   "size": 36,
+   "align": 0,
+   "file": 20,
+   "first": 0
+  },
+  "pick1_info": {
+   "kind": "text",
+   "address": 18758,
+   "words": 105,
+   "length": 34,
+   "x": 700,
+   "y": 177,
+   "width": 300,
+   "size": 24,
+   "align": 1,
+   "file": 20,
+   "first": 101
+  },
+  "chosen2": {
+   "kind": "state",
+   "address": 8752,
+   "words": 1,
+   "first": 69,
+   "count": 2
+  },
+  "pick2_name": {
+   "kind": "text",
+   "address": 18864,
+   "words": 126,
+   "length": 41,
+   "x": 146,
+   "y": 246,
+   "width": 540,
+   "size": 36,
+   "align": 0,
+   "file": 20,
+   "first": 0
+  },
+  "pick2_info": {
+   "kind": "text",
+   "address": 18990,
+   "words": 105,
+   "length": 34,
+   "x": 700,
+   "y": 255,
+   "width": 300,
+   "size": 24,
+   "align": 1,
+   "file": 20,
+   "first": 101
+  },
+  "chosen3": {
+   "kind": "state",
+   "address": 8754,
+   "words": 1,
+   "first": 71,
+   "count": 2
+  },
+  "pick3_name": {
+   "kind": "text",
+   "address": 19096,
+   "words": 126,
+   "length": 41,
+   "x": 146,
+   "y": 324,
+   "width": 540,
+   "size": 36,
+   "align": 0,
+   "file": 20,
+   "first": 0
+  },
+  "pick3_info": {
+   "kind": "text",
+   "address": 19222,
+   "words": 105,
+   "length": 34,
+   "x": 700,
+   "y": 333,
+   "width": 300,
+   "size": 24,
+   "align": 1,
+   "file": 20,
+   "first": 101
+  },
+  "chosen4": {
+   "kind": "state",
+   "address": 8756,
+   "words": 1,
+   "first": 73,
+   "count": 2
+  },
+  "pick4_name": {
+   "kind": "text",
+   "address": 19328,
+   "words": 126,
+   "length": 41,
+   "x": 146,
+   "y": 402,
+   "width": 540,
+   "size": 36,
+   "align": 0,
+   "file": 20,
+   "first": 0
+  },
+  "pick4_info": {
+   "kind": "text",
+   "address": 19454,
+   "words": 105,
+   "length": 34,
+   "x": 700,
+   "y": 411,
+   "width": 300,
+   "size": 24,
+   "align": 1,
+   "file": 20,
+   "first": 101
+  },
+  "queue_page": {
+   "kind": "text",
+   "address": 19560,
+   "words": 153,
+   "length": 50,
+   "x": 560,
+   "y": 540,
+   "width": 440,
    "size": 24,
    "align": 0,
    "file": 20,
@@ -867,19 +1010,19 @@
   },
   "map_lines": {
    "kind": "lines",
-   "address": 8748,
+   "address": 8758,
    "words": 3004,
    "most": 600
   },
   "map_pick": {
    "kind": "lines",
-   "address": 11752,
+   "address": 11762,
    "words": 64,
    "most": 12
   },
   "map_part": {
    "kind": "text",
-   "address": 18952,
+   "address": 19714,
    "words": 69,
    "length": 22,
    "x": 708,
@@ -892,7 +1035,7 @@
   },
   "map_value": {
    "kind": "text",
-   "address": 19022,
+   "address": 19784,
    "words": 102,
    "length": 33,
    "x": 708,
@@ -905,7 +1048,7 @@
   },
   "map_where": {
    "kind": "text",
-   "address": 19124,
+   "address": 19886,
    "words": 102,
    "length": 33,
    "x": 708,
@@ -918,16 +1061,16 @@
   },
   "map_marks": {
    "kind": "state",
-   "address": 11816,
+   "address": 11826,
    "words": 1,
-   "first": 65,
+   "first": 75,
    "count": 2
   },
   "map_step": {
    "kind": "state",
-   "address": 11818,
+   "address": 11828,
    "words": 1,
-   "first": 67,
+   "first": 77,
    "count": 2
   }
  }

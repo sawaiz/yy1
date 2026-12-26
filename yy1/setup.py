@@ -51,13 +51,18 @@ class Setup:
             if type(value) in (float, int) and lo <= value <= hi and self.valid(key, value):
                 self.saved[key] = value
         self.unchecked = bool(data.get("unchecked"))
+        seen = data.get("seen")
+        for n, v in seen.items() if self.unchecked and isinstance(seen, dict) else ():      # the first slot, checked before a restart
+            if n.isdigit() and isinstance(v, list) and len(v) == 4 and all(type(x) in (float, int) for x in v):
+                self.seen[int(n)] = tuple(v)
         self.at = next((i for i, s in enumerate(self.steps) if s[0] not in self.saved), 0)
         if self.ready:
             self.apply()
 
     def _write(self, saved, unchecked):
         if self.path:
-            write_json(self.path, {**saved, "unchecked": unchecked, "layout": self.layout()})
+            write_json(self.path, {**saved, "unchecked": unchecked, "layout": self.layout(),
+                                   "seen": {str(n): v for n, v in self.seen.items()} if unchecked else {}})
         self.saved, self.unchecked = saved, unchecked
         if self.ready:
             self.apply()
@@ -82,7 +87,9 @@ class Setup:
             raise ValueError("slot %d has no position to check" % slot)
         px, py = self.saved["%d.x" % slot], self.saved["%d.y" % slot]
         dx, dy = x - px, y - py
-        if max(abs(dx), abs(dy)) > 1.5:           # small parts sit only 2 mm apart on a tape
+        # Small parts sit only 2 mm apart on a tape, so a large difference may be the wrong part. A far slot that is off by the same rules that out.
+        far = [s for n, s in self.seen.items() if n != slot and math.dist(s[2:], (px, py)) >= 200]
+        if max(abs(dx), abs(dy)) > (2.5 if any(math.dist(s[:2], (dx, dy)) <= .4 for s in far) else 1.5):
             raise ValueError("slot %d should be near X %.1f, Y %.1f. This is %.1f mm away: is it the right slot and pocket?" % (slot, px, py, max(abs(dx), abs(dy))))
         self.seen[slot] = (dx, dy, px, py)
         a = self.seen[slot]
@@ -94,6 +101,7 @@ class Setup:
             by = [(p + q) / 2 for p, q in zip(a[:2], b[:2])]
             self._write(self._moved(*by), False)
             return "positions checked with slots %d and %d, and moved by X %.2f, Y %.2f" % (other, slot, *by)
+        self._write(self.saved, True)              # so a restart does not forget it
         return "slot %d is off by X %.2f, Y %.2f. Now one at least 200 mm away" % (slot, dx, dy)
 
     def point(self, slot, what):

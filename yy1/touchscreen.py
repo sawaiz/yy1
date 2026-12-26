@@ -160,7 +160,8 @@ def example():
     board = dict(map_lines=boardmap.lines(spots, edge, at, MAP_COLOURS, LIVE["map_lines"]["most"], False), map_pick=boardmap.picked(at, r1, WHITE, MAP_AREA),
                  map_part="R1", map_value="10k", map_where="Slot 1, nozzle 1", map_marks=0, map_step=0)
     return dict(**board, setup_name="1/16   Depth from level to bare bed", setup_value="12.5", setup_help="Range 0.01 to 20.3",
-                queue_active="Running board A", queue_item="1/2   Board B", queue_info="Ready", state=2, arm=1, banner="nrf9151-board.csv", time_left="6 min", count="32/49", done_at="14:38", progress=progress(32, 49),
+                **{"pick%d_%s" % (i, k): v for i, row in enumerate((("halo-90, three resistors", "3 parts"), ("halo-90, all parts", "98 parts"), ("nrf9151-board", "49 parts"), ("", ""), ("", "")))
+                   for k, v in zip(("name", "info"), row)}, chosen0=0, chosen1=0, chosen2=1, chosen3=0, chosen4=0, queue_page="Page 1 of 1", state=2, arm=1, banner="nrf9151-board.csv", time_left="6 min", count="32/49", done_at="14:38", progress=progress(32, 49),
                 rejects="1 thrown away", part="U1  nRF9151", where="Slot 53, nozzle 2", step="Checking with the camera", check="Size 12.1 x 11.0 mm, good", main=1,
                 next1="C14  100 nF", next2="C15  100 nF", next3="R7  10 k", next1_slot="14", next2_slot="14", next3_slot="13",
                 load_count="3 of 7 loaded", slot="14", load_part="100 nF", load_value="C0402, 12 needed", load_kind="Tape, 2 mm for each part", load_turn="Turned 90 degrees",

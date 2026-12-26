@@ -29,9 +29,11 @@ KEY_NAMES = ["", "stop", "arm", "main", "skip", "previous", "loaded", "discard",
              "vacuum1", "vacuum2", "pump", "up1", "down1", "left1", "right1", "up2", "down2", "left2", "right2", "retry", "stop_job", "agent"] \
     + ["tab_%s" % t[1].lower() for t in TABS] + ["all_off", "tab_shake", "shake", "shake_end"]
 ADJUST = ("-10", "-1", "-0.1", "-0.01", "+0.01", "+0.1", "+1", "+10")
-KEY_NAMES += ["tab_setup", "tab_queue", "queue_prev", "queue_next", "queue_choose"]
+KEY_NAMES += ["tab_setup", "tab_queue", "queue_prev", "queue_next", "pick0"]
 KEY_NAMES += ["set_" + k for k in (*ADJUST, "prev", "next", "save")]
 KEY_NAMES += ["tab_pcb", "map", "map_prev", "map_marks", "map_next", "map_step", "map_x-", "map_x+", "map_y-", "map_y+"]
+LIST_ROWS = 5
+KEY_NAMES += ["pick%d" % i for i in range(1, LIST_ROWS)]
 KEY = {n: i for i, n in enumerate(KEY_NAMES) if n}
 ART = {
     "play": '<path d="M7 4l13 8-13 8z" fill="C" stroke="none"/>', "pause": '<path d="M8 5v14M16 5v14" stroke-width="4"/>',
@@ -221,9 +223,10 @@ def design():
     for i in range(3):
         p.text("next%d" % (i + 1), 664, 294 + i * 44, 262)
         p.text("next%d_slot" % (i + 1), 936, 294 + i * 44, 64, 24, SOFT, 1)
-    p.switch("main", 138, 480, 560, 100, [face(560, 100, t, s, GREEN, WHITE, 32) for t, s in (
+    p.switch("main", 138, 480, 420, 100, [face(420, 100, t, s, GREEN, WHITE, 32) for t, s in (
         ("Start", "play"), ("Pause", "pause"), ("Continue", "play"), ("Arm to start", "power"), ("Home machine", "home"))])
-    p.button("skip", 714, 480, 286, 100, "Skip part", "skip")
+    p.button("skip", 574, 480, 230, 100, "Skip part", "skip")
+    p.button("tab_queue", 820, 480, 180, 100, "Jobs", "job", page=QUEUE)
 
     p = Page(d, LOAD)
     p.text("load_count", 138, 82, 480, 24, SOFT)
@@ -275,14 +278,15 @@ def design():
     p.line(114, 440, 910, 2)
     p.button("home", 138, 480, 158, 100, "Home", "home", GREEN)
     p.button("tab_setup", 308, 480, 140, 100, "Setup", page=SETUP)
-    p.button("tab_queue", 460, 480, 138, 100, "Queue", page=QUEUE)
+    p.button("tab_queue", 460, 480, 138, 100, "Jobs", page=QUEUE)
     p.button("tab_pcb", 610, 480, 172, 100, "PCB map", page=PCB)
     p.button("tab_shake", 794, 480, 206, 100, "Shake test", "next", page=SHAKE)
 
     p = Page(d, EMPTY, JOB)
-    p.back.append(label(138, 180, "No job yet", 56, WHITE, 500) + label(138, 236, "Send a placement file from your phone or computer:", 26, SOFT))
-    p.text("address", 138, 262, 862, 36)
-    p.button("home", 138, 480, 862, 100, "Home machine", "home", GREEN, 32)
+    p.back.append(label(138, 168, "No job selected", 52, WHITE, 500) + label(138, 222, "Choose a saved one, or send a new file from your phone or computer:", 26, SOFT))
+    p.text("address", 138, 246, 862, 36)
+    p.button("tab_queue", 138, 352, 862, 112, "Choose a saved job", "job", GREEN, 32, page=QUEUE)
+    p.button("home", 138, 480, 862, 100, "Home machine", "home", RAISED, 28)
 
     p = Page(d, PROBLEM, JOB)
     p.states("problem", 138, 84, 862, 60, [label(0, 44, t, 42, AMBER, 500) for t in (
@@ -350,14 +354,17 @@ def design():
     p.button("set_next", 342, 480, 210, 96, "Next field")
     p.button("set_save", 566, 480, 434, 96, "Save and advance", "check", GREEN)
     p = Page(d, QUEUE, JOB)
-    p.caption(138, 120, "Job queue")
-    p.text("queue_active", 138, 154, 862)
-    p.text("queue_item", 138, 222, 862, 36)
-    p.text("queue_info", 138, 288, 862, 24, SOFT)
-    p.back.append(label(138, 402, "Run next selects a job. Press Start on the Job page to begin.", 24, SOFT))
-    p.button("queue_prev", 138, 480, 190, 96, "Back")
-    p.button("queue_next", 342, 480, 210, 96, "Next job")
-    p.button("queue_choose", 566, 480, 434, 96, "Run next", "check", GREEN)
+    for i in range(LIST_ROWS):
+        y = 74 + i * 78
+        p.tap("pick%d" % i, 114, y, 910, 78, None, "", rect(114, y, 910, 78, RAISED))
+        p.states("chosen%d" % i, 114, y, 10, 76, [rect(0, 0, 10, 76, c) for c in (BLACK, BRIGHT)])
+        p.text("pick%d_name" % i, 146, y + 16, 540, 36)
+        p.text("pick%d_info" % i, 700, y + 25, 300, 24, SOFT, 1)
+        p.line(114, y + 76, 910, 2)
+    p.button("queue_prev", 138, 484, 190, 96, "Previous", "back")
+    p.button("queue_next", 342, 484, 190, 96, "Next", "next")
+    p.back.append(label(560, 524, "Tap a job to choose it. Nothing moves.", 24, SOFT))
+    p.text("queue_page", 560, 540, 440, 24, SOFT)
     p = Page(d, PCB, MACHINE)
     x, y, w, h = MAP_AREA
     p.tap("map", x - 12, y - 8, w + 24, h + 16, None, "", "", flash=False)      # a flash would wipe the live lines

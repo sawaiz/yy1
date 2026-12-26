@@ -11,11 +11,13 @@ import time
 from . import boardmap
 from . import touchscreen as t
 from .machine import MachineError
+from .saved import title
 
 STEPS = (0.1, 1, 10)
 PROBLEMS = ("pick", "vision", "empty", "nozzle", "other", "mark", "unsure")
 JOB_FAMILY = ("job", "empty", "problem", "stopped")
 NOTE_SECONDS = 5
+LIST_ROWS = 5                   # as on the Jobs page
 
 
 def sentence(text):
@@ -52,9 +54,8 @@ class Panel:
         self.machine, self.jobs, self.loading, self.screen = machine, jobs, loading, screen
         self.fixed = {"address": address, "wifi": wifi, "mainboard": board}
         self.step, self.slot, self.note, self.situation = 1, None, (0, ""), None
-        self.queue_index = 0
+        self.list_page, self.list_rows = 0, []
         self.map_at, self.map_marks, self.map_step, self._map = None, False, 0, (None, None)
-        self.queue_id = None
         self.tasks = queue.Queue(maxsize=1)
         threading.Thread(target=self._work, daemon=True).start()
 
@@ -100,12 +101,15 @@ class Panel:
                         m.homed = False
                 except (OSError, ValueError) as error:
                     self._say(str(error))
-        elif key and key.startswith("queue_"):
-            if key == "queue_choose" and self.queue_id is not None:
-                self.jobs.select(self.queue_id)
-                self._say("Selected. Start on Job page")
-            else:
-                self.queue_index += 1 if key == "queue_next" else -1
+        elif key in ("queue_prev", "queue_next"):
+            self.list_page += 1 if key == "queue_next" else -1
+        elif key and key.startswith("pick"):  # the row the person saw, even if the list changed a moment ago
+            at = int(key[4:])
+            if at < len(self.list_rows):
+                job = self.jobs.choose(self.list_rows[at]["key"])
+                self._say("That job is running" if job.state in ("running", "pausing") else "Selected: " + title(job.name))
+                self.slot = self.situation = None
+                self.screen.page = "job"      # so that the next refresh shows the right Job page
         elif key == "map_marks":
             self.map_marks = not self.map_marks
         elif key == "map_step":
@@ -310,19 +314,25 @@ class Panel:
                "position": "X %.2f  Y %.2f  Z %.2f" % (p["X"], p["Y"], p["Z"]),
                "discard": 0 if not held else 2 if m.held[held]["tray"] else 1, "holding": "%d, has a part" % held if held else "Empty",
                **{n: m.actuators[n] for n in ("vacuum1", "vacuum2", "pump")}}
-        waiting = self.jobs.waiting()
-        if waiting:
-            self.queue_index %= len(waiting)
-        candidate = waiting[self.queue_index] if waiting else None
-        self.queue_id = candidate.id if candidate else None
-        out.update(queue_active=("Current   " + job.name if job else "No active job"),
-                   queue_item=f"{self.queue_index+1}/{len(waiting)}   {candidate.name}" if candidate else "No waiting jobs",
-                   queue_info=(candidate.state + ("   /   Selected next" if candidate.id == self.jobs.next_id else "")) if candidate else "")
+        out.update(self._list_values())
         if m.setup:
             out.update(m.setup.lines())
         out.update(self._job_values(job))
         out.update(self._load_values(job))
         out.update(self._map_values(job))
+        return out
+
+    def _list_values(self):
+        rows = self.jobs.choices()
+        pages = max(1, -(-len(rows) // LIST_ROWS))
+        self.list_page %= pages
+        self.list_rows = rows[self.list_page * LIST_ROWS:][:LIST_ROWS]
+        out = {"queue_page": "Page %d of %d" % (self.list_page + 1, pages)}
+        for i in range(LIST_ROWS):
+            r = self.list_rows[i] if i < len(self.list_rows) else {"name": "", "info": "", "chosen": False}
+            out.update({"pick%d_name" % i: r["name"], "pick%d_info" % i: r["info"], "chosen%d" % i: int(r["chosen"])})
+        if not rows:
+            out.update(pick0_name="No saved jobs yet", pick0_info="Add one on the web page")
         return out
 
     def _job_values(self, job):

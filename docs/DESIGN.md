@@ -122,7 +122,7 @@ Implemented in 0.9 and exercised in simulation. Hardware verification remains op
 
 | # | Decision | Acceptance check |
 |---|---|---|
-| 7 | Pin the running or pausing job on both screens. Show the queue with an explicit **Run next** choice. | Run A with newer B paused. Both screens and the feeder list must follow A. Selecting B must never start motion by itself. |
+| 7 | Pin the running or pausing job on both screens. List waiting and saved jobs, with an explicit choice of the next one. | Run A with newer B paused. Both screens and the feeder list must follow A. Selecting B must never start motion by itself. |
 | 8 | Provide a searchable board map showing rotation, pin 1 and skipped parts without moving the machine. | Find U1 and skipped R2 in the example. Show pin 1 only when footprint data or a verified orientation supplies it. Label unknown orientation explicitly. Preview must send no machine commands. |
 | 9 | Store the feeder surface height, PCB surface height and part thickness separately. | Import the same part from a tray and a tape at different heights. The pick depths should differ and the placement depth should agree. Preserve explicit heights in native YY1 files. |
 | 10 | Compare the expected and measured outlines at each camera threshold. Associate each reading with its job, placement and attempt. | C2 must never inherit C1's result. On a rejected U1, compare boxes at the same scale and distinguish missing or invalid readings. Keep separate attempts visible. |

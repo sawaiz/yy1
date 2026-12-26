@@ -4,13 +4,24 @@ Everything here is tested in simulation only. No real part has been placed with 
 
 ## Running a job
 
-1. Open **Job** on the web and add a file. **Run next** selects a waiting job on the web or under **Machine → Queue** on the touchscreen. It never starts motion. A running or pausing job stays on both screens.
+1. Open **Job** on the web and add a file, or select a [saved job](#saved-jobs). Selecting never starts motion. A running or pausing job stays on both screens.
 2. Open the board preview and search by reference, value or footprint. Check rotation, the red pin 1 dot and crossed-out skips without moving the head. The map uses the configured board size and job offset. To supply pin 1, set a quoted footprint key in the TOML `[pin1]` table to the verified X and Y offsets in millimetres from its centre at zero rotation, with positive Y up. Unknown pins are labelled.
 3. On **Load**, confirm new, changed or unknown slots. The service remembers the value and footprint for each slot. Two different parts cannot share a slot in a job. Clear a confirmation if you change a reel.
 4. Arm, home and start. For manual control press **Pause** and wait for the current part to finish. **Stop** remains available throughout.
 5. For a rejected part, open **Camera checks** on the web and select the attempt. Green shows the expected outline, amber the measured box at each threshold. A missing reading shows an error. The last 100 inspections per job stay in memory until restart.
 
 If the service cannot save progress, it pauses before another placement. Free space or fix the storage problem and choose **Retry save**. Saving does not move the machine. Check the job before continuing. If the service restarted, follow the recovery instructions below.
+
+## Saved jobs
+
+Every job you add is saved on the Pi. Choose one on the touchscreen under **Job → Jobs**, or in the list on the web's **Job** page. After a job is
+done, choose it again for the next board.
+
+- Jobs in progress come first, then the saved ones, newest first.
+- A file with the same name replaces the older one.
+- Changed board marks and slots are kept for next time.
+- If heights were measured again, a KiCad job is made again with the new ones. KiCad jobs added before 26 December 2026 can't do that: add those again.
+- Deleting is only possible on the web page, and only by a person.
 
 ## KiCad files
 
@@ -81,5 +92,5 @@ Without the nozzle holder set up, rows say "Head 1" or "Head 2", so changing noz
 
 ## Where it is kept
 
-In `~/.config/yy1` of the user that runs the service: `jobs/`, `loaded.json`, `parts.json` and `measurements.jsonl` (about 5 MB, then one
+In `~/.config/yy1` of the user that runs the service: `jobs/` (in progress), `saved/`, `loaded.json`, `parts.json` and `measurements.jsonl` (about 5 MB, then one
 older file). A damaged job file is reported and left in place; the service still starts.

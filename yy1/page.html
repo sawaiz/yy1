@@ -64,11 +64,11 @@ summary{cursor:pointer;padding:12px 0;font-weight:600}
  <a href="/guide" class="card" style="display:block;color:var(--bright);font-weight:600">First board: step by step in 3D</a>
  <div id="problem" class="card" hidden><p class="name warn" id="why" style="font-size:28px"></p><p id="detail"></p><div id="sizes" class="row" style="gap:12px 40px;margin-bottom:16px"><div><span class="cap">Expected</span><div class="name" id="expected"></div></div><div><span class="cap">Measured</span><div class="name warn" id="measured"></div></div><div><span class="cap">Nozzle</span><div class="name" id="holding"></div></div></div>
   <div class="row"><button class="main" id="retry"></button><button id="putback">Put in tray</button><button id="discard">Throw away</button><button id="skip2">Skip part</button><button id="end">End job</button></div></div>
- <div id="nojob" class="card"><p class="name">No job yet</p><p class="dim">Add a placement file from KiCad (CSV or .pos), or in the YY1's own CSV format.</p></div>
+ <div id="nojob" class="card"><p class="name">No job selected</p><p class="dim">Select a saved one below, or add a placement file from KiCad (CSV or .pos), or in the YY1's own CSV format.</p></div>
  <div id="hasjob"><div class="card"><div class="dim" id="jobname" style="margin-bottom:10px"></div><div class="figures"><div><span class="cap">Time left</span><b id="left"></b></div><div><span class="cap">Placed</span><b id="placed"></b></div><div><span class="cap">Done at</span><b id="doneat"></b></div></div><div id="bar" role="progressbar" aria-label="Job progress" aria-valuemin="0"></div></div>
  <div class="grid"><div class="card"><h2>Now</h2><p class="name" id="part"></p><div class="dim" id="where"></div><div id="doing" class="good"></div><div id="check" class="dim"></div><div id="rejects" class="warn"></div><div id="stock" class="warn"></div></div><div class="card"><h2>Next</h2><ul id="next"></ul></div></div>
  <div class="row" style="margin-bottom:18px"><button id="go" class="main"></button><button id="skip" style="min-height:64px">Skip part</button></div></div>
- <div id="queue" class="card"><h2>Job queue</h2><ul id="waiting"></ul><div class="dim">Run next selects a job. Start it separately.</div></div>
+ <div id="queue" class="card"><h2>Jobs</h2><p id="nosaved" class="dim">Nothing saved yet. Every file you add stays here.</p><ul id="waiting"></ul><div class="dim">Also on the touchscreen: Job, then Jobs. Selecting one moves nothing; you start it yourself.</div></div>
  <details class="card" id="preview"><summary>PCB map</summary>
  <div class="row"><input id="searchpart" type="search" aria-label="Find a part" placeholder="Find U1 or a value"><select id="matches" aria-label="Matching parts"></select></div>
  <svg id="boardmap" aria-label="Placement map"></svg>
@@ -160,15 +160,16 @@ const PROBLEM={save:'Progress was not saved',pick:"The part wasn't picked up",vi
 let preview=null, previewKey='', queueKey='', selectedPart='';
 const svgNode=(tag,attrs)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e};
 function jobQueue(){
- const rows=S.jobs.filter(j=>['ready','paused','running','pausing'].includes(j.state));
- const key=JSON.stringify([S.next_job,S.current_job,rows.map(j=>[j.id,j.name,j.state])]);
+ const rows=S.choices||[],key=JSON.stringify(rows);
  if(key===queueKey)return;
- queueKey=key;$('queue').hidden=!rows.length;
+ queueKey=key;$('nosaved').hidden=!!rows.length;
  $('waiting').replaceChildren(...rows.map(j=>{
-  const li=el('li'),b=el('button','',S.next_job===j.id?'Selected next':'Run next');
-  b.disabled=S.next_job===j.id;b.hidden=['running','pausing'].includes(j.state);
-  b.onclick=async()=>{try{await call('jobs/'+j.id+'/select',{});refresh()}catch(x){fail(x.message)}};
-  li.append(el('span','grow',(j.id===S.current_job?'● ':'')+'#'+j.id+'  '+j.name),el('span','dim',j.state),b);return li
+  const li=el('li'),b=el('button',j.chosen?'':'main',j.chosen?'Selected':'Select'),what=el('div','grow');
+  what.append(el('div','name',j.name),el('div','dim',j.info));b.disabled=j.chosen;
+  b.onclick=async()=>{fail('');b.disabled=true;try{await call('choose',{key:j.key});await refresh();scrollTo({top:0})}catch(x){fail(x.message);b.disabled=false}};
+  li.append(what);
+  if(j.key.startsWith('saved-')){const d=el('button','','Delete');d.onclick=async()=>{if(!confirm(`Delete the saved job "${j.name}"? This can't be undone.`))return;try{await call(`saved/${j.key.slice(6)}/delete`,{});refresh()}catch(x){fail(x.message)}};li.append(d)}
+  li.append(b);return li
  }));
 }
 let mapMarks=false,mapMoving=false,mapAt=[];
@@ -253,13 +254,14 @@ async function details(){
 for(const id of ['preview','cameraReview'])$(id).ontoggle=()=>details().catch(x=>fail(x.message));
 let setupData=null;
 // Checking a slot by eye: which slot the camera was brought to, and what for.
-let looked=null,shownTab='';
+let looked=null,shownTab='',slotDone='',slotNo='';
 function near(){const d=setupData;if(!d||!S)return;const slot=+$('slotseen').value,on=looked&&looked.slot==slot?looked.what:null,cam=['pickup','hole'].includes(on),f=n=>d.fields.find(f=>f.label==`Slot ${slot}  ${n}`)?.value,name=on=='hole'?'Sprocket hole':'First pick',
-  x=f(name+' X'),y=f(name+' Y'),half=on=='hole'&&L?.shifted.includes(slot)?Math.sign(f('Usual tape advance, signed'))*2:0,off=(v,a)=>`${a} ${v>=0?'+':'−'}${Math.abs(v).toFixed(2)}`,seen=Object.entries(d.seen).map(([n,v])=>`Slot ${n} was off by X ${v[0]}, Y ${v[1]}.`).join(' ');
+  x=f(name+' X'),y=f(name+' Y'),half=on=='hole'&&L?.shifted.includes(slot)?Math.sign(f('Usual tape advance, signed'))*2:0,off=(v,a)=>`${a} ${v>=0?'+':'−'}${Math.abs(v).toFixed(2)}`,seen=d.unchecked?Object.entries(d.seen).map(([n,v])=>`Slot ${n} is saved: off by X ${v[0]}, Y ${v[1]} mm.`).join(' '):'',first=Object.keys(d.seen).map(Number).filter(n=>n!=slot).concat(d.seen[slot]?[slot]:[])[0];
  $('slotgo').textContent='Go to slot '+slot;$('slotadjust').hidden=!cam;$('slotask').textContent=on=='hole'?'Is the crosshair on the middle of the sprocket hole?':'Is the crosshair on the middle of the part in the tape?';
  $('slotok').disabled=!cam||!S.homed||d.unchecked&&on=='hole';$('slotok').textContent=on=='hole'?'Save hole of slot '+slot:'Save pickup of slot '+slot;
- $('slotnear').textContent=[!on?'':cam?`Now ${off(S.position.X-x-half,'X')}, ${off(S.position.Y-y,'Y')} mm from the stored ${on=='hole'?'hole':'pickup point'}.`:on=='needle'?'Look from the side: the needle should be right above the hole. If the camera check is good but this is not, the needle offset is wrong.':'Look from the side: the nozzle should be right above the part. If the camera check is good but this is not, that nozzle\'s offset is wrong.',
-  d.unchecked?'First check the pickup points of two slots at least 200 mm apart. That corrects every slot at once.':'',seen].filter(Boolean).join(' ')}
+ $('slotnear').className=slotNo?'warn':'';$('slotnear').textContent=[slotNo,!on?'':cam?`Now ${off(S.position.X-x-half,'X')}, ${off(S.position.Y-y,'Y')} mm from the stored ${on=='hole'?'hole':'pickup point'}.`:on=='needle'?'Look from the side: the needle should be right above the hole. If the camera check is good but this is not, the needle offset is wrong.':'Look from the side: the nozzle should be right above the part. If the camera check is good but this is not, that nozzle\'s offset is wrong.',
+  !d.unchecked?slotDone:first==null?'Step 1 of 2: check the pickup of one slot, then of another at least 200 mm away. That corrects every slot at once.':
+   slot==first?`Step 1 of 2 is saved. Now choose a slot at least 200 mm away, such as ${farSlot(d,first)}.`:`Step 2 of 2: slot ${slot} is NOT saved yet. ${on=='pickup'?`If the crosshair is on the part, press Save pickup of slot ${slot}, even if you didn't have to move it.`:`Press Go to slot ${slot}.`}`,seen].filter(Boolean).join(' ')}
 function setupShown(d){setupData=d;const old=$('slotseen').value;
  $('setupstatus').textContent=d.ready?'Measurements saved':d.missing.length?'Still to enter: '+d.missing.join(', '):d.error;
  $('slothint').hidden=!d.unchecked;$('slotcheck').hidden=!d.slots_visible?.length;if($('slotcheck').hidden)return;
@@ -267,12 +269,12 @@ function setupShown(d){setupData=d;const old=$('slotseen').value;
 // The second slot to check has to be 200 mm away. One that is loaded has a part to look at.
 function farSlot(d,from){const at=n=>['X','Y'].map(a=>d.fields.find(f=>f.label==`Slot ${n}  First pick ${a}`)?.value),far=n=>{const a=at(from),b=at(n);return Math.hypot(a[0]-b[0],a[1]-b[1])},ok=d.slots_visible.filter(n=>far(n)>=200);return ok.find(n=>L?.loaded[n])||ok.sort((a,b)=>far(b)-far(a))[0]}
 $('slotseen').onchange=()=>{$('slotseen').blur();near()};
-for(const b of document.querySelectorAll('[data-look]'))b.onclick=async()=>{const slot=+$('slotseen').value,what=b.dataset.look;fail('');looked=null;b.disabled=true;try{await call('look_at_slot',{slot,what});looked={slot,what};if(['pickup','hole'].includes(what)){cam={wide:false,lamp:true};camShown()}}catch(x){fail(x.message)}await refresh();near()};
+for(const b of document.querySelectorAll('[data-look]'))b.onclick=async()=>{const slot=+$('slotseen').value,what=b.dataset.look;fail('');looked=null;slotNo='';b.disabled=true;try{await call('look_at_slot',{slot,what});looked={slot,what};if(['pickup','hole'].includes(what)){cam={wide:false,lamp:true};camShown()}}catch(x){fail(x.message)}await refresh();near()};
 // The camera's own screen. The buttons show the choice at once and wait while the camera switches, about half a second.
 let cam={wide:false,lamp:true};const camShown=()=>{for(const b of document.querySelectorAll('[data-zoom]'))b.setAttribute('aria-pressed',(b.dataset.zoom=='1')==cam.wide);$('lamp').setAttribute('aria-pressed',cam.lamp);$('lamp').textContent=cam.lamp?'Lamp on':'Lamp off'};
 async function camSet(next){const old=cam,all=[...document.querySelectorAll('[data-zoom]'),$('lamp')];cam={...cam,...next};camShown();fail('');for(const b of all)b.disabled=true;try{await call('zoom',cam)}catch(x){cam=old;camShown();fail(x.message)}for(const b of all)b.disabled=!S?.armed}
 for(const b of document.querySelectorAll('[data-zoom]'))b.onclick=()=>camSet({wide:b.dataset.zoom=='1'});$('lamp').onclick=()=>camSet({lamp:!cam.lamp});
-on('slotok',async()=>{const d=await call(looked.what=='pickup'&&setupData.unchecked?'setup/check':'setup/correct',{slot:looked.slot,what:looked.what}),was=looked.slot;looked=null;setupShown(d);if(d.unchecked){const next=farSlot(d,was);if(next)$('slotseen').value=next}near()});
+on('slotok',async()=>{const both=setupData.unchecked,was=looked.slot;let d;slotNo='';try{d=await call(looked.what=='pickup'&&setupData.unchecked?'setup/check':'setup/correct',{slot:looked.slot,what:looked.what})}catch(x){slotNo=`Slot ${was} was NOT saved: ${x.message}.`;near();throw x}looked=null;setupShown(d);if(d.unchecked){const next=farSlot(d,was);if(next)$('slotseen').value=next}slotDone=d.unchecked?'':both?'Both slots are saved, and every slot is corrected.'+(d.ready?' Jobs are unlocked.':''):`Slot ${was} is saved.`;near()});
 async function measurements(){
  const d=await call('setup');
  setupShown(d);

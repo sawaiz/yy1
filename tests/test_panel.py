@@ -197,8 +197,8 @@ def test_setup_and_queue_controls(ui, tmp_path):
     a = ui.jobs.load("first", EXAMPLE)
     ui.jobs.load("second", EXAMPLE)
     ui.press("tab_queue")
-    assert "first" in ui.shown("queue_item")
-    ui.press("queue_choose")
+    assert ui.shown("pick0_name") == "second" and ui.shown("pick1_name") == "first"
+    ui.press("pick1")
     assert ui.jobs.current() is a and not ui.machine.armed
     ui.machine.last_look = {"job": a.id, "designator": "C1", "attempt": a.attempt, "footprint": "0603", "verdict": "good"}
     assert ui.shown("check")

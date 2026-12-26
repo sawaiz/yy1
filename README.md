@@ -106,7 +106,7 @@ The web page and the touchscreen have the same four sections: **Job, Load, Move,
 
 *Screenshots of the web page with a simulated machine.*
 
-- **[Jobs](docs/JOBS.md):** add a KiCad position file or a YY1 file. Progress survives a restart.
+- **[Jobs](docs/JOBS.md):** add a KiCad position file or a YY1 file. Every job is saved, so you can pick it again on the touchscreen or the web page.
 - **[Loading](docs/LOADING.md):** it names a free slot that fits the tape, draws the part in it, and counts what is left. The needle pulls each tape by its own spacing.
 - **PCB map:** green is placed, grey still to do. A stored outline is used when the board is known.
 - **3D guide:** 14 steps for the first board, at `/guide`. Nothing on the machine moves.
@@ -289,7 +289,7 @@ The simulator needs Python 3.11 or later and no hardware:
 
 **On a real YY1,** start with [BRINGUP.md](docs/BRINGUP.md): make your own backup first. This has only been tried on one machine.
 
-**Tests:** `.venv/bin/python -m pytest` (483 tests). The firmware tests need `make` and a C compiler. Two more run the ARM build if
+**Tests:** `.venv/bin/python -m pytest` (507 tests). The firmware tests need `make` and a C compiler. Two more run the ARM build if
 `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 
 ## Safety

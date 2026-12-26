@@ -12,6 +12,7 @@ from .jobfile import parse
 from .machine import FeederEmpty, MachineError, MarkError, NozzleError, PickFailed, VisionRejected
 from .rack import NozzleProblem
 from .records import Records, as_picked
+from .saved import SavedJobs, title
 from .sim import wrap
 from .store import read_json, write_json
 
@@ -44,6 +45,7 @@ class Job:
         self.placing = False           # the current part is on its way down, or a person has not said where it is
         self.began = None              # (time, index) of the last start, while it runs
         self.worked, self.through = 0.0, 0     # seconds and parts in earlier runs, so a pause doesn't lose the pace
+        self.picked = False            # chosen from the saved ones; choosing another takes its place until it is started
         self.pace = None               # seconds for each part, from an earlier job, until this one has its own
 
     def seconds_left(self):
@@ -123,6 +125,8 @@ class JobRunner:
         self.records, self.loading = records or Records(), loading
         self.pace = None
         self.next_id = None
+        self.saved = SavedJobs(self.folder and self.folder.parent / "saved")
+        self.rebuild = None            # turns a saved KiCad file into a placement file, with today's heights
         self._lock = threading.Lock()
         self._save_lock = threading.Lock()
         self._warned = set()
@@ -138,6 +142,8 @@ class JobRunner:
                 machine.log("error", "job %d could not be brought back: %s" % (last, error))
                 continue                      # the file stays, for a person to look at
             self.jobs[last] = job
+            if self.saved.named(job.name) is None:       # from before jobs were saved
+                self._keep(job)
             machine.log("job", "job %d is back: %s, %d of %d parts done" % (last, job.name, job.index, len(job.file.placements)))
         self._ids = itertools.count(last + 1)
 
@@ -191,8 +197,90 @@ class JobRunner:
         return [cfg.board_height, cfg.touch_depth,
                 [[n, cfg.feeders[n].surface] for n in sorted({p.feeder for p in parsed.placements if not p.skip})]]
 
+    def _keep(self, job, kicad=None):
+        try:
+            self.saved.keep(job, kicad)
+        except (OSError, ValueError) as error:       # the job itself still works
+            self.machine.log("error", "%s was not saved for later: %s" % (job.name, error))
+
+    def _follow(self, job, old=None, new=None):
+        try:
+            self.saved.follow(job, old, new)
+        except OSError as error:
+            self.machine.log("error", "the change to %s was not saved for later: %s" % (job.name, error))
+
+    def choices(self):
+        """What a person can choose from: jobs in progress, then every saved one, newest first."""
+        current, rows, fresh = self.current(), [], {}
+        for j in list(self.jobs.values()):
+            if j.state == "ready" and self.saved.named(j.name) is not None:
+                fresh[j.name] = j                    # shown once, as the saved one
+            elif j.state not in FINISHED:
+                total = sum(not p.skip for p in j.file.placements)
+                rows.append({"key": "job-%d" % j.id, "name": title(j.name), "chosen": j is current,
+                             "info": "%s, %d of %d placed" % ({"ready": "Waiting", "pausing": "Pausing"}.get(j.state, j.state.capitalize()), len(j.placed), total)})
+        for number, s in self.saved.newest_first():
+            rows.append({"key": "saved-%d" % number, "name": title(s["name"]), "chosen": current is not None and fresh.get(s["name"]) is current,
+                         "info": "%d part%s" % (s["parts"], "" if s["parts"] == 1 else "s")})
+        return rows
+
+    def choose(self, key):
+        """Make this the next job. Nothing moves, and a running job carries on."""
+        kind, _, number = str(key).partition("-")
+        number = int(number) if re.fullmatch(r"[0-9]{1,9}", number) else None
+        if kind == "job":
+            job = self.get(number)
+            return job if job.state in ("running", "pausing") else self.select(number)
+        saved = self.saved.jobs.get(number) if kind == "saved" else None
+        if not saved:
+            raise MachineError("that job is no longer saved")
+        job = next((j for j in list(self.jobs.values()) if j.state == "ready" and j.name == saved["name"]), None)
+        if job is None:
+            job = self._again(saved)
+        self.select(job.id)
+        with self._lock:
+            others = [j for j in self.jobs.values() if j.picked and j is not job and j.state == "ready"]
+            for j in others:
+                j.state = "cancelled"
+        for j in others:
+            self._save(j)
+        return job
+
+    def _again(self, saved):
+        """A fresh job from a saved one."""
+        text, marks, kicad = saved["text"], saved["marks"], False
+        try:
+            if saved["surfaces"] is not None:
+                kicad = True
+                if saved["surfaces"] != self._surfaces(parse(text)):       # heights were measured again since
+                    if not (saved["kicad"] and self.rebuild):
+                        raise MachineError("Heights changed. Add this KiCad file again")
+                    text = self.rebuild(saved["kicad"])
+            job = self._add(saved["name"], text, kicad, marks)
+        except KeyError as error:
+            raise MachineError("a slot of this job is no longer set up: %s" % error) from error
+        except ValueError as error:
+            raise MachineError(str(error)) from error
+        job.picked = True
+        return job
+
+    def delete_saved(self, number):
+        if number not in self.saved.jobs:
+            raise MachineError("that job is no longer saved")
+        name = self.saved.jobs[number]["name"]
+        self.saved.delete(number)
+        self.machine.log("job", "deleted the saved job " + name)
+
     def load(self, name, text, *, kicad=False):
+        """Add a new job and save it for later. kicad: what it was made from, so that it can be made again."""
+        job = self._add(name, text, bool(kicad))
+        self._keep(job, kicad if isinstance(kicad, dict) else None)
+        return job
+
+    def _add(self, name, text, kicad, marks=None):
         parsed = parse(text)
+        if marks is not None:
+            parsed.marks = tuple(tuple(m) for m in marks)
         self._check(parsed)
         with self._lock:
             if len(self.jobs) >= self.max_jobs:
@@ -350,6 +438,7 @@ class JobRunner:
                 raise MachineError("job %d is %s" % (job.id, job.state))
             job.file.marks, job.board = marks, None
         self._save(job)
+        self._follow(job)
         self.machine.log("job", "job %d has %d board marks" % (job.id, len(marks)))
         return job
 
@@ -387,6 +476,7 @@ class JobRunner:
             if same:
                 job.surfaces = self._surfaces(parsed)
         self._save(job)
+        self._follow(job, old, new)
         self.machine.log("job", "job %d now takes slot %d instead of %d" % (job.id, new, old))
         return job
 

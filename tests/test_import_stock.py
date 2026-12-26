@@ -82,6 +82,31 @@ def test_unchecked_survives_a_restart_and_an_edit(setup, tmp_path):
     assert again.unchecked and not again.ready
 
 
+def test_a_bed_that_is_further_off_needs_two_slots_that_agree(setup):
+    enter_board(setup)
+    old = dict(setup.saved)
+    see = lambda n, dx, dy: setup.check(n, old["%d.x" % n] + dx, old["%d.y" % n] + dy)
+    see(34, 1.3, -1.4)
+    for wrong in ((1.3, .6), (1.9, -1.6), (3.3, -1.4)):
+        with pytest.raises(ValueError):
+            see(13, *wrong)
+        setup.seen.pop(13, None)
+        assert setup.unchecked
+    see(13, 1.4, -1.7)
+    assert setup.ready
+
+
+def test_the_first_checked_slot_survives_a_restart(setup, tmp_path):
+    enter_board(setup)
+    old = dict(setup.saved)
+    setup.check(34, old["34.x"] + 1.3, old["34.y"] - 1.4)
+    again = Setup(Config(), tmp_path)
+    assert again.unchecked and again.summary()["seen"] == {"34": [1.3, -1.4]}
+    again.check(13, old["13.x"] + 1.3, old["13.y"] - 1.4)       # nothing had to be moved: it still has to be saved
+    assert again.ready and again.saved["1.x"] == pytest.approx(old["1.x"] + 1.3, abs=.002)
+    assert not Setup(Config(), tmp_path).seen
+
+
 def test_real_machine_feeds_and_picks_like_neoden(make_rig, setup, monkeypatch):
     """The commands for one tape part, against the positions in NeoDen's code."""
     enter_board(setup)
