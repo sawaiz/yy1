@@ -50,10 +50,18 @@ def write_file(bench, number, data):
     blocks = range(1) if number < 16 else range(8)
     for i in blocks:
         part = data[i * BLOCK:(i + 1) * BLOCK]
-        put(bench, STAGE, part)
         block = number * 8 + i
-        register(bench, 0xAA, bytes([0x5A, 2]) + block.to_bytes(2, "big") + STAGE.to_bytes(2, "big") + bytes([0, 20, 0, 0, 0, 0]))
-        d.finished(bench, 0xAA)
+        for tries in range(3):         # writing a block again is harmless
+            try:
+                put(bench, STAGE, part)
+                register(bench, 0xAA, bytes([0x5A, 2]) + block.to_bytes(2, "big") + STAGE.to_bytes(2, "big") + bytes([0, 20, 0, 0, 0, 0]))
+                d.finished(bench, 0xAA)
+                break
+            except SystemExit as error:
+                if tries == 2:
+                    raise
+                print("file %d block %d: %s. Restarting the display and trying again" % (number, i, error), flush=True)
+                restart(bench)
         time.sleep(.05)
     if d.checksum(bench, number) != d.crc(data):
         raise SystemExit("file %d doesn't match after writing. Don't switch off; run --restore" % number)
@@ -78,6 +86,7 @@ def wanted(files, pages):
     for n in (13, 14):
         if out[n][BLOCK:] != files[n][BLOCK:]:
             raise SystemExit("file %d changes beyond its first block" % n)
+    out[59] = out.pop(59)              # last, because it carries the version: a half-loaded set must not pass for a whole one
     return out
 
 
