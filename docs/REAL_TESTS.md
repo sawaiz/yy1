@@ -104,3 +104,19 @@ Not tested: the real machine behind it.
 **Seen and used by a person:** the light set of pages showed up on the real display and its buttons worked under a finger. Press and hold
 for arming did not, so it is now one Arm/Disarm button. The black and green Console pages that replaced this set, their smooth lettering and
 the start page have not been loaded on the real display.
+
+## Pi on the debug pads, 26 December 2026
+
+SN 1645 running NeoDen's firmware, Pi Zero W wired to `D C G`. Nothing was flashed.
+
+| Test | Result |
+|---|---|
+| First wiring | The chip answered only valid requests, but the identity came back garbled, the same way 140 times out of 140 at three speeds. It fits `0x2BA01477` if `C` gets an extra pulse whenever the chip pulls `D` low |
+| `C` resistor replaced with 100 ohm | Right identity on every connection since |
+| Chip type and first flash words | `0x101F6413`, and `2001D880 08000279` as in the backup |
+| OpenOCD 0.12 with `rtt polling_interval` in its settings | Crashes right after connecting to a real chip. Without that line it stays up |
+
+One mistake: a test program that should have ended kept using the wires together with the link service. OpenOCD then reported one failed
+write to the chip's memory at `0x200004A8`. Only one program may use the pads at a time. Power-cycle the YY1 after something like this.
+
+Not tested yet: the mailbox, which needs our firmware running from memory.

@@ -42,9 +42,9 @@ for n, x in hole.items():
 text(X(73.6), Y(-3.4), "YY1 board", 16, anchor="middle", weight=700)
 text(X(68), Y(19.5), "5 V and ground:", 15, "#555"); text(X(68), Y(21.3), "later, not now", 15, "#555")
 y = Y(30) + 62
-for n, a, b in (("D", "D to pin 18", "GPIO24, 100 Ω resistor standing in the D hole"), ("C", "C to pin 16", "GPIO23, 100 Ω resistor standing in the C hole"), ("G", "G to pin 14", "Ground, plain wire, no resistor")):
+for n, a, b in (("D", "D to pin 18", "GPIO24, through its resistor: 1 kΩ or 100 Ω"), ("C", "C to pin 16", "GPIO23, through 100 Ω. If 1 kΩ is fitted, solder 100 Ω across it"), ("G", "G to pin 14", "Ground, plain wire. Must read close to 0 Ω from end to end")):
     o.append(f'<rect x="40" y="{y - 11}" width="34" height="9" fill="{COLOR[n]}"/>'); text(88, y, a, 19, weight=700); text(225, y, b, 17, "#333"); y += 30
 text(40, y + 12, "Both switched off while wiring. Unplug the Debug Probe first: never connect both. For now, power the Pi through its POWER USB socket.", 15)
-text(40, y + 36, "Not yet tried on a real board.", 15, "#555")
+text(40, y + 36, "Tried on a real board: garbled before C was changed to 100 Ω, right after.", 15, "#555")
 (ROOT / "docs/images/pi-debug-wiring.svg").write_text(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="D to Pi pin 18, C to pin 16, G to pin 14"><rect width="1000" height="660" fill="#fff"/>' + "".join(o) + "</svg>\n")

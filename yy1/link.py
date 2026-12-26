@@ -205,7 +205,7 @@ class ProbeLink(SerialLink):
 
     def openocd(self, *lines):
         """OpenOCD's own command port. Only fixed lines from this class are ever sent there."""
-        with socket.create_connection((self.host, self.control), timeout=5) as s:
+        with socket.create_connection((self.host, self.control), timeout=15) as s:     # searching all the memory takes seconds
             for line in lines:
                 s.sendall(line.encode() + b"\x1a")
                 answer = b""
@@ -217,5 +217,5 @@ class ProbeLink(SerialLink):
 
     def _reopen(self):
         # Look for the mailbox again: the board may have restarted, or been switched off.
-        self.openocd("catch {rtt stop}", 'rtt setup 0x20000000 131072 "SEGGER RTT"', "catch {rtt start}")
+        self.openocd("catch {rtt stop}", 'rtt setup 0x20000000 131072 "SEGGER RTT"', "catch {rtt start; rtt polling_interval 10}")
         self._serial.open()

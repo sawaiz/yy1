@@ -15,7 +15,7 @@ build of the firmware. The backup commands were not run, because they need the b
 
 - Raspberry Pi Debug Probe and its cables. It reads the chip, and is also the 3.3 V serial adapter for first tests
 - Multimeter, and a way to press onto small pads (or a soldering iron and a 3-pin header)
-- Pi Zero W or Zero 2 W with its own USB power supply for the first tests, and two 1 kΩ resistors
+- Pi Zero W or Zero 2 W with its own USB power supply for the first tests, a 100 Ω resistor for `C` and 100 Ω or 1 kΩ for `D`
 - A plug that fits the board's Display socket. Measure the socket before ordering
 - A switch that cuts the 24 V supply and that you can reach without leaning over the machine
 
@@ -137,7 +137,7 @@ parts 3 and 4 are the way to send commands, and only for bench tests.
 
 | Board pad | Pi header pin |
 |---|---|
-| `D` | 18 (GPIO24), through a 100 Ω resistor |
+| `D` | 18 (GPIO24), through a 100 Ω or 1 kΩ resistor |
 | `C` | 16 (GPIO23), through a 100 Ω resistor |
 | `G` | 14 (ground) |
 
@@ -149,7 +149,8 @@ The [printed Pi mount](../hardware/pi-mount/README.md) holds all of this and can
 - **The Pi may stay on while the YY1 is off**, once `yy1-link` from this repository is installed: it drives the pads only while the main
   board has power. For a few seconds after switching off, it can still push up to about 25 mA through 100 Ω into the unpowered chip, more
   than the pins are meant to take. Not measured on the real pads yet.
-- **1 kΩ resistors are the better choice**: they keep it under 3 mA, and should still be fast enough at the 1 MHz used here. Not tried.
+- **`C` needs 100 Ω.** The first wiring gave garbled replies at every speed until the resistor on `C` was replaced with 100 Ω ([test](REAL_TESTS.md#pi-on-the-debug-pads-26-december-2026)).
+  So shut the Pi down before switching the YY1 off when you can.
 
 ## Part 3: Find the Display wiring
 

@@ -7,7 +7,7 @@ Holds a Raspberry Pi Zero W on the YY1's main board (`TY309 v1.4`), wired to the
 
 ## You need
 - `pi-mount.stl`, printed in PETG as below
-- 2 resistors, 1/4 W: 1 kΩ if you have them, otherwise 100 Ω
+- 2 resistors, 1/4 W: **100 Ω for `C`**, 100 Ω or 1 kΩ for `D` ([why](../../docs/REAL_TESTS.md#pi-on-the-debug-pads-26-december-2026))
 - 2 screws, **M2.5 x 8 or 10 mm**, and 2 plain M2.5 nuts (5 mm across flats, 2 mm thick; not lock nuts)
 - Hook-up wire, 22 to 26 AWG, and thin heat-shrink
 - 1 screw for the board: the same thread as the one you take out (probably M3), but 3 mm longer, or 3.5 mm with a washer
@@ -33,7 +33,7 @@ Try a nut in the pocket before you commit: they are 5.25 mm across, set by `NUT`
 
 | YY1 hole | Pi pin | Through |
 |---|---|---|
-| `D` | 18 (GPIO24) | 100 Ω, standing in the hole |
+| `D` | 18 (GPIO24) | 100 Ω or 1 kΩ, standing in the hole |
 | `C` | 16 (GPIO23) | 100 Ω, standing in the hole |
 | `G` | 14 (ground) | Plain wire |
 
