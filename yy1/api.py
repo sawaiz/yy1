@@ -45,6 +45,10 @@ class SlotView(BaseModel):
     what: Literal["pickup", "hole", "needle", "nozzle1", "nozzle2"] = "pickup"
 
 
+class Zoom(BaseModel):
+    wide: bool
+
+
 class SlotCorrect(BaseModel):
     slot: int
     what: Literal["pickup", "hole"]
@@ -285,6 +289,11 @@ def build_mcp(machine, jobs, loading, library, records):
         return machine.look_for_shapes(x, y, wide, threshold)
 
     @act
+    def zoom_camera(wide: bool) -> dict:
+        """Switch the down-camera's own screen between its close and wide view. Nothing moves."""
+        return machine.zoom(wide)
+
+    @act
     def look_at_slot(slot: int, what: str = "pickup") -> dict:
         """Bring the down-camera over a slot's pickup point or sprocket "hole", or the raised "needle", "nozzle1" or "nozzle2" over where it
         would go down, for a person to compare by eye. Nothing is lowered. Only a person can save a correction."""
@@ -486,6 +495,10 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/setup/correct")
     def setup_correct(b: SlotCorrect):
         return machine.correct_slot(b.slot, b.what)
+
+    @app.post("/api/zoom")
+    def zoom(b: Zoom):
+        return machine.zoom(b.wide)
 
     @app.post("/api/look_at_slot")
     def look_at_slot(b: SlotView):

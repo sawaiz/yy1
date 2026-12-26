@@ -67,3 +67,21 @@ def test_board_runs_in_the_simulator(make_rig, tmp_path, only, total):
             ring = [p for p in rig.world.placed if math.hypot(p["x"] - carrier.CENTRE[0], p["y"] - carrier.CENTRE[1]) > 9]
             assert len(ring) == 90
             assert all(math.hypot(p["x"] - carrier.CENTRE[0], p["y"] - carrier.CENTRE[1]) == pytest.approx(11, abs=.1) for p in ring)
+
+
+def test_provisional_file_matches_the_readings_and_places(make_rig, tmp_path):
+    """The file in examples/ comes from one pad and three marks read on the real board."""
+    marks = {"FID1": (76.519, 90.018), "FID2": (138.821, 136.317), "FID3": (138.832, 90.024)}
+    got = carrier.provisional({"TX": (101.493, 112.022)}, marks)
+    out = io.StringIO()
+    carrier.write(got, out)
+    text = (ROOT / "examples/halo-90-0v6/kicad-positions.csv").read_text()
+    assert out.getvalue() == text
+    for a, b in (("FID1", "FID2"), ("FID1", "FID3")):
+        assert math.dist(got[a], got[b]) == pytest.approx(math.dist(marks[a], marks[b]))
+    with pytest.raises(carrier.Trouble):
+        carrier.provisional({"TX": (103.0, 112.0)}, marks)
+    rig = make_rig(speed=5000).ready()
+    with TestClient(create_app(rig.machine, "t" * 16, folder=tmp_path), headers={"Authorization": "Bearer " + "t" * 16}) as c:
+        d = c.post("/api/kicad", json={"text": text}).json()
+        assert len(d["marks"]) == 3 and sum(len(g["designators"]) for g in d["groups"]) == 98

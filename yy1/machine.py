@@ -74,7 +74,7 @@ SQUARE = {"x": 0.0, "y": 0.0, "turn": 0.0, "marks": 0, "error": 0.0}
 ARC_STEP = 3.5                   # mm between looks along the arc; the camera sees 4.8 to each side
 NUDGE = 0.5                      # mm to one side, to check that a mark stays put on the bed
 HEALTH_S = 5.0                   # how often to ask the main board how it is
-BEFORE_SETUP = ("home", "move", "jog", "_shake", "look_for_mark", "look_for_shapes", "look_at_slot")      # what may run before the machine is measured; lowering stays slow
+BEFORE_SETUP = ("home", "move", "jog", "_shake", "look_for_mark", "look_for_shapes", "look_at_slot", "zoom")      # what may run before the machine is measured; lowering stays slow
 JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
 
 
@@ -538,6 +538,17 @@ class Machine:
         """Point the down-looking camera at machine position x, y."""
         self._travel(x, y, speed)
         return dict(self.position)
+
+    @operation
+    def zoom(self, wide):
+        """Close or wide view on the down-camera's own screen. It has these two and nothing between."""
+        if "shapes" not in self.caps:
+            raise MachineError("the main board's firmware can't switch the camera's view")
+        try:
+            self.mark_camera.shapes(120, bool(wide))     # the search sets the view first, and the view stays
+        except CameraError as error:
+            raise MachineError("down-camera: %s" % error) from error
+        return {"view": "wide" if wide else "close"}
 
     @operation
     def look_at_slot(self, slot, what="pickup"):

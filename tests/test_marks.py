@@ -258,3 +258,14 @@ def test_one_mark_can_be_measured_alone(make_rig, monkeypatch, measured):
     assert max(speeds) <= math.hypot(*m.cfg.fastest) and not [s for s in sent if "Z" in s and s.startswith("G0")]
     with pytest.raises(MarkError, match="can't see"):
         m.look_for_mark(ox + 60, oy + 60)
+
+
+def test_zoom_switches_the_cameras_view(make_rig):
+    rig = make_rig(speed=5000).ready()
+    m, seen = rig.machine, []
+    if "shapes" not in m.caps:
+        m.caps = set(m.caps) | {"shapes"}
+    m.mark_camera = type("Cam", (), {"shapes": lambda self, t, wide: seen.append(wide) or []})()
+    before = dict(m.position)
+    assert m.zoom(True) == {"view": "wide"} and m.zoom(False) == {"view": "close"}
+    assert seen == [True, False] and m.position == before

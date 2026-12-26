@@ -51,6 +51,27 @@ def locate(pads, marks):
     return out, lies
 
 
+def provisional(pads, marks):
+    """The same from fewer pads: takes the board to be as straight as the line through the two lower marks.
+
+    One pad can't show a wrong reading, so this is good for a first try on tape, not for solder paste.
+    """
+    if not pads or not {"FID1", "FID3"} <= set(marks):
+        raise Trouble("read one test pad and the two lower marks")
+    (ax, ay), (bx, by) = marks["FID1"], marks["FID3"]
+    a = -math.atan2(by - ay, bx - ax)
+    turn = lambda x, y: (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a))
+    seen = [(turn(*at), PADS[n]) for n, at in pads.items()]
+    cx, cy = (sum(at[i] - pad[i] for at, pad in seen) / len(seen) for i in (0, 1))
+    out = {}
+    for name, at in marks.items():
+        x, y = turn(*at)
+        out[name] = (x - cx, y - cy)
+        if math.dist(out[name], ESTIMATE[name]) > .5:
+            raise Trouble("%s is %.1f mm from where the photos show it" % (name, math.dist(out[name], ESTIMATE[name])))
+    return out
+
+
 def write(marks, out, only=None):
     rows = csv.writer(out, lineterminator="\n")
     with open(DESIGN) as f:
@@ -68,6 +89,7 @@ def main():
     p = argparse.ArgumentParser(description="Finds the HALO-90 carrier's marks from camera readings.")
     p.add_argument("--pad", nargs=3, action="append", default=[], metavar=("NAME", "X", "Y"), help=", ".join(PADS))
     p.add_argument("--mark", nargs=3, action="append", default=[], metavar=("NAME", "X", "Y"), help=", ".join(ESTIMATE))
+    p.add_argument("--provisional", action="store_true", help="accept one pad; for a first try on tape only")
     p.add_argument("--only", help="just these parts, such as R1,R2,R3")
     p.add_argument("-o", "--output", required=True)
     a = p.parse_args()
@@ -76,8 +98,12 @@ def main():
             if name not in known:
                 p.error("%s isn't one of %s" % (name, ", ".join(known)))
     try:
-        if a.pad or a.mark:
-            marks, lies = locate(*({n: (float(x), float(y)) for n, x, y in g} for g in (a.pad, a.mark)))
+        read = [{n: (float(x), float(y)) for n, x, y in g} for g in (a.pad, a.mark)]
+        if a.provisional:
+            marks = provisional(*read)
+            print("PROVISIONAL, from %d pad(s): try it on tape first" % len(read[0]))
+        elif a.pad or a.mark:
+            marks, lies = locate(*read)
             print("Board turned %.2f degrees, test pads fit within %.2f mm" % (lies["turn"], lies["error"]))
         else:
             marks = ESTIMATE
