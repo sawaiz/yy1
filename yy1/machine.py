@@ -74,7 +74,7 @@ SQUARE = {"x": 0.0, "y": 0.0, "turn": 0.0, "marks": 0, "error": 0.0}
 ARC_STEP = 3.5                   # mm between looks along the arc; the camera sees 4.8 to each side
 NUDGE = 0.5                      # mm to one side, to check that a mark stays put on the bed
 HEALTH_S = 5.0                   # how often to ask the main board how it is
-BEFORE_SETUP = ("home", "move", "jog", "_shake", "look_for_mark", "look_for_shapes", "look_at_slot", "zoom")      # what may run before the machine is measured; lowering stays slow
+BEFORE_SETUP = ("home", "move", "jog", "_shake", "look_for_mark", "look_for_shapes", "look_at_slot", "look_at_board", "locate_board", "zoom")      # what may run before the machine is measured; lowering stays slow
 JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
 
 
@@ -164,6 +164,7 @@ class Machine:
         self.on_stock = None                  # told (slot, parts taken, tray pockets used) after each pick
         self._nozzles_checked = False         # a part may still hang on a nozzle from before a restart
         self.board_fit = dict(SQUARE)         # how the board really lies
+        self.board_marks = None               # the marks that showed it, while that still holds
         self.events = collections.deque(maxlen=500)
         self._event_id = 0
         self._closing = threading.Event()
@@ -275,6 +276,7 @@ class Machine:
         self.log("agent", "agent control switched %s" % ("on" if on else "off"))
 
     def disarm(self, reason="disarmed"):
+        self.board_marks = None               # a person may now reach in and move the board
         if self.armed:
             self.armed = False
             self.log("arm", reason)
@@ -521,6 +523,7 @@ class Machine:
             with nozzle_errors():
                 self.rack.require_known()
         self._top_speed(self.cfg.homing)
+        self.board_marks = None               # two homings differ by up to 0.08 mm
         self._send("G28", timeout=120)
         self.position = dict.fromkeys("XYZIJ", 0.0)
         self.homed = True
@@ -572,6 +575,9 @@ class Machine:
         if not saved and self.setup and not self.link.simulated:
             raise MachineError("slot %d has no stored position" % slot)
         x, y = saved or (f.hole if kind == "hole" else (f.x, f.y))
+        if saved and self.setup.unchecked and self.setup.seen:
+            dx, dy = list(self.setup.seen.values())[-1][:2]      # the other slot was off by this much, so this one is too
+            x, y = x + dx, y + dy
         if what in ("pickup", "hole"):
             offset = (0, 0)
         else:
@@ -1078,7 +1084,29 @@ class Machine:
 
     def forget_board(self):
         """Take the board to lie exactly where the config says."""
-        self.board_fit = dict(SQUARE)
+        self.board_fit, self.board_marks = dict(SQUARE), None
+
+    @property
+    def board_corner(self):
+        """The board's lower left corner as stored. Before setup is finished, only setup itself knows it."""
+        saved = self.setup.saved if self.setup else {}
+        return tuple(saved.get("board_origin." + a, d) for a, d in zip("XY", self.cfg.board_origin))
+
+    @operation
+    def look_at_board(self, marks, x, y):
+        """Bring the down-camera over a place on the board, with everything raised.
+
+        The first time after homing or arming it finds the board's marks, so that the place is the real one.
+        """
+        finite(x=x, y=y)
+        marks = self.check_marks(marks)
+        if not marks:
+            self.forget_board()
+        elif self.board_marks != marks:
+            self.locate_board(marks)
+        (ox, oy), (bx, by) = self.board_corner, on_board(self.board_fit, x, y)
+        self._travel(ox + bx, oy + by)
+        return dict(self.position)
 
     @operation
     def locate_board(self, marks):
@@ -1088,7 +1116,7 @@ class Machine:
             raise MachineError("no marks given")
         if not self.mark_camera:
             raise MachineError("this main-board firmware cannot read the down-camera")
-        cfg, (ox, oy) = self.cfg, self.cfg.board_origin
+        cfg, (ox, oy) = self.cfg, self.board_corner
         self.forget_board()                   # an old answer must not outlive a failed search
         self.link.show_marks(marks)
         first, found, guess = marks[0], [], dict(SQUARE)
@@ -1110,7 +1138,7 @@ class Machine:
             raise MarkError("the marks don't fit the board: %.2f mm off. Is it the right board, with the right marks?" % guess["error"])
         if abs(guess["turn"]) > cfg.max_board_turn:
             raise MarkError("the board is turned %.1f degrees: straighten it" % guess["turn"])
-        self.board_fit = guess
+        self.board_fit, self.board_marks = guess, marks
         self.log("marks", "board shifted by %.3f, %.3f mm" % (guess["x"], guess["y"]) +
                  (", turned by %.3f degrees, %.3f mm left over" % (guess["turn"], guess["error"]) if len(marks) > 1
                   else ". One mark cannot show a turn"))

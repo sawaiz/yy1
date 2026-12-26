@@ -7,6 +7,7 @@ import threading
 import time
 from pathlib import Path
 
+from . import boardmap
 from .jobfile import parse
 from .machine import FeederEmpty, MachineError, MarkError, NozzleError, PickFailed, VisionRejected
 from .rack import NozzleProblem
@@ -329,6 +330,14 @@ class JobRunner:
         self._save(job)
         self.machine.log("job", "skipped %s" % job.skipped[-1] if job.skipped else "nothing to skip")
         return job
+
+    def look_at(self, job_id, name):
+        """Bring the down-camera over one part or board mark of a job. Nothing is lowered."""
+        job = self.get(job_id)
+        spot = next((s for s in boardmap.spots(job, self.machine.cfg.footprints) if s.name == name), None)
+        if not spot:
+            raise MachineError("job %d has no part %s" % (job.id, name))
+        return self.machine.look_at_board(job.file.marks, spot.x, spot.y)
 
     def set_marks(self, job_id, marks):
         """Replace the board marks of a job that is not running."""

@@ -113,30 +113,27 @@ A control console: black, thin lines, dark green for the main action and for pro
 | The earlier light pages | 47 of 47 buttons and a 12-step job by simulated touch. With a real finger the buttons worked, but **holding to arm did not**, so it is gone |
 | **These pages** | **Not on the display yet.** Built, checked against DWIN's formats, and run with a simulated display |
 
-### PCB maps from KiCad
+### The PCB map
 
-**Machine → PCB map** opens a fixed front view on page 51. The installed map stays the same when you change jobs. Check the board name and revision. The header still shows the live machine state and job banner. Viewing the map sends no motion commands.
+**Machine → PCB map** (page 51) draws the current job's board. Astra added the page; it now draws live, so one page serves every board. **[simulated only]**
 
-![HALO-90 touchscreen preview](images/halo-90-0v6-screen.jpg)
+![The PCB map](images/screen-pcb-map.jpg)
 
-The [generator](../tools/screens/pcb_page.py) uses KiCad CLI to plot the front mask openings, silk and routed outline. Use one output folder per board. It needs the matching 0.9 console files from `build.py`, the original display backup and the same rendering dependencies as the console. On Chimera use KiCad 10 and the Python packages numpy, opencv-python and resvg-py. Pass the path to `kicad-cli.exe` with `--cli` if needed.
+- **Tap a part** and the camera goes there at once, if the YY1 is armed and homed and no job is running. Nothing is lowered. The first time, it finds the board marks.
+- A tap picks the **nearest** part within 40 pixels. The arrows step to the one before or after, which is how to reach a single LED on the HALO-90.
+- **Marks** steps through the board marks instead. The four small arrows jog by 0.1 or 1 mm.
+- Grey is still to do, green is placed, white is selected.
 
-    python tools/screens/pcb_page.py board.kicad_pcb backup/display-20261225 firmware/build/pages firmware/build/my-board
+The outline comes from [`yy1/boards`](../yy1/boards) when the job's parts match a stored board; otherwise a plain frame is drawn. To add a board:
 
-For HALO-90, export the board revision that matches the photographed parts. From the repository root, with the neighbouring openKolibri checkout, run
+    python tools/setup/board_outline.py board.kicad_pcb yy1/boards/NAME.json
 
-    git -C ../openKolibri/halo-90 show a6b5b95:pcb/halo-90.kicad_pcb > firmware/build/halo.kicad_pcb
-    python tools/screens/pcb_page.py firmware/build/halo.kicad_pcb backup/display-20261225 firmware/build/pages firmware/build/halo-pages --fixture examples/halo-90-0v6/screen.json
-
-The [fixture profile](../examples/halo-90-0v6/screen.json) checks the source hash and plotted dimensions. Carrier points use millimetres from the lower left, positive Y toward the rear. The PCB centre is the centre of its bounding box including the tab. The four tooling holes and H1 drill use offsets from the ring centre. The clipping path follows the KiCad edge arcs in plot coordinates, positive Y down.
-
-Cyan targets come from the four FID rows in [the position file](../examples/halo-90-0v6/kicad-positions.csv). The four amber circles show [photo estimates](REAL_TESTS.md#outer-holes-of-the-carrier) transformed through the measured ring position and angle. The rail and clamp show how to seat the board. Neither the holder drawing nor the hole estimates supply motion coordinates.
-
-Review `preview.jpg` before using the [display installation procedure](#new-screen-pages-without-opening-the-display). The complete output folder is the PAGES argument to `tools/bench/screen_install.py`. The ZIP must first be extracted. Installation writes display flash. Keep the original backup and previous console package for restoration. The new page has been tested in simulation only.
+The page uses two display functions not yet tried on the real screen through the Pi: line drawing (DWIN's basic graphics, command `000A`) and the last touch position (register `0016`).
+The web's Job page has the same map.
 
 ### How it works
 
-- **Pages** 40 to 51. Pages 40 to 50 use pictures 60 to 70 for pressed controls. The PCB map reuses picture 51 while a key is down. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
+- **Pages** 40 to 51. Pages 40 to 50 use pictures 60 to 70 for pressed controls. Page 51 uses picture 71. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
   `5A00 0039` to register `0xDE` selects our pictures; `5A00 0020` selects NeoDen's. After a power cycle the display uses NeoDen's again.
 - **Page version** lives in the last eight bytes of file 59, after the picture data. The Pi reads this marker each time it takes the display. The marker identifies the page release. It cannot detect damage to an individual font, button or field file.
 - **Fields and buttons** are added to files 14 and 13. All of NeoDen's entries stay as they were. The display reads these two files only when it

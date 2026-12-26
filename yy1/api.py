@@ -14,6 +14,7 @@ from mcp.server.mcpserver import Image
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field
 
+from . import boardmap
 from .jobfile import JobFileError
 from .jobs import JobRunner
 from .kicad import Library
@@ -43,6 +44,10 @@ class SlotSeen(BaseModel):
 class SlotView(BaseModel):
     slot: int
     what: Literal["pickup", "hole", "needle", "nozzle1", "nozzle2"] = "pickup"
+
+
+class LookAt(BaseModel):
+    part: str = Field(min_length=1, max_length=60)
 
 
 class Zoom(BaseModel):
@@ -300,6 +305,12 @@ def build_mcp(machine, jobs, loading, library, records):
         """Bring the down-camera over a slot's pickup point or sprocket "hole", or the raised "needle", "nozzle1" or "nozzle2" over where it
         would go down, for a person to compare by eye. Nothing is lowered. Only a person can save a correction."""
         return machine.look_at_slot(slot, what)
+
+    @act
+    def look_at_part(job_id: int, part: str) -> dict:
+        """Bring the down-camera over a part of a job (its designator) or a board mark ("Mark 1"), to compare by eye. Nothing is lowered.
+        The first time after homing it finds the board's marks by itself."""
+        return jobs.look_at(job_id, part)
 
     @act
     def feed(feeder: int) -> dict:
@@ -701,7 +712,12 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
             package = part["footprint"].upper()
             part["size"] = machine.cfg.footprints.get(package)
             part["pin1"] = machine.cfg.pin1.get(package)
-        return {**detail, "board_size": machine.cfg.board_size}
+        edge = boardmap.outline(boardmap.spots(jobs.get(job_id), machine.cfg.footprints))
+        return {**detail, "board_size": machine.cfg.board_size, "edge": [[(round(x, 3), round(y, 3)) for x, y in line] for line in edge]}
+
+    @app.post("/api/jobs/{job_id}/look")
+    def look_at_part(job_id: int, b: LookAt):
+        return jobs.look_at(job_id, b.part)
 
     @app.post("/api/kicad")
     def read_kicad(b: KiCad):

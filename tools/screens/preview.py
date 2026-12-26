@@ -28,6 +28,10 @@ def draw(d, page, values):
             hexed = lambda c: "#%02x%02x%02x" % ((c >> 11) * 255 // 31, (c >> 5 & 63) * 255 // 63, (c & 31) * 255 // 31)
             for x0, y0, x1, y1, c in v:
                 out += design.rect(x0, y0, x1 - x0, y1 - y0, hexed(c))
+        elif kind == "lines":
+            hexed = lambda c: "#%02x%02x%02x" % ((c >> 11) * 255 // 31, (c >> 5 & 63) * 255 // 63, (c & 31) * 255 // 31)
+            for c, x0, y0, x1, y1 in v:
+                out += '<path d="M%d %dL%d %d" stroke="%s" stroke-linecap="square"/>' % (x0, y0, x1, y1, hexed(c))
     return design.svg(out)
 
 

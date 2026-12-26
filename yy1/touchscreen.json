@@ -67,7 +67,16 @@
   "51": "set_prev",
   "52": "set_next",
   "53": "set_save",
-  "54": "tab_pcb"
+  "54": "tab_pcb",
+  "55": "map",
+  "56": "map_prev",
+  "57": "map_marks",
+  "58": "map_next",
+  "59": "map_step",
+  "60": "map_x-",
+  "61": "map_x+",
+  "62": "map_y-",
+  "63": "map_y+"
  },
  "key_address": 12032,
  "library": 57,
@@ -855,6 +864,71 @@
    "align": 0,
    "file": 20,
    "first": 101
+  },
+  "map_lines": {
+   "kind": "lines",
+   "address": 8748,
+   "words": 3004,
+   "most": 600
+  },
+  "map_pick": {
+   "kind": "lines",
+   "address": 11752,
+   "words": 64,
+   "most": 12
+  },
+  "map_part": {
+   "kind": "text",
+   "address": 18952,
+   "words": 69,
+   "length": 22,
+   "x": 708,
+   "y": 84,
+   "width": 292,
+   "size": 36,
+   "align": 0,
+   "file": 20,
+   "first": 0
+  },
+  "map_value": {
+   "kind": "text",
+   "address": 19022,
+   "words": 102,
+   "length": 33,
+   "x": 708,
+   "y": 128,
+   "width": 292,
+   "size": 24,
+   "align": 0,
+   "file": 20,
+   "first": 101
+  },
+  "map_where": {
+   "kind": "text",
+   "address": 19124,
+   "words": 102,
+   "length": 33,
+   "x": 708,
+   "y": 158,
+   "width": 292,
+   "size": 24,
+   "align": 0,
+   "file": 20,
+   "first": 101
+  },
+  "map_marks": {
+   "kind": "state",
+   "address": 11816,
+   "words": 1,
+   "first": 65,
+   "count": 2
+  },
+  "map_step": {
+   "kind": "state",
+   "address": 11818,
+   "words": 1,
+   "first": 67,
+   "count": 2
   }
  }
 }

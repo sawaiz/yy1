@@ -72,10 +72,10 @@ Use `/etc/yy1.toml` for the feeder layout and machine options. Defining feeder t
 **You don't have to measure the slots.** Most values come from [NeoDen's stored calibration](STOCK_SETTINGS.md). After the import:
 
 1. Enter the board size on the touchscreen under **Machine → Setup**, disarmed.
-2. Arm and home. On the web's **Move** page, under **Check a slot**, choose a loaded slot, for example 13, and press **Camera on pickup**.
-   The head moves at full speed with everything raised.
-3. Compare the crosshair on the down-camera's own screen with the middle of the part. Jog until it is on it and press **Save pickup of slot 13**.
-4. Do the same on the other side, for example slot 34. If both are off by the same amount, all positions are corrected and jobs unlock.
+2. Arm and home. On the web's **Move** page, under **Check a slot**, choose a loaded slot, for example 13, and press **Go to slot 13**.
+   The camera goes to its best guess at full speed, with everything raised.
+3. Compare the crosshair on the down-camera's own screen with the middle of the part. Jog with the small arrows until the crosshair is on the middle of the part, then press **Save**.
+4. Do the same on the other side, for example slot 34. Its best guess already includes what you corrected at the first. If both are off by the same amount, all positions are corrected and jobs unlock.
 
 ### Checking one slot
 
@@ -83,14 +83,14 @@ The same card works later for any slot, and after every new tape:
 
 | Button | Compare | If it is off |
 |---|---|---|
-| Camera on pickup | Crosshair and the middle of the part | Jog and save: only this slot's pickup point changes |
+| Go to slot | Crosshair and the middle of the part | Jog and save: only this slot's pickup point changes |
 | Camera on hole | Crosshair and the middle of the sprocket hole | Jog and save: only this slot's hole changes |
 | Needle over hole | From the side, the raised needle and the hole | If the camera check was good, the needle offset is wrong: correct it under Setup |
 | Nozzle 1 or 2 over pickup | From the side, the raised nozzle and the part | The same for that nozzle's offset |
 
-**Camera view** switches the camera's own screen between close and wide. There is nothing in between. **Lamp** turns its light off, which helps when the tape or board
+The last three are under **Other checks**. **Camera view** switches the camera's own screen between close and wide. There is nothing in between. **Lamp** turns its light off, which helps when the tape or board
 reflects it. Use wide to find the part and close to line it up;
-each *Camera on* button goes back to close with the lamp on. Measurements always use the lamp.
+each camera button goes back to close with the lamp on. Measurements always use the lamp.
 
 A correction of more than 1.5 mm is refused, because the next hole or part could be meant. The two raised checks are rough, as you judge by eye
 from above the tape. Only a person can save; an agent can only bring the head there. **[simulated only]**

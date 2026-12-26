@@ -218,7 +218,7 @@ during a pause in the print.
 |---|---|---|
 | **Pi mount** | [View in 3D](hardware/pi-mount/pi-mount.stl) · [STEP](hardware/pi-mount/pi-mount.step) · [Core One print file](hardware/pi-mount/pi-mount_0.4n_0.2mm_PETG_COREONE_27m.bgcode) · [Guide](hardware/pi-mount/README.md) | Not fitted yet |
 | **Mount, Pi and board together** | [STEP](hardware/pi-mount/pi-mount-assembly.step) | No collisions in CAD |
-| **STM8 tray** | [View in 3D](hardware/chip-tray/chip-tray.stl) · [STEP](hardware/chip-tray/chip-tray.step) · [Core One print file](hardware/chip-tray/chip-tray_0.4n_0.2mm_PETG_COREONE_38m.bgcode) · [Guide](hardware/chip-tray/README.md) | Not printed yet |
+| **STM8 tray** | [View in 3D](hardware/chip-tray/chip-tray.stl) · [STEP](hardware/chip-tray/chip-tray.step) · [Core One print file](hardware/chip-tray/chip-tray_0.4n_0.2mm_PETG_COREONE_55m.bgcode) · [Guide](hardware/chip-tray/README.md) | Not printed yet |
 | **Nozzle gauge**, to size a larger nozzle holder | [View in 3D](hardware/nozzle-gauge/nozzle-gauge.stl) · [STEP](hardware/nozzle-gauge/nozzle-gauge.step) · [Guide](hardware/nozzle-gauge/README.md) | Not printed yet |
 | **Main board `TY309`** | [STEP](hardware/reference/yy1-main-board.step) | From a photo, about ±0.5 mm; heights are typical values |
 | **Pi Zero W** | [STEP](hardware/reference/pi-zero-w.step) | From Raspberry Pi's drawing |

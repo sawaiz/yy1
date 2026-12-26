@@ -30,7 +30,7 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;gap:12px;align-items:cente
 #alert{border:2px solid var(--redt);color:var(--redt);padding:12px 16px;margin-bottom:16px}
 input[type=password]{font:inherit;width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--dim);border-radius:0;margin:6px 0 12px;background:var(--raised);color:var(--ink)}
 .pad{display:grid;grid-template-columns:repeat(3,88px);gap:8px;justify-content:center;margin:12px 0}.pad button{height:88px;padding:0}.pad .home{background:var(--green)}
-.seg{display:flex;gap:8px}.seg button{flex:1}.seg button[aria-pressed=true],#camview button[aria-pressed=true],.switch[aria-checked=true]{background:var(--green)}
+.seg{display:flex;gap:8px}.seg button{flex:1}.seg button[aria-pressed=true],#camview button[aria-pressed=true],.toggle[aria-pressed=true],.switch[aria-checked=true]{background:var(--green)}
 .four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.four button{padding:0;min-height:64px}
 dl{display:grid;grid-template-columns:auto 1fr;margin:0;gap:12px 20px}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}dt{color:var(--dim)}
 dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:24px;max-width:440px;width:calc(100% - 32px)}dialog::backdrop{background:#000c}dialog h1{margin-bottom:8px}dialog li{border:0;padding:8px 0}dialog button{width:100%;margin-top:10px}
@@ -40,7 +40,7 @@ dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:
 @media(max-width:759px){nav{left:0;right:0;bottom:0;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;min-width:0}header{gap:8px}#arm,#stop{min-width:84px;padding:10px}#title{display:none}#state{font-size:13px;letter-spacing:.03em}}
 summary{cursor:pointer;padding:12px 0;font-weight:600}
 #boardmap{width:100%;height:min(46vh,460px);display:block;margin:10px auto}
-#boardmap g{cursor:pointer}.reading{padding:12px;background:var(--raised);font-size:15px}.reading svg{display:block;width:100%}
+#boardmap{cursor:pointer;touch-action:manipulation}#boardmap *{vector-effect:non-scaling-stroke}.reading{padding:12px;background:var(--raised);font-size:15px}.reading svg{display:block;width:100%}
 #outlines{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 #searchpart,#matches,#attempts{font:inherit;background:var(--raised);color:var(--ink);border:1px solid var(--line);min-height:48px;min-width:0;max-width:100%;padding:8px;flex:1}
 #mapinfo,#outlineInfo{overflow-wrap:anywhere}
@@ -69,10 +69,12 @@ summary{cursor:pointer;padding:12px 0;font-weight:600}
  <div class="grid"><div class="card"><h2>Now</h2><p class="name" id="part"></p><div class="dim" id="where"></div><div id="doing" class="good"></div><div id="check" class="dim"></div><div id="rejects" class="warn"></div><div id="stock" class="warn"></div></div><div class="card"><h2>Next</h2><ul id="next"></ul></div></div>
  <div class="row" style="margin-bottom:18px"><button id="go" class="main"></button><button id="skip" style="min-height:64px">Skip part</button></div></div>
  <div id="queue" class="card"><h2>Job queue</h2><ul id="waiting"></ul><div class="dim">Run next selects a job. Start it separately.</div></div>
- <details class="card" id="preview"><summary>Board preview · No motion</summary>
+ <details class="card" id="preview"><summary>PCB map</summary>
  <div class="row"><input id="searchpart" type="search" aria-label="Find a part" placeholder="Find U1 or a value"><select id="matches" aria-label="Matching parts"></select></div>
- <svg id="boardmap" aria-label="Placement map"></svg><p id="mapinfo"></p>
- <div class="dim">Configured board area · Green placed · Crossed skipped · Red dot pin 1 when known. Unknown packages use square markers.</div></details>
+ <svg id="boardmap" aria-label="Placement map"></svg>
+ <div class="row"><button id="mapprev" aria-label="Previous part"></button><button id="mapmarks" class="toggle" aria-pressed="false">Marks</button><button id="mapnext" aria-label="Next part"></button><button id="mapgo" class="main">Camera here</button></div>
+ <p id="mapinfo"></p><p id="mapsay" class="dim"></p><div class="pad" id="mappad"></div>
+ <div class="dim">Grey still to place · Green placed · Crossed skipped · Red dot pin 1 when known. Unknown packages use square markers.</div></details>
  <details class="card" id="cameraReview"><summary>Camera checks</summary><select id="attempts" aria-label="Inspection attempt"></select><p id="outlineInfo"></p>
  <p><span class="good">Green expected</span> · <span class="warn">Amber measured</span> · Axes aligned to compare outlines</p><div id="outlines"></div></details>
  <details id="marks" class="card"><summary style="min-height:44px;line-height:44px">Board marks</summary><p class="dim" id="board"></p><p class="dim">Where they are on the board, in mm. Two or three far apart correct shift and turn, one only the shift. Leave empty for none.</p><div id="spots"></div><button id="savemarks">Save marks</button></details>
@@ -88,10 +90,12 @@ summary{cursor:pointer;padding:12px 0;font-weight:600}
 <label>Tape colour<input id="lcolour" maxlength="20" list="colours" placeholder="black"><datalist id="colours"><option>black<option>white<option>clear<option>blue<option>brown</datalist></label><label>Tape material<input id="lmaterial" maxlength="40" placeholder="embossed plastic"></label><label>Tape width, mm<input id="lwidth" type="number" min="4" max="56" step="any"></label><label>Part to part, mm<input id="lpitch" type="number" min="1" max="50" step="any"></label><label>LED cathode<select id="lcathode"><option value="">Not known<option value="holes">At the sprocket holes<option value="away">Away from them</select></label><label>Datasheet<input id="lsource" maxlength="100"></label><button id="loadsave" class="main">Save</button></form><p class="dim">Leave tape details empty if you don't know them. They are remembered for the next reel of the same part.</p></details><div class="card" id="rack" hidden><h2>Nozzles</h2><p id="rackstate"></p><div class="racks" id="racks"></div><div class="row"><button id="rackok" class="main">This is right</button><button id="rackfree">Motors off</button></div></div>
 <p class="dim">The YY1 can't tell what is in a slot. This list is what someone has confirmed.</p></section>
 <section data-tab="move" hidden><div class="grid"><div class="card"><h2 id="pos"></h2><div class="pad" id="pad"></div><div class="seg" id="steps" role="group" aria-label="Step size"></div></div><div><div id="nozzles"></div><div class="card row" style="justify-content:space-between"><b>Air pump</b><button class="switch" role="switch" data-switch="pump"></button></div></div></div>
- <div class="card" id="slotcheck" hidden><h2>Check a slot</h2><p class="dim">Everything stays raised. Bring the camera over the slot, compare its crosshair on the camera's own screen, and jog until it is on the middle. Then save it.</p>
- <div class="row"><label>Slot <select id="slotseen" style="min-height:48px;min-width:80px;font-size:18px"></select></label><button data-look="pickup">Camera on pickup</button><button data-look="hole">Camera on hole</button><button data-look="needle">Needle over hole</button><button data-look="nozzle1">Nozzle 1 over pickup</button><button data-look="nozzle2">Nozzle 2 over pickup</button></div>
+ <div class="card" id="slotcheck" hidden><h2>Check a slot</h2><p class="dim">The camera goes to where the slot should be. Nothing is lowered.</p>
+ <div class="row"><label>Slot <select id="slotseen" style="min-height:48px;min-width:80px;font-size:18px"></select></label><button id="slotgo" data-look="pickup" class="main">Go to slot</button></div>
+ <div id="slotadjust" hidden><p class="name" id="slotask" style="margin-top:16px"></p><p class="dim">Look at the camera's own screen. If it is off, move it with the arrows. The middle button changes the step.</p><div class="pad" id="slotpad"></div>
+ <div class="row"><button id="slotok" class="main" disabled>Save</button></div></div><p id="slotnear"></p>
  <div class="row" id="camview"><span>Camera view</span><button data-zoom="0" aria-pressed="false">Close</button><button data-zoom="1" aria-pressed="false">Wide</button><button id="lamp" aria-pressed="true">Lamp on</button></div>
- <p id="slotnear"></p><div class="row"><button id="slotok" class="main" disabled>Save</button></div></div></section>
+ <details><summary>Other checks</summary><div class="row"><button data-look="hole">Camera on hole</button><button data-look="needle">Needle over hole</button><button data-look="nozzle1">Nozzle 1 over pickup</button><button data-look="nozzle2">Nozzle 2 over pickup</button></div></details></div></section>
 <section data-tab="machine" hidden><div class="card"><dl id="info"></dl></div><div class="card"><h2>Setup</h2><p id="setupstatus"></p><p class="dim">Enter measurements on the touchscreen under Machine / Setup. Distances are in mm.</p><p id="slothint" class="dim" hidden>These positions come from NeoDen's calibration. Check the pickup points of two slots, one on each side, under Move.</p><details><summary>All values</summary><dl id="geometry"></dl></details></div><div class="card row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Agent control</b><div class="dim">An agent can work only while the machine is armed. It can never arm it.</div></div><button class="switch" role="switch" id="agent"></button></div>
  <div class="row" style="margin-bottom:14px"><button id="homeb" class="main">Home machine</button></div><div class="card"><h2>Shake test</h2><p class="dim">Hard strokes in 8 directions, about 2 minutes, to film in slow motion so the vibration can be measured. Film a sharp mark on the head, close up, with the phone off the YY1 and its table. Someone has to be at the machine.</p><p id="shaketext"></p><div class="row"><button id="shake" class="main">Start shake test</button><button id="shakeend">End test</button></div></div><div class="card"><h2>Nozzles and feeders</h2><ul id="trends"></ul><p class="dim" id="measured2"></p><div class="row"><button id="download">Download measurements</button></div></div><div class="card"><h2>Recent events</h2><ul id="events"></ul></div></section>
 </main>
@@ -128,10 +132,14 @@ on('kinch',()=>kicad(K.name,K.text,true));on('kcancel',()=>{$('kicad').hidden=tr
 on('kmake',async()=>{const groups=K.d.groups.map(g=>{const i=g.in,w=i.w&&+i.w.value,h=i.h&&+i.h.value;return{value:g.value,package:g.package,slot:i.slot.value?+i.slot.value:null,nozzle:+i.nozzle.value,mode:+i.mode.value,height:+i.height.value||0,size:w&&h?[w,h]:null}});if(!groups.some(g=>g.slot))throw Error('Every part is set to Leave out. Choose a slot for at least one.');await call('kicad/job',{name:K.name,text:K.text,inches:K.inches,groups});$('kicad').hidden=true;K=null;scrollTo(0,0)});
 on('download',async()=>{const r=await fetch('/api/measurements.csv',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error('The measurements could not be read');const a=el('a');a.href=URL.createObjectURL(await r.blob());a.download='yy1-measurements.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
 let seen='';async function trends(){const m=await call('measurements?count=1'),k=JSON.stringify(m);if(k==seen)return;seen=k;$('trends').replaceChildren(...m.trends.map(t=>el('li','warn',t.text+'.')));$('trends').hidden=!m.trends.length;$('measured2').textContent=m.trends.length?'':m.rows.length?'Nothing looks worn or out of place. It takes 20 parts from a slot to tell.':'No parts measured yet.'}
-function jogger(name,sym,axis,sign,cls){const b=el('button',cls);b.setAttribute('aria-label',name);b.append(icon(sym));b.onclick=async()=>{fail('');try{await call('jog',{axis,distance:sign*(axis.startsWith('down')?Math.min(step,5):step)})}catch(x){fail(x.message)}refresh()};return b}
+function jogger(name,sym,axis,sign,cls,by=()=>step){const b=el('button',cls);b.setAttribute('aria-label',name);b.append(icon(sym));b.onclick=async()=>{fail('');try{await call('jog',{axis,distance:sign*(axis.startsWith('down')?Math.min(by(),5):by())})}catch(x){fail(x.message)}refresh()};return b}
 const home=el('button','home');home.setAttribute('aria-label','Home machine');home.append(icon('home'));home.onclick=()=>$('homeb').click();
 $('pad').append(el('span'),jogger('Back','up','y',1),el('span'),jogger('Left','left','x',-1),home,jogger('Right','right','x',1),el('span'),jogger('Forward','down','y',-1),el('span'));
 for(const v of[.1,1,10]){const b=el('button','',v+' mm');b.onclick=()=>{step=v;steps()};b.dataset.v=v;$('steps').append(b)}
+// Small steps for lining up the crosshair, with their own step size, so a 10 mm step chosen above can't slip in here.
+let fineStep=.1;const fine=()=>fineStep;function fineShown(){for(const b of document.querySelectorAll('.fine'))b.textContent=fineStep+' mm'}
+for(const id of['slotpad','mappad']){const b=el('button','home fine');b.setAttribute('aria-label','Change the step');b.onclick=()=>{fineStep=fineStep==1?.1:1;fineShown()};
+ $(id).append(el('span'),jogger('Back','up','y',1,'',fine),el('span'),jogger('Left','left','x',-1,'',fine),b,jogger('Right','right','x',1,'',fine),el('span'),jogger('Forward','down','y',-1,'',fine),el('span'))}fineShown();
 function steps(){for(const b of $('steps').children)b.setAttribute('aria-pressed',b.dataset.v==step)}steps();
 for(const n of[1,2]){const c=el('div','card'),r=el('div','row'),v=el('button','switch'),f=el('div','four');r.style.justifyContent='space-between';v.setAttribute('role','switch');v.dataset.switch='vacuum'+n;r.append(el('b','','Nozzle '+n),v);
  f.append(jogger(`Nozzle ${n} up`,'up','down'+n,-1),jogger(`Nozzle ${n} down`,'down','down'+n,1),jogger(`Turn nozzle ${n} left`,'ccw','turn'+n,1),jogger(`Turn nozzle ${n} right`,'cw','turn'+n,-1));c.append(r,f);$('nozzles').append(c)}
@@ -163,34 +171,48 @@ function jobQueue(){
   li.append(el('span','grow',(j.id===S.current_job?'● ':'')+'#'+j.id+'  '+j.name),el('span','dim',j.state),b);return li
  }));
 }
+let mapMarks=false,mapMoving=false,mapAt=[];
+const byName=(a,b)=>a.designator.localeCompare(b.designator,'en',{numeric:true});
+const canLook=()=>S.armed&&S.homed&&!S.jobs.some(j=>['running','pausing'].includes(j.state));
 function mapBoard(){
  if(!preview)return;
- const [w,h]=preview.board_size,[ox,oy]=preview.offset,unit=Math.max(w,h)/200;
- const map=$('boardmap'),query=$('searchpart').value.trim().toLowerCase();
- const found=preview.placements.filter(p=>(p.designator+' '+p.comment+' '+p.footprint).toLowerCase().includes(query));
- const focus=found.find(p=>p.designator===selectedPart)||found[0];
- map.setAttribute('viewBox',[-3*unit,-3*unit,w+6*unit,h+6*unit].join(' '));
- map.replaceChildren(svgNode('rect',{width:w,height:h,fill:'#0d271c',stroke:'#58c486','stroke-width':unit/3}));
+ const [ox,oy]=preview.offset,map=$('boardmap'),query=$('searchpart').value.trim().toLowerCase();
+ const parts=[...preview.placements].sort(byName).map(p=>({...p,x:p.x+ox,y:p.y+oy,size:p.size||[1,1]}));
+ if(mapMarks)parts.push(...preview.marks.map(([x,y],i)=>({designator:'Mark '+(i+1),comment:'',footprint:'Board mark',x,y,rotation:0,size:[1,1],mark:true})));
+ mapAt=parts;
+ const found=parts.filter(p=>(p.designator+' '+p.comment+' '+p.footprint).toLowerCase().includes(query));
+ const focus=found.find(p=>p.designator===selectedPart)||(query?found[0]:null);
+ const xs=[],ys=[];for(const p of parts){const r=Math.hypot(...p.size)/2;xs.push(p.x-r,p.x+r);ys.push(p.y-r,p.y+r)}for(const l of preview.edge)for(const[x,y]of l){xs.push(x);ys.push(y)}
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),unit=Math.max(x1-x0,y1-y0)/200;
+ map.setAttribute('viewBox',[x0-6*unit,-y1-6*unit,x1-x0+12*unit,y1-y0+12*unit].join(' '));
+ map.replaceChildren(...preview.edge.map(l=>svgNode('path',{d:'M'+l.map(([x,y])=>x+' '+-y).join('L'),fill:'none',stroke:'#17653a','stroke-width':1.5})));
  const placed=new Set(preview.placed_designators),skipped=new Set(preview.skipped_designators);
- for(const p of preview.placements){
-  const skip=p.skip||skipped.has(p.designator),x=p.x+ox,y=h-p.y-oy,[a,b]=p.size||[2*unit,2*unit];
-  const g=svgNode('g',{transform:'translate('+x+' '+y+') rotate('+(-p.rotation)+')',opacity:query&&!found.includes(p)?.16:1});
-  if(p===focus)g.append(svgNode('circle',{r:Math.max(3*unit,Math.hypot(a,b)/2+unit),fill:'none',stroke:'#f0a630','stroke-width':unit/2}));
+ for(const p of parts){
+  const skip=p.skip||skipped.has(p.designator),[a,b]=p.size,ink=p===focus?'#f4f7f5':p.mark?'#f0a630':skip?'#5a655f':placed.has(p.designator)?'#58c486':'#a3aea8';
+  const g=svgNode('g',{transform:'translate('+p.x+' '+-p.y+') rotate('+(-p.rotation)+')',opacity:query&&!found.includes(p)?.25:1,fill:'none',stroke:ink,'stroke-width':p===focus?2.5:1.2});
+  if(p===focus)g.append(svgNode('circle',{r:Math.max(3*unit,Math.hypot(a,b)/2+unit)}));
   const title=svgNode('title',{});title.textContent=p.designator+' '+p.comment;
-  g.append(title,svgNode('rect',{x:-a/2,y:-b/2,width:a,height:b,fill:skip?'#54635b':placed.has(p.designator)?'#58c486':'#ddeae2',stroke:skip?'#ff8a80':'#10261a','stroke-width':unit/4}));
-  if(skip)g.append(svgNode('path',{d:'M'+(-a/2)+' '+(-b/2)+'L'+a/2+' '+b/2,stroke:'#ff8a80','stroke-width':unit/2}));
-  if(p.pin1)g.append(svgNode('circle',{cx:p.pin1[0],cy:-p.pin1[1],r:Math.max(.15,unit*.55),fill:'#e54e33'}));
-  g.onclick=()=>{selectedPart=p.designator;$('searchpart').value='';mapBoard()};
+  g.append(title,p.mark?svgNode('path',{d:'M-1 0H1M0-1V1'}):svgNode('rect',{x:-a/2,y:-b/2,width:a,height:b}));
+  if(skip)g.append(svgNode('path',{d:'M'+(-a/2)+' '+(-b/2)+'L'+a/2+' '+b/2}));
+  if(p.pin1)g.append(svgNode('circle',{cx:p.pin1[0],cy:-p.pin1[1],r:Math.max(.1,unit*.4),fill:'#ff8a80',stroke:'none'}));
   map.append(g);
  }
  $('matches').replaceChildren(...found.slice(0,100).map(p=>new Option(p.designator+'  '+p.comment,p.designator)));
- const p=focus;
- if(p)$('matches').value=p.designator;
- $('mapinfo').textContent=p?[p.designator,p.footprint,p.rotation+'°','X '+(p.x+ox).toFixed(2)+'  Y '+(p.y+oy).toFixed(2)+' mm',
-    p.skip||skipped.has(p.designator)?'Skipped':'Slot '+p.feeder,p.pin1?'Pin 1 marked in red':'Pin 1 unknown',
-    'Pick '+p.pick_height+' mm · Place '+p.place_height+' mm'].join('  ·  '):'No matches';
+ const p=focus;$('matches').value=p?p.designator:'';
+ $('mapinfo').textContent=!parts.length?'No parts':!p?query?'No matches':'Tap a part':p.mark?p.designator+'  ·  X '+p.x.toFixed(2)+'  Y '+p.y.toFixed(2)+' mm':[p.designator,p.comment,p.footprint,p.rotation+'°','X '+p.x.toFixed(2)+'  Y '+p.y.toFixed(2)+' mm',
+    p.skip||skipped.has(p.designator)?'Skipped':placed.has(p.designator)?'Placed':'Slot '+p.feeder,p.pin1?'Pin 1 marked in red':'Pin 1 unknown',
+    'Pick '+p.pick_height+' mm · Place '+p.place_height+' mm'].join('  ·  ');
+ mapState();
 }
-$('searchpart').oninput=()=>{selectedPart='';mapBoard()};
+function mapState(){const ok=canLook();$('mapgo').disabled=!ok||!selectedPart||mapMoving;for(const b of $('mappad').querySelectorAll('button'))b.disabled=!ok;$('mapmarks').disabled=!preview?.marks.length;$('mapmarks').setAttribute('aria-pressed',mapMarks);
+ $('mapsay').textContent=mapMoving?'Camera on its way. The first time it finds the board marks.':ok?'A tap moves the camera there. Nothing is lowered.':S.jobs.some(j=>['running','pausing'].includes(j.state))?'Pause the job to move the camera.':'Arm and home the YY1 to move the camera there.'}
+// Choose a part. With the machine armed and homed the camera goes there at once.
+async function goPart(name){if(mapMoving)return;selectedPart=name;$('searchpart').value='';mapBoard();if(!canLook())return;fail('');mapMoving=true;mapState();try{await call('jobs/'+preview.id+'/look',{part:name})}catch(x){fail(x.message)}mapMoving=false;mapState();refresh()}
+$('boardmap').onclick=e=>{const m=$('boardmap').getScreenCTM();if(!m||!mapAt.length)return;const far=p=>Math.hypot(m.a*p.x+m.e-e.clientX,-m.d*p.y+m.f-e.clientY),p=mapAt.reduce((a,b)=>far(b)<far(a)?b:a);if(far(p)<=30)goPart(p.designator)};
+function stepPart(by){if(!mapAt.length)return;const i=mapAt.findIndex(p=>p.designator===selectedPart);goPart(mapAt[i<0?by>0?0:mapAt.length-1:(i+by+mapAt.length)%mapAt.length].designator)}
+$('mapprev').append(icon('left'));$('mapnext').append(icon('right'));$('mapprev').onclick=()=>stepPart(-1);$('mapnext').onclick=()=>stepPart(1);$('mapgo').onclick=()=>goPart(selectedPart);
+$('mapmarks').onclick=()=>{mapMarks=!mapMarks;mapBoard()};
+$('searchpart').oninput=()=>{selectedPart='';mapBoard();if(mapAt.length&&$('matches').value){selectedPart=$('matches').value;mapState()}};
 $('matches').onchange=()=>{selectedPart=$('matches').value;mapBoard()};
 function compare(){
  const look=preview.looks[+$('attempts').value];
@@ -234,6 +256,7 @@ let setupData=null;
 let looked=null,shownTab='';
 function near(){const d=setupData;if(!d||!S)return;const slot=+$('slotseen').value,on=looked&&looked.slot==slot?looked.what:null,cam=['pickup','hole'].includes(on),f=n=>d.fields.find(f=>f.label==`Slot ${slot}  ${n}`)?.value,name=on=='hole'?'Sprocket hole':'First pick',
   x=f(name+' X'),y=f(name+' Y'),half=on=='hole'&&L?.shifted.includes(slot)?Math.sign(f('Usual tape advance, signed'))*2:0,off=(v,a)=>`${a} ${v>=0?'+':'−'}${Math.abs(v).toFixed(2)}`,seen=Object.entries(d.seen).map(([n,v])=>`Slot ${n} was off by X ${v[0]}, Y ${v[1]}.`).join(' ');
+ $('slotgo').textContent='Go to slot '+slot;$('slotadjust').hidden=!cam;$('slotask').textContent=on=='hole'?'Is the crosshair on the middle of the sprocket hole?':'Is the crosshair on the middle of the part in the tape?';
  $('slotok').disabled=!cam||!S.homed||d.unchecked&&on=='hole';$('slotok').textContent=on=='hole'?'Save hole of slot '+slot:'Save pickup of slot '+slot;
  $('slotnear').textContent=[!on?'':cam?`Now ${off(S.position.X-x-half,'X')}, ${off(S.position.Y-y,'Y')} mm from the stored ${on=='hole'?'hole':'pickup point'}.`:on=='needle'?'Look from the side: the needle should be right above the hole. If the camera check is good but this is not, the needle offset is wrong.':'Look from the side: the nozzle should be right above the part. If the camera check is good but this is not, that nozzle\'s offset is wrong.',
   d.unchecked?'First check the pickup points of two slots at least 200 mm apart. That corrects every slot at once.':'',seen].filter(Boolean).join(' ')}
@@ -241,13 +264,15 @@ function setupShown(d){setupData=d;const old=$('slotseen').value;
  $('setupstatus').textContent=d.ready?'Measurements saved':d.missing.length?'Still to enter: '+d.missing.join(', '):d.error;
  $('slothint').hidden=!d.unchecked;$('slotcheck').hidden=!d.slots_visible?.length;if($('slotcheck').hidden)return;
  if(document.activeElement!=$('slotseen')){$('slotseen').replaceChildren(...d.slots_visible.map(n=>new Option(n,n)));const first=d.slots_visible.find(n=>L?.loaded[n]),was=+old;if(d.slots_visible.includes(was))$('slotseen').value=was;else if(first)$('slotseen').value=first}near()}
+// The second slot to check has to be 200 mm away. One that is loaded has a part to look at.
+function farSlot(d,from){const at=n=>['X','Y'].map(a=>d.fields.find(f=>f.label==`Slot ${n}  First pick ${a}`)?.value),far=n=>{const a=at(from),b=at(n);return Math.hypot(a[0]-b[0],a[1]-b[1])},ok=d.slots_visible.filter(n=>far(n)>=200);return ok.find(n=>L?.loaded[n])||ok.sort((a,b)=>far(b)-far(a))[0]}
 $('slotseen').onchange=()=>{$('slotseen').blur();near()};
 for(const b of document.querySelectorAll('[data-look]'))b.onclick=async()=>{const slot=+$('slotseen').value,what=b.dataset.look;fail('');looked=null;b.disabled=true;try{await call('look_at_slot',{slot,what});looked={slot,what};if(['pickup','hole'].includes(what)){cam={wide:false,lamp:true};camShown()}}catch(x){fail(x.message)}await refresh();near()};
 // The camera's own screen. The buttons show the choice at once and wait while the camera switches, about half a second.
 let cam={wide:false,lamp:true};const camShown=()=>{for(const b of document.querySelectorAll('[data-zoom]'))b.setAttribute('aria-pressed',(b.dataset.zoom=='1')==cam.wide);$('lamp').setAttribute('aria-pressed',cam.lamp);$('lamp').textContent=cam.lamp?'Lamp on':'Lamp off'};
 async function camSet(next){const old=cam,all=[...document.querySelectorAll('[data-zoom]'),$('lamp')];cam={...cam,...next};camShown();fail('');for(const b of all)b.disabled=true;try{await call('zoom',cam)}catch(x){cam=old;camShown();fail(x.message)}for(const b of all)b.disabled=!S?.armed}
 for(const b of document.querySelectorAll('[data-zoom]'))b.onclick=()=>camSet({wide:b.dataset.zoom=='1'});$('lamp').onclick=()=>camSet({lamp:!cam.lamp});
-on('slotok',async()=>{const d=await call(looked.what=='pickup'&&setupData.unchecked?'setup/check':'setup/correct',{slot:looked.slot,what:looked.what});looked=null;setupShown(d)});
+on('slotok',async()=>{const d=await call(looked.what=='pickup'&&setupData.unchecked?'setup/check':'setup/correct',{slot:looked.slot,what:looked.what}),was=looked.slot;looked=null;setupShown(d);if(d.unchecked){const next=farSlot(d,was);if(next)$('slotseen').value=next}near()});
 async function measurements(){
  const d=await call('setup');
  setupShown(d);
@@ -280,7 +305,7 @@ function draw(){const p=job&&job.state=='paused'&&job.problem,busy=S.busy||job&&
  $('arm').disabled=!!S.readiness.arming.length&&!S.armed;
  const locked=S.jobs.some(j=>['running','pausing'].includes(j.state));
  for(const b of document.querySelectorAll('[data-tab="move"] button:not(#slotok),#homeb,#shake,#rackok,#rackfree'))b.disabled=locked||b.id=='shake'&&!S.armed||S.readiness.basic_only&&b.dataset.switch in S.actuators&&!S.actuators[b.dataset.switch];
- $('preview').hidden=$('cameraReview').hidden=!job;
+ $('preview').hidden=$('cameraReview').hidden=!job;if(preview)mapState();
  $('gate').textContent=S.readiness.errors.join(' · ')+(S.readiness.basic_only&&!S.readiness.arming.length?' · Homing, moving and the shake test work':'');
  pairs('info',[...Object.entries(S.readiness.versions).map(([k,v])=>[k,v||'Unreadable']),['Machine',S.simulated?'Simulated':'YY1'],['Armed',S.armed?'Yes':'No'],['Homed',S.homed?'Yes':'No'],['Main board can',S.capabilities.join(', ')||'nothing extra']])}
 // A part in its tape, drawn to scale from the stored tape details. `big` zooms in on two pockets.

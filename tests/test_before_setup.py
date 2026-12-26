@@ -51,7 +51,7 @@ def test_everything_else_stays_locked(rig):
     m.home()
     rig.sent.clear()
     for action in (lambda: m.pick(1, 1), lambda: m.feed(1), lambda: m.discard(1), lambda: m.actuate("pump", True),
-                   lambda: m.actuate(name="vacuum1", on=True), lambda: m.locate_board([(1, 1), (90, 90)]), lambda: m.clear_nozzles()):
+                   lambda: m.actuate(name="vacuum1", on=True), lambda: m.clear_nozzles()):
         with pytest.raises(MachineError, match="Setup first"):
             action()
     with pytest.raises(MachineError, match="Finish measurements"):

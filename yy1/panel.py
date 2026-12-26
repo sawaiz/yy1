@@ -8,6 +8,7 @@ import queue
 import threading
 import time
 
+from . import boardmap
 from . import touchscreen as t
 from .machine import MachineError
 
@@ -52,6 +53,7 @@ class Panel:
         self.fixed = {"address": address, "wifi": wifi, "mainboard": board}
         self.step, self.slot, self.note, self.situation = 1, None, (0, ""), None
         self.queue_index = 0
+        self.map_at, self.map_marks, self.map_step, self._map = None, False, 0, (None, None)
         self.queue_id = None
         self.tasks = queue.Queue(maxsize=1)
         threading.Thread(target=self._work, daemon=True).start()
@@ -104,6 +106,12 @@ class Panel:
                 self._say("Selected. Start on Job page")
             else:
                 self.queue_index += 1 if key == "queue_next" else -1
+        elif key == "map_marks":
+            self.map_marks = not self.map_marks
+        elif key == "map_step":
+            self.map_step = 1 - self.map_step
+        elif key in ("map", "map_prev", "map_next"):
+            self._map_key(key)
         elif key in ("previous", "loaded"):
             with self.jobs._lock:
                 self.machine.manual_allowed()
@@ -133,12 +141,65 @@ class Panel:
                 self.machine.log("error", "touchscreen button %s: %r" % (key, error))
                 self._say("That didn't work: %r" % error)
 
+    # -- the PCB map
+    def _spots(self, job):
+        """The job's parts, its board's edge and the way to pixels. Worked out again only when something changed."""
+        key = (job.id, len(job.placed), len(job.skipped), job.file.offset, tuple(job.file.marks), id(job.file), self.map_marks)
+        if self._map[0] != key:
+            items = boardmap.spots(job, self.machine.cfg.footprints)
+            edge = boardmap.outline(items)
+            self._map = key, (items, edge, boardmap.view(items, edge, t.MAP_AREA, self.map_marks))
+        return self._map[1]
+
+    def _map_key(self, key):
+        """A finger on the map, or Previous or Next: choose a part and bring the camera there at once."""
+        job = self.jobs.current()
+        if not job:
+            return self._say("Send a job first")
+        items, _, at = self._spots(job)
+        if key == "map":
+            name = boardmap.nearest(items, at, *self.screen.touched(), self.map_marks)
+        else:
+            names = [s.name for s in items if self.map_marks or s.state != "mark"]
+            step = 1 if key == "map_next" else -1
+            name = names[(names.index(self.map_at) + step) % len(names)] if self.map_at in names else names[0 if step > 0 else -1] if names else None
+        if not name:
+            return self._say("No part there")
+        try:
+            self.machine.manual_allowed()
+        except MachineError:
+            self.map_at = name                # while a job runs it only shows what the part is
+            raise
+        try:
+            self.tasks.put_nowait(("look", job.id, name))
+        except queue.Full:
+            return self._say("Still moving to the last part")
+        self.map_at = name
+
+    def _map_values(self, job):
+        if self.screen.page != "pcb":
+            return {}                         # hundreds of lines: only sent while they can be seen
+        out = {"map_lines": [], "map_pick": [], "map_part": "", "map_value": "", "map_where": "", "map_marks": self.map_marks, "map_step": self.map_step}
+        if not job:
+            return {**out, "map_part": "No job yet", "map_value": "Send a placement file."}
+        items, edge, at = self._spots(job)
+        out["map_lines"] = boardmap.lines(items, edge, at, t.MAP_COLOURS, t.LIVE["map_lines"]["most"], self.map_marks)
+        spot = next((s for s in items if s.name == self.map_at and (self.map_marks or s.state != "mark")), None)
+        if not spot:
+            return {**out, "map_part": "Tap a part", "map_value": "The camera goes there.", "map_where": "Nothing is lowered."}
+        return {**out, "map_pick": boardmap.picked(at, spot, t.WHITE, t.MAP_AREA), "map_part": spot.name, "map_value": spot.value, "map_where": spot.where}
+
     def _act(self, key):
+        if isinstance(key, tuple):
+            self.jobs.look_at(*key[1:])
+            return
         m, job, step = self.machine, self.jobs.current(), STEPS[self.step]
         if key == "home":
             m.home()
         elif key in ("x-", "x+", "y-", "y+"):
             m.jog(key[0], step if key[1] == "+" else -step)
+        elif key.startswith("map_"):
+            m.jog(key[4], float(key[5] + str((0.1, 1)[self.map_step])))
         elif key[:-1] in ("up", "down"):
             m.jog("down" + key[-1], min(step, 5) if key.startswith("down") else -min(step, 5))
         elif key[:-1] in ("left", "right"):
@@ -261,6 +322,7 @@ class Panel:
             out.update(m.setup.lines())
         out.update(self._job_values(job))
         out.update(self._load_values(job))
+        out.update(self._map_values(job))
         return out
 
     def _job_values(self, job):

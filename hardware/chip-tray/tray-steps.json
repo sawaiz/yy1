@@ -651,11 +651,11 @@
     "base": [
      6,
      7.5,
-     -1
+     0.4
     ],
-    "diameter": 5.2,
-    "height": 4.2,
-    "name": "Magnet hole"
+    "diameter": 5.3,
+    "height": 3.2,
+    "name": "Magnet pocket"
    }
   },
   {
@@ -665,11 +665,11 @@
     "base": [
      34,
      7.5,
-     -1
+     0.4
     ],
-    "diameter": 5.2,
-    "height": 4.2,
-    "name": "Magnet hole"
+    "diameter": 5.3,
+    "height": 3.2,
+    "name": "Magnet pocket"
    }
   },
   {
@@ -679,11 +679,11 @@
     "base": [
      62,
      7.5,
-     -1
+     0.4
     ],
-    "diameter": 5.2,
-    "height": 4.2,
-    "name": "Magnet hole"
+    "diameter": 5.3,
+    "height": 3.2,
+    "name": "Magnet pocket"
    }
   },
   {
@@ -693,11 +693,11 @@
     "base": [
      90,
      7.5,
-     -1
+     0.4
     ],
-    "diameter": 5.2,
-    "height": 4.2,
-    "name": "Magnet hole"
+    "diameter": 5.3,
+    "height": 3.2,
+    "name": "Magnet pocket"
    }
   }
  ]

@@ -4,6 +4,7 @@ The link needs write(address, data) and read(address, words). It can be the main
 machine: it only reports which button was tapped, and the caller decides.
 """
 import json
+import math
 import struct
 import time
 import unicodedata
@@ -17,7 +18,9 @@ SAME = {n: [m for m, v in LIVE.items() if v.get("same_as") == n] for n in LIVE} 
 ALIKE = {"\u03bc": "\u00b5", "\u2126": "\u03a9", "\u2014": "\u2013", "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\t": " ", "\u00a0": " "}
 STATES = ("not_armed", "ready", "working", "paused", "needs_you", "stopped")
 MAIN = ("start", "pause", "continue", "arm", "home")
-WHITE, GREEN, RAISED, WAITING = 0xF7BE, 0x1327, 0x1903, 0x5B2B
+WHITE, GREEN, RAISED, WAITING, BRIGHT, AMBER = 0xF7BE, 0x1327, 0x1903, 0x5B2B, 0x5E30, 0xF526
+TOUCH = 0x16                    # the display keeps the last finger position here
+MAP_AREA, MAP_COLOURS = (138, 90, 540, 494), dict(edge=0x1327, todo=0xA575, placed=BRIGHT, skipped=WAITING, mark=AMBER)
 BAR, BLOCKS, ROWS = (138, 190, 862, 36), 50, (290, 286, 710)
 
 
@@ -61,6 +64,8 @@ def encode(name, value):
         return struct.pack(">H", int(value) if value is not None else 0xFFFF)
     if len(value) > item["most"]:
         raise ValueError("%s takes at most %d shapes" % (name, item["most"]))
+    if kind == "lines":
+        return struct.pack(">HH", 10, len(value)) + b"".join(struct.pack(">5H", *v) for v in value) + b"\xff\0"
     body = struct.pack(">HH", 4, len(value)) + b"".join(struct.pack(">5H", *v) for v in value)
     return body + b"\xff\0"
 
@@ -73,7 +78,7 @@ class Touchscreen:
         """Select our picture library and clear what an earlier run left behind."""
         self.link.write(0xDE, bytes([0x5A, 0]) + MAP["library"].to_bytes(2, "big"))
         self.shown.clear()
-        self.update({n: None if v["kind"] == "state" else [] if v["kind"] == "blocks" else "" for n, v in LIVE.items()
+        self.update({n: None if v["kind"] == "state" else [] if v["kind"] in ("blocks", "lines") else "" for n, v in LIVE.items()
                      if "same_as" not in v and not n.startswith(("boot_", "lamp_"))})      # the main board draws those
 
     def update(self, values):
@@ -82,8 +87,14 @@ class Touchscreen:
         for name, value in values.items():
             for place in [name] + SAME[name]:
                 data = encode(place, value)
-                if self.shown.get(place) != data:
-                    self.link.write(LIVE[place]["address"], data)
+                old = self.shown.get(place)
+                if old != data:
+                    if LIVE[place]["kind"] == "lines" and old and len(old) == len(data):
+                        for i in range(0, len(data), 240):          # a long drawing: only the pieces that changed
+                            if old[i:i + 240] != data[i:i + 240]:
+                                self.link.write(LIVE[place]["address"] + i // 2, data[i:i + 240])
+                    else:
+                        self.link.write(LIVE[place]["address"], data)
                     self.shown[place] = data
                     sent += 1
         return sent
@@ -101,6 +112,10 @@ class Touchscreen:
         if name and name.startswith("tab_"):
             self.page = name[4:]
         return name
+
+    def touched(self):
+        """Where the finger last was, in pixels."""
+        return struct.unpack(">HH", self.link.read(TOUCH, 3)[2:6])
 
     def showing(self, name):
         """The number behind a state picture, as last sent. A button that switches acts on what the person saw."""
@@ -131,7 +146,20 @@ def slots(loaded, needed, current=None):
 
 def example():
     """Made-up values that fill every page."""
-    return dict(setup_name="1/16   Depth from level to bare bed", setup_value="12.5", setup_help="Range 0.01 to 20.3",
+    from types import SimpleNamespace as Some
+    from . import boardmap
+    ring = [Some(designator="D%d" % (i + 1), comment="LED", footprint="0402", feeder=4, head=1, skip=False, rotation=i * 4 - 90,
+                 x=34.7 + 11 * math.sin(math.radians(i * 4)), y=32.75 - 11 * math.cos(math.radians(i * 4))) for i in range(90)]
+    rest = [Some(designator=n, comment=v, footprint="0402", feeder=1, head=1, skip=False, rotation=0, x=x, y=y)
+            for n, v, x, y in (("R1", "10k", 33.4, 29.65), ("R2", "10k", 36, 29.65), ("R3", "10k", 39.8, 32.75))]
+    job = Some(placed=["D%d" % i for i in range(1, 31)], skipped=[], file=Some(offset=(0, 0), placements=ring + rest, marks=[]))
+    spots = boardmap.spots(job, {"0402": (1.0, .5)})
+    edge = boardmap.outline(spots)
+    at = boardmap.view(spots, edge, MAP_AREA, False)
+    r1 = next(s for s in spots if s.name == "R1")
+    board = dict(map_lines=boardmap.lines(spots, edge, at, MAP_COLOURS, LIVE["map_lines"]["most"], False), map_pick=boardmap.picked(at, r1, WHITE, MAP_AREA),
+                 map_part="R1", map_value="10k", map_where="Slot 1, nozzle 1", map_marks=0, map_step=0)
+    return dict(**board, setup_name="1/16   Depth from level to bare bed", setup_value="12.5", setup_help="Range 0.01 to 20.3",
                 queue_active="Running board A", queue_item="1/2   Board B", queue_info="Ready", state=2, arm=1, banner="nrf9151-board.csv", time_left="6 min", count="32/49", done_at="14:38", progress=progress(32, 49),
                 rejects="1 thrown away", part="U1  nRF9151", where="Slot 53, nozzle 2", step="Checking with the camera", check="Size 12.1 x 11.0 mm, good", main=1,
                 next1="C14  100 nF", next2="C15  100 nF", next3="R7  10 k", next1_slot="14", next2_slot="14", next3_slot="13",

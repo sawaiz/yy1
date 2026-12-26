@@ -20,6 +20,7 @@ PAGES = {"pcb": PCB, "setup": SETUP, "queue": QUEUE, "job": JOB, "load": LOAD, "
 PRESSED = 20                    # the pressed look of page 40 is picture 60, and so on
 ICON_FILE = 61
 BIG_FILE = 18                   # large figures
+MAP_AREA, MAP_LINES = (138, 90, 540, 494), 600
 FONT_FILES = (19, 20, 21)       # letters for live text, two styles in each
 TEXT = 0x3000                   # live text is a list of letters and places, so it needs more room
 KEYS = 0x2F00                   # every tap reports its key number here
@@ -30,7 +31,7 @@ KEY_NAMES = ["", "stop", "arm", "main", "skip", "previous", "loaded", "discard",
 ADJUST = ("-10", "-1", "-0.1", "-0.01", "+0.01", "+0.1", "+1", "+10")
 KEY_NAMES += ["tab_setup", "tab_queue", "queue_prev", "queue_next", "queue_choose"]
 KEY_NAMES += ["set_" + k for k in (*ADJUST, "prev", "next", "save")]
-KEY_NAMES.append("tab_pcb")
+KEY_NAMES += ["tab_pcb", "map", "map_prev", "map_marks", "map_next", "map_step", "map_x-", "map_x+", "map_y-", "map_y+"]
 KEY = {n: i for i, n in enumerate(KEY_NAMES) if n}
 ART = {
     "play": '<path d="M7 4l13 8-13 8z" fill="C" stroke="none"/>', "pause": '<path d="M8 5v14M16 5v14" stroke-width="4"/>',
@@ -143,13 +144,13 @@ class Page:
     def caption(self, x, y, s):
         self.back.append(caption(x, y, s))
 
-    def tap(self, key, x, y, w, h, page, normal, pressed):
+    def tap(self, key, x, y, w, h, page, normal, pressed, flash=True):
         if min(w, h) < SMALLEST:
             raise ValueError("%s is too small to touch" % key)
         self.up.append(normal)
         self.down.append(pressed)
         self.areas.append((x, y, w, h, key))
-        self.touch.append(struct.pack(">8H", self.number, x, y, x + w, y + h, page if page else 0xFF00, self.number if self.number == PCB else self.number + PRESSED, 0xFE05)
+        self.touch.append(struct.pack(">8H", self.number, x, y, x + w, y + h, page if page else 0xFF00, self.number + PRESSED if flash else 0xFF00, 0xFE05)
                           + b"\xfe" + struct.pack(">HBH", KEYS, 0, KEY[key]) + bytes(10))
 
     def button(self, key, x, y, w, h, text, symbol=None, fill=RAISED, size=26, page=None):
@@ -187,11 +188,16 @@ class Page:
         self.fields.append(struct.pack(">4H", 0x5A21, 0xFFFF, 8, at) + struct.pack(">4H", x, y, x + w, y + h) + bytes(16))
         self.previews.append(("drawing", name))
 
+    def lines(self, name, x, y, w, h, most):
+        at = self.d.address(name, "lines", 4 + 5 * most, most=most)
+        self.fields.append(struct.pack(">4H", 0x5A21, 0xFFFF, 8, at) + struct.pack(">4H", x, y, x + w, y + h) + bytes(16))
+        self.previews.append(("lines", name))
+
     def picture(self, pressed=False):
         return svg("".join(self.back + (self.down if pressed else self.up)))
 
 
-def design(pcb=None):
+def design():
     d = Design()
 
     p = Page(d, JOB)
@@ -353,7 +359,21 @@ def design(pcb=None):
     p.button("queue_next", 342, 480, 210, 96, "Next job")
     p.button("queue_choose", 566, 480, 434, 96, "Run next", "check", GREEN)
     p = Page(d, PCB, MACHINE)
-    p.back.append(pcb or label(138, 180, "No PCB map installed", 40))
+    x, y, w, h = MAP_AREA
+    p.tap("map", x - 12, y - 8, w + 24, h + 16, None, "", "", flash=False)      # a flash would wipe the live lines
+    p.lines("map_lines", x - 12, y - 8, w + 24, h + 16, MAP_LINES)
+    p.lines("map_pick", x - 12, y - 8, w + 24, h + 16, 12)
+    p.line(690, 74, 2, 526)
+    p.text("map_part", 708, 84, 292, 36)
+    p.text("map_value", 708, 128, 292, 24, SOFT)
+    p.text("map_where", 708, 158, 292, 24, SOFT)
+    p.button("map_prev", 708, 196, 92, 84, "", "back")
+    p.switch("map_marks", 808, 196, 92, 84, [face(92, 84, "Marks", None, GREEN if on else RAISED, WHITE, 24) for on in (0, 1)])
+    p.button("map_next", 908, 196, 92, 84, "", "next")
+    p.line(692, 292, 332, 2)
+    for key, x, y, s in (("map_y+", 808, 304, "up"), ("map_x-", 708, 400, "back"), ("map_x+", 908, 400, "next"), ("map_y-", 808, 496, "down")):
+        p.button(key, x, y, 92, 88, "", s)
+    p.switch("map_step", 808, 400, 92, 88, [face(92, 88, t, None, GREEN, WHITE, 22) for t in ("0.1 mm", "1 mm")])
     return d
 
 

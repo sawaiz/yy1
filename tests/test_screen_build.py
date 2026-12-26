@@ -98,35 +98,3 @@ def test_records_have_the_size_the_display_expects():
     for p in design.design().pages:
         assert all(len(f) == 32 for f in p.fields)
         assert all(len(t) == 32 for t in p.touch)
-
-
-def test_pcb_navigation():
-    from yy1.touchscreen import Touchscreen
-    display = Touchscreen(None)
-    pages = {p.number: p for p in design.design().pages}
-    for source, key, destination in [(design.MACHINE, "tab_pcb", design.PCB), (design.PCB, "tab_job", design.JOB)]:
-        page = pages[source]
-        i = next(i for i, area in enumerate(page.areas) if area[-1] == key)
-        touch = page.touch[i]
-        assert struct.unpack_from(">H", touch, 10)[0] == destination
-        address, data = struct.unpack_from(">H2x", touch, 17)[0], touch[20:22]
-        assert display.event(address, data) == key and design.PAGES[display.page] == destination
-    assert {a[-1] for a in pages[design.PCB].areas} == {
-        "stop", "arm", "tab_job", "tab_load", "tab_move", "tab_machine"}
-
-
-def test_pcb_artwork():
-    from pcb_page import artwork, fixture
-    path = Path(__file__).parents[1] / "examples/halo-90-0v6/screen.json"
-    size = (23.9776, 28.2194)
-    cfg = fixture(path, size)
-    assert len(cfg["tooling_mm"]) == len(cfg["holes_mm"]) == 4
-    assert cfg["marks"][0] == ("FID1", 3.5239, 11.7928)
-    svg = artwork("fixture", size, "", cfg)
-    assert all(svg.count(f">FID{i}<") == 1 for i in range(1, 5))
-    assert "estimated" in svg and "Tab toward rear" in svg
-    assert "A &amp; B" in artwork("A & B", size, "", {})
-    with pytest.raises(ValueError, match="board size"):
-        fixture(path, (25, 30))
-    with pytest.raises(ValueError, match="outside carrier"):
-        artwork("fixture", size, "", dict(cfg, holes_mm=[(-1, 1)]))

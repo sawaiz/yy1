@@ -142,9 +142,17 @@ def test_looking_at_a_slot_and_correcting_only_that(make_rig, setup, monkeypatch
     assert at() == pytest.approx((old["4.hole_x"], old["4.hole_y"]))
     with pytest.raises(MachineError, match="two slots first"):
         m.correct_slot(4, "hole")
-    for slot in (4, 40):
-        m.look_at_slot(slot)
-        m.check_setup(slot)
+    m.look_at_slot(4)
+    m.jog("x", .2)
+    m.check_setup(4)
+    m.look_at_slot(40)                                                       # its best guess is off by as much as slot 4 was
+    assert at() == pytest.approx((old["40.x"] + .2, old["40.y"]))
+    m.jog("x", -.2)
+    m.look_at_slot(4)
+    m.jog("x", -.2)
+    m.check_setup(4)
+    m.look_at_slot(40)
+    m.check_setup(40)
     m.look_at_slot(30, "needle")
     assert at() == pytest.approx((old["30.hole_x"] - old["needle_offset.X"], old["30.hole_y"] - old["needle_offset.Y"]))
     m.look_at_slot(30, "nozzle1")
