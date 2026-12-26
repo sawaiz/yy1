@@ -29,6 +29,7 @@ class Chip:
         self.memory, self.display, self.asked = collections.defaultdict(int), collections.defaultdict(int), []
         self.state, self.alive, self.place = "running", True, 0
         self.set(0xE0042000, 0x10076413, 4)
+        self.set(0x08000000, 0x2001D880, 4)            # NeoDen's firmware in the flash, idle
         self.set(0x20000088, 0xFFF0, 2)
         self.server = socket.create_server(("127.0.0.1", 0))
         self.port = self.server.getsockname()[1]
@@ -158,6 +159,18 @@ def test_a_busy_machine_is_left_alone(chip):
     with pytest.raises(SystemExit, match="busy"):
         ports.Bench().__enter__()
     assert "reset halt" not in chip.asked
+
+
+def test_our_firmware_in_the_flash_is_recognised(chip):
+    chip.set(0x08000000, 0x20020000, 4)
+    chip.set(0x20000088, 0x1234, 2)                # means nothing in ours
+    chip.set(0x40000000, 1, 4)                     # its step timer runs
+    with pytest.raises(SystemExit, match="busy"):
+        ports.Bench().__enter__()
+    assert "reset halt" not in chip.asked
+    chip.set(0x40000000, 0, 4)
+    with ports.Bench():
+        assert "reset halt" in chip.asked
 
 
 def test_refuses_while_the_service_uses_the_board(chip, monkeypatch):

@@ -33,12 +33,19 @@ class Port:
             elif last and time.time()-last>quiet:break
             time.sleep(.005)
         return out,first
+def moving(t):
+    """Whichever firmware is in the flash. NeoDen's keeps its state at 0x20000088; ours only runs TIM2 while a motor steps."""
+    if t.read32(0x08000000)==0x2001D880:return t.read16(0x20000088)!=0xfff0
+    for _ in range(12):                          # a second and more, so the short rests inside homing don't hide it
+        if t.read32(0x40000000)&1:return True
+        time.sleep(.1)
+    return False
 class Bench:
     def __enter__(s):
         t,s.close=connect();s.t=t
         if t.read32(0xE0042000)&0xfff!=0x413:raise SystemExit('not the YY1 main board')
         ours=t.read32(0x20010000)==0xE7FEB672
-        if not ours and t.read16(0x20000088)!=0xfff0:raise SystemExit('machine is busy; nothing touched')
+        if not ours and moving(t):raise SystemExit('machine is busy; nothing touched')
         t.reset_and_halt();t.write32(0x20010000,0xE7FEB672)                 # cpsid i; b .
         t.write_core_register('primask',1);t.write_core_register('sp',0x20018000);t.write_core_register('pc',0x20010000);t.write_core_register('xpsr',0x01000000);t.resume()
         s.w=t.write32;s.r=t.read32
