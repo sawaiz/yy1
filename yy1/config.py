@@ -26,6 +26,12 @@ class Feeder:
     pitch_x: float = 0.0
     pitch_y: float = 0.0
     surface: float = 0.0
+    hole_x: float | None = None   # tape: sprocket hole for the needle; None = at the part, as in the simulator
+    hole_y: float | None = None
+
+    @property
+    def hole(self):
+        return (self.x if self.hole_x is None else self.hole_x, self.y if self.hole_y is None else self.hole_y)
 
 
 def default_feeders():
@@ -35,7 +41,7 @@ def default_feeders():
         feeders[slot] = Feeder("tape", 20, 20 + 12 * (slot - 1), 0, 4, "L")
     for slot in range(27, 53):
         feeders[slot] = Feeder("tape", 300, 20 + 12 * (slot - 27), 180, -4, "R")
-    feeders[53] = Feeder("grid", 100, 20, columns=6, rows=3, pitch_x=16, pitch_y=16)
+    feeders[53] = Feeder("grid", 100, 20, columns=6, rows=1, pitch_x=15, pitch_y=15)
     return feeders
 
 
@@ -50,6 +56,7 @@ class Config:
     feed_drag: float = 1200.0
     nozzle_offsets: dict = field(default_factory=lambda: {1: (-45.0, 0.0), 2: (-24.0, 0.0)})
     needle_offset: tuple = (-55.0, 0.0)
+    needle_extra: float = 0.2     # mm to pull too far, as NeoDen does: the needle is thinner than the hole
     touch_depth: float = 12.0     # nozzle travel from level to the bed surface
     up_camera: tuple = (60.0, 350.0)
     waste: tuple = (170.0, 350.0)

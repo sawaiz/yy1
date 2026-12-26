@@ -309,10 +309,10 @@ class SimBoard(Link):
         for slot, f in self.world.cfg.feeders.items():
             if f.kind != "tape":
                 continue
-            at_hole = math.hypot(start.get("X", self.pos["X"]) + nx - f.x,
-                                 start.get("Y", self.pos["Y"]) + ny - f.y) < 0.5
+            at_hole = math.hypot(start.get("X", self.pos["X"]) + nx - f.hole[0],
+                                 start.get("Y", self.pos["Y"]) + ny - f.hole[1]) < 0.5
             moved = target.get("X", self.pos["X"]) - start.get("X", self.pos["X"])
-            if at_hole and abs(moved - f.drag) < 0.1 and self.on[f.peel]:
+            if at_hole and 0 <= abs(moved) - abs(f.drag) < 0.3 and moved * f.drag > 0 and self.on[f.peel]:
                 self.world.tape_ready[slot] = True
 
     def _actuate(self, args):

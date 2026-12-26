@@ -133,6 +133,7 @@ everything bright into one part. That fits the nRF9151 trouble, but it has not b
 
 Found by reading and emulating the firmware from SN 1645. The touchscreen, feeder and calibration code was only skimmed,
 so there may be more. Evidence for each is in [STOCK_FIRMWARE.md](docs/STOCK_FIRMWARE.md).
+The positions NeoDen stored for this machine, and how we reuse them: [STOCK_SETTINGS.md](docs/STOCK_SETTINGS.md).
 
 **Can move the machine wrongly or leave it running**
 

@@ -33,6 +33,10 @@ class Switch(BaseModel):
     on: bool
 
 
+class SlotSeen(BaseModel):
+    slot: int
+
+
 class Jog(BaseModel):
     axis: str
     distance: float
@@ -288,7 +292,7 @@ class Guard:
     A person's token opens everything. An agent's token cannot arm the machine, lift the agent switch or
     vouch for the nozzles, or start the shake test, which someone has to film.
     """
-    people_only = ("/api/arm", "/api/agent", "/api/nozzles", "/api/nozzles/checked", "/api/nozzles/free", "/api/nozzles/rehearse", "/api/shake")
+    people_only = ("/api/arm", "/api/agent", "/api/nozzles", "/api/nozzles/checked", "/api/nozzles/free", "/api/nozzles/rehearse", "/api/shake", "/api/setup/check")
 
     def __init__(self, app, token, agent_token, machine):
         self.app, self.machine = app, machine
@@ -358,6 +362,10 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.get("/api/setup")
     def setup_summary():
         return machine.setup.summary() if machine.setup else {"ready": True, "fields": []}
+
+    @app.post("/api/setup/check")
+    def setup_check(b: SlotSeen):
+        return machine.check_setup(b.slot)
 
     @app.get("/api/status")
     def status():

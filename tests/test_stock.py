@@ -31,16 +31,16 @@ def test_counts_go_down_and_a_short_reel_is_noticed(make_rig, tmp_path):
     assert loading.warnings(job) == ["Slot 1 runs out 1 part early", "Slot 27 has only 3 spare"]
     loading.set(1, "100nF", "0603", 100)
     loading.set(53, "nRF9151", "LGA-NRF9151")
-    assert loading.left(53) == 18
+    assert loading.left(53) == 6
     from conftest import confirm_example
     confirm_example(loading)
     runner.start(job.id)
     assert wait_for(lambda: job.state in IDLE) and job.state == "done"
-    assert (loading.left(1), loading.left(27), loading.left(53)) == (98, 3, 17)
+    assert (loading.left(1), loading.left(27), loading.left(53)) == (98, 3, 5)
     back = Loading(rig.cfg, tmp_path / "loaded.json")
-    assert (back.left(1), back.left(27), back.left(53)) == (98, 3, 17)
+    assert (back.left(1), back.left(27), back.left(53)) == (98, 3, 5)
     rig.machine.reload_feeder(53)
-    assert loading.left(53) == 18
+    assert loading.left(53) == 6
     loading.set(1, "100nF", "0603")                          # the same reel, confirmed again
     assert loading.left(1) == 98
     loading.set(1, "1uF", "0603")
@@ -65,9 +65,9 @@ def test_putting_a_part_back_gives_it_back(make_rig):
     rig = make_rig(speed=5000).ready()
     loading, _, _ = setup(rig)
     rig.machine.pick(53, 2, 1.0)
-    assert loading.left(53) == 17
+    assert loading.left(53) == 5
     rig.machine.put_back(2)
-    assert loading.left(53) == 18
+    assert loading.left(53) == 6
 
 
 def test_old_list_without_counts_still_loads(tmp_path):

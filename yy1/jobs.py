@@ -250,6 +250,8 @@ class JobRunner:
             if errors:
                 raise MachineError(", ".join(errors))
             self._check(job.file)
+            for slot in sorted({p.feeder for p in job.file.placements if not p.skip}):
+                self.machine.slot_measured(slot)
             if job.surfaces is not None and job.surfaces != self._surfaces(job.file):
                 raise MachineError("Heights changed. Reimport KiCad positions and check completed parts.")
             if self.loading:

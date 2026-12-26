@@ -69,6 +69,15 @@ Use `/etc/yy1.toml` for the feeder layout and machine options. Defining feeder t
 
 **Before setup is finished** you can arm the machine for three things only: homing, jogging and the shake test. Jogging runs at under half its usual speed and lowers a nozzle by 1 mm at most per press; the shake strokes run at half speed. Homing always uses its own slow speeds. Jobs, picking, feeding, the pump and the vacuum stay locked. Jog to a point, read X and Y on the Move page, disarm, then enter them.
 
+**You don't have to measure the slots.** Most values come from [NeoDen's stored calibration](STOCK_SETTINGS.md). After the import:
+
+1. Enter the board size on the touchscreen under **Machine → Setup**, disarmed.
+2. Arm and home. On the web's Move page, jog until the down-camera's crosshair is on the pick point of a slot, for example 13.
+3. Under **Machine → Setup** on the web, choose that slot and press **Crosshair is on it**.
+4. Do the same on the other side, for example slot 34. If both are off by the same amount, all positions are corrected and jobs unlock.
+
+A slot without measurements only blocks jobs that use it.
+
 With both nozzles empty and the machine disarmed, open **Machine → Setup** on the touchscreen. Enter measurements taken independently. The buttons adjust numbers without moving the head. Enter X and Y in machine coordinates, offsets relative to the down camera, and surface heights above the bare bed. For tape, enter signed travel per pocket. For a tray, enter signed pocket spacing. **Save and advance** stores each field in `geometry.json` in the service data folder. **Next field** skips without saving. Review missing fields and saved values on the web under **Machine → Setup**. A change to the feeder layout requires fresh measurements.
 
 The service checks completeness, ranges and board fit. It cannot verify that the entered numbers match the physical machine. The optional nozzle holder still needs its own [configuration](NOZZLE_CHANGE.md).

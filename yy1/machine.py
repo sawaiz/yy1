@@ -208,6 +208,26 @@ class Machine:
             errors.append(self.setup.error())
         return {"versions": versions, "errors": errors, "arming": arming, "basic_only": self.unmeasured}
 
+    def slot_measured(self, slot):
+        if self.setup and not self.link.simulated and not self.setup.slot_ready(slot):
+            raise MachineError("slot %d isn't measured yet: Machine / Setup" % slot)
+
+    def check_setup(self, slot):
+        """A person sees the down-camera's crosshair on this slot's pick point. Callers must keep agents out."""
+        self.manual_allowed()
+        self.refuse_while_shaking()
+        if not self.setup:
+            raise MachineError("nothing to check")
+        with self._lock:
+            if not self.homed:
+                raise MachineError("home the machine first")
+            try:
+                text = self.setup.check(slot, self.position["X"], self.position["Y"])
+            except ValueError as error:
+                raise MachineError(str(error)) from error
+        self.log("setup", text)
+        return self.setup.summary()
+
     @property
     def unmeasured(self):
         """Setup isn't finished: only BEFORE_SETUP may run."""
@@ -464,6 +484,7 @@ class Machine:
     def _feeder(self, slot):
         if slot not in self.cfg.feeders:
             raise MachineError("no feeder %s in the config" % slot)
+        self.slot_measured(slot)
         return self.cfg.feeders[slot]
 
     # -- operations
@@ -522,11 +543,12 @@ class Machine:
             raise MachineError("feeder %d is a tray; it does not advance" % slot)
         nx, ny = self.cfg.needle_offset
         peel = "peel_left" if f.peel == "L" else "peel_right"
-        self._travel(f.x - nx, f.y - ny)
+        x, y = f.hole[0] - nx, f.hole[1] - ny
+        self._travel(x, y)
         self._send("M800 D1")
         try:
             self._switch(peel, True)
-            self._go(self.cfg.feed_drag, X=f.x - nx + f.drag)
+            self._go(self.cfg.feed_drag, X=x + f.drag + math.copysign(self.cfg.needle_extra, f.drag))
             self._taken(slot, 1)
         finally:
             # After a stop these are refused, which is right: a person looks.

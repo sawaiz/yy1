@@ -76,7 +76,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:600}
 <section data-tab="load" hidden><div class="card"><h2 id="loadcount"></h2><ul id="slots"></ul></div><div class="card" id="rack" hidden><h2>Nozzles</h2><p id="rackstate"></p><div class="racks" id="racks"></div><div class="row"><button id="rackok" class="main">This is right</button><button id="rackfree">Motors off</button></div></div>
 <p class="dim">The YY1 can't tell what is in a slot. This list is what someone has confirmed.</p></section>
 <section data-tab="move" hidden><div class="grid"><div class="card"><h2 id="pos"></h2><div class="pad" id="pad"></div><div class="seg" id="steps" role="group" aria-label="Step size"></div></div><div><div id="nozzles"></div><div class="card row" style="justify-content:space-between"><b>Air pump</b><button class="switch" role="switch" data-switch="pump"></button></div></div></div></section>
-<section data-tab="machine" hidden><div class="card"><dl id="info"></dl></div><div class="card"><h2>Setup</h2><p id="setupstatus"></p><p class="dim">Enter measurements on the touchscreen under Machine / Setup. Distances are in mm.</p><dl id="geometry"></dl></div><div class="card row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Agent control</b><div class="dim">An agent can work only while the machine is armed. It can never arm it.</div></div><button class="switch" role="switch" id="agent"></button></div>
+<section data-tab="machine" hidden><div class="card"><dl id="info"></dl></div><div class="card"><h2>Setup</h2><p id="setupstatus"></p><p class="dim">Enter measurements on the touchscreen under Machine / Setup. Distances are in mm.</p><div id="slotcheck" hidden><p>These positions come from NeoDen's calibration. Home, then on the Move page jog the camera until its crosshair is on the pick point of a slot. Do this for two slots, one on each side.</p><div class="row"><label>Slot <select id="slotseen" style="min-height:48px;min-width:80px;font-size:18px"></select></label><button id="slotok">Crosshair is on it</button></div><p id="slotnear" class="dim"></p></div><details><summary>All values</summary><dl id="geometry"></dl></details></div><div class="card row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Agent control</b><div class="dim">An agent can work only while the machine is armed. It can never arm it.</div></div><button class="switch" role="switch" id="agent"></button></div>
  <div class="row" style="margin-bottom:14px"><button id="homeb" class="main">Home machine</button></div><div class="card"><h2>Shake test</h2><p class="dim">Hard strokes in 8 directions, about 2 minutes, to film in slow motion so the vibration can be measured. Film a sharp mark on the head, close up, with the phone off the YY1 and its table. Someone has to be at the machine.</p><p id="shaketext"></p><div class="row"><button id="shake" class="main">Start shake test</button><button id="shakeend">End test</button></div></div><div class="card"><h2>Nozzles and feeders</h2><ul id="trends"></ul><p class="dim" id="measured2"></p><div class="row"><button id="download">Download measurements</button></div></div><div class="card"><h2>Recent events</h2><ul id="events"></ul></div></section>
 </main>
 <dialog id="sheet" aria-labelledby="ask"><h1 id="ask">Ready to move?</h1><p>You may not be able to see the machine. It can start at any time once armed, and the only sure way to cut the motors is its power switch.</p><ul><li>Hands and tools are off the bed</li><li>The lid is closed</li><li>Someone can reach the power switch</li></ul><button id="armyes" class="main">Arm machine</button><button id="armno">Cancel</button></dialog>
@@ -213,9 +213,17 @@ async function details(){
  $('attempts').hidden=!data.looks.length;$('outlineInfo').textContent='No camera checks yet';compare()
 }
 for(const id of ['preview','cameraReview'])$(id).ontoggle=()=>details().catch(x=>fail(x.message));
+let setupData=null;
+function near(){const d=setupData,f=n=>d.fields.find(f=>f.label==n)?.value,s=$('slotseen').value,o=Object.entries(d.seen).map(([n,v])=>`Slot ${n} is off by X ${v[0]}, Y ${v[1]}.`).join(' ');$('slotnear').textContent=`Slot ${s} should be near X ${f(`Slot ${s}  First pick X`)}, Y ${f(`Slot ${s}  First pick Y`)}. ${o}`}
+function setupShown(d){setupData=d;const old=$('slotseen').value;
+ $('setupstatus').textContent=d.ready?'Measurements saved':d.missing.length?'Still to enter: '+d.missing.join(', '):d.error;
+ $('slotcheck').hidden=!d.unchecked;if(!d.unchecked)return;
+ $('slotseen').replaceChildren(...d.slots_visible.map(n=>new Option(n,n)));if(d.slots_visible.includes(+old))$('slotseen').value=old;near()}
+$('slotseen').onchange=near;
+on('slotok',async()=>setupShown(await call('setup/check',{slot:+$('slotseen').value})));
 async function measurements(){
  const d=await call('setup');
- $('setupstatus').textContent=d.ready?'Measurements saved':d.error;
+ setupShown(d);
  pairs('geometry',d.fields.map(f=>[f.label,f.value??'Missing']));
 }
 

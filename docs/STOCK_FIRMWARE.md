@@ -120,7 +120,7 @@ data in the cases tried.
 
 Pin map, step size, X and Y directions, switch polarity and homing direction match the stock code. Our coordinates
 differ from the stock ones at the home position (stock X 2.0, Y 367.0; ours are zeroed 1 mm inside the switch), so
-**stock feeder positions cannot be copied over without measuring that offset.**
+**stock feeder positions need that offset checked first.** They are explained in [STOCK_SETTINGS.md](STOCK_SETTINGS.md).
 
 | Stock bug | Ours |
 |---|---|
