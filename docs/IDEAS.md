@@ -93,23 +93,62 @@ The Zero W has one slow core. It is good at small sums and at remembering, and m
 - **Lower motor current when still.** X, Y and Z keep their moving current while armed.
 - **Quicker timing for long, slow, shaped moves.** Rounding makes steps uneven by about a microsecond after ten seconds. Harmless, not pretty.
 
-## 6. Scan motor current and speed
+## 6. Find the current, speed and acceleration limits
 
-Find the least current and the best speed that lose no steps, instead of borrowing NeoDen's values. `M906` sets the current while running,
-from 30 % up to [NeoDen's highest](ELECTRONICS.md#motor-current); `M203` and `M204` set speed and acceleration.
+Lost steps set the outer limits, shaking sets the useful ones. So: rough limits first, then the [shake test](#3-measure-shaking-with-a-phone),
+then the final acceleration. The motor current has to be fixed before the shake test, because it changes how stiffly a motor holds and so
+can shift the frequency.
 
-1. Home. Then for each step of the scan, make 20 hard moves back and forth and return to just before the home switch.
-2. Creep onto the switch. If it closes at a different place than after homing, steps were lost. No new hardware needed.
-3. Lower the current until steps are lost, for a few speeds and accelerations. Keep a margin of about a third above that point.
-4. **Nozzle motors** have no switch. Turn a part under the up-camera before and after, and compare its angle.
-5. Repeat the chosen values with the motors warm, and touch-test or measure the motors after ten minutes.
+**How one test works:** home, make 20 hard moves in the middle of the bed, creep onto the home switch, and compare with where it closed
+before. A shift means lost steps. First repeat it ten times at today's gentle speed: that spread is the smallest shift that counts.
+A second look at a board mark checks the same thing without the switch.
 
-X, Y and Z need to be scanned separately. It fits well after the [shake test](#3-measure-shaking-with-a-phone), because shaping changes which
-accelerations are useful. A person has to be there: lost steps mean the machine isn't where it thinks it is, so moves stay in the
-middle of the bed with both nozzles up.
+| Step | Change | Hold | Stop when |
+|---|---|---|---|
+| 1. Baseline | Nothing | NeoDen's current, 50 mm/s | The spread is known |
+| 2. Speed | `M203` up in 10 % steps, X then Y | Gentle acceleration | Steps are lost. Keep 70 % of that |
+| 3. Acceleration | `M204` up in 10 % steps | The speed from 2 | Steps are lost. Keep 70 % |
+| 4. Current | `M906` down in 5 % steps | 2 and 3 | Steps are lost. Go back up by a third, never above NeoDen's |
+| 5. Shake test | Film or accelerometer | 2 to 4 | Frequency and damping are known: `M593` |
+| 6. Final acceleration | `M204`, shaping on | The rest | The mark still moves when the camera looks, or parts land worse |
+| 7. Proof | 30 minutes of mixed moves, motors warm | Everything | No shift, and no motor too hot to touch |
+
+- **Y** has two motors. One side can lose steps alone, so both switches are compared. The community firmware's author saw Y lose steps above
+  about 67 mm/s.
+- **Nozzle motors** have no switch: turn a held part under the up-camera before and after. The part slipping on the nozzle may be the real limit.
+- **Z** is a cam. Test it with both nozzles over empty bed and never near the bottom.
+- The firmware allows at most 250 mm/s and 5000 mm/s2 on X and Y. Changes are lost at a reset.
+- A person has to be at the power switch: after lost steps the machine is not where it thinks it is.
+- Worth reading out first: the speeds and accelerations NeoDen's firmware uses.
+
+## 7. Plan moves better
+
+Today every move stops completely, X and Y are tied to one straight line, and Z waits for both. Jobs ask for 50 mm/s.
+Calculated times, without settling:
+
+| Limits | X, 150 mm | Y, 100 mm |
+|---|---|---|
+| Today: 50 mm/s, 1500 (X) and 800 (Y) mm/s2 | 3.0 s | 2.1 s |
+| Firmware's own defaults: 167 and 67 mm/s | 1.0 s | 1.6 s |
+| 200 mm/s, 3000 mm/s2, if the motors manage it | 0.8 s | 0.6 s |
+
+Printers use lookahead to keep speed through thousands of short segments. A pick-and-place makes a few long moves that end in a stop, so
+lookahead for corners alone gains little. In order of use:
+
+1. **Raise the limits** (6). Most of the gain, and no new code.
+2. **Pick two, then place two.** One trip to the feeders instead of two. In the Pi's job runner.
+3. **Shorter routes:** order parts by slot and position, small parts still first.
+4. **Overlap Z with X and Y.** Start sideways once the nozzle is clear, and start lowering just before arrival. Needs a queue of two or
+   three moves in the firmware; this is where lookahead belongs. The nozzle must be proven clear of parts, clamps and tapes at every point.
+5. **X and Y each at their own best speed** instead of a straight line. Straight lines only matter in the nozzle holder.
+6. **Smoother starts (S-curve).** Probably unneeded with shaping on. Decide after the shake test.
+
+A queue makes stopping harder to get right: Stop, a lost Pi and a lost part must all empty it, and the position must stay known. The present
+one-move-at-a-time design is simple for that reason, so 4 comes after a whole job has run.
 
 ## Order I would do them in
 
 1. Record boxes from a held nRF9151 while turning it (1), together with the nozzle axis (2)
 2. Learn camera settings per part (4). The job's place and each part's measurements are [saved already](JOBS.md)
-3. Film the shake test (3), then scan current and speed (6)
+3. Rough current, speed and acceleration limits, then the shake test, then the final acceleration (6, 3)
+4. Two parts per trip and shorter routes; overlapping moves after a whole job has run (7)

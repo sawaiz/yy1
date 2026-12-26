@@ -50,7 +50,7 @@ power switch is the only cut that does not depend on software. Keep it within re
   roughly 15 ms each at 35 Hz.
 - **Measuring:** ADXL345 on the head, wired to the Pi's SPI pins. Run short moves in X and Y, at the left, middle
   and right, and take the frequency from the ringing. Remove it afterwards.
-- **Tuning order:** switches and directions, home repeatability, shaper, then raise acceleration until steps are lost
+- **Tuning order:** switches and directions, home repeatability, rough speed, acceleration and current limits, shaper, then the final acceleration ([steps](IDEAS.md#6-find-the-current-speed-and-acceleration-limits))
   and set 60 % of that. Slow down only for the last approach and for heavy parts. Pick and place gently.
 - **0402:** check with the camera at 0 and 180 degrees to cancel nozzle run-out, and use [two or three board marks](DOWN_CAMERA.md#what-ours-does) on every board.
 - **More ideas,** with turning looks, camera calibration and a phone film: [IDEAS.md](IDEAS.md).

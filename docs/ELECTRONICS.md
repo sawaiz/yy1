@@ -63,7 +63,7 @@ NeoDen raises the nozzles to 70 % for a third of a second in one routine. Ours n
 Before this, a nozzle motor got 1.8 times its stock current, which is about 3.3 times the heat. The community firmware does the same, and
 that may be why its author warns that the nozzle motors overheat the head. Our earlier [tests on the real machine](REAL_TESTS.md) also ran
 at 100 %, so **0.7 still has to show that it loses no steps** at our own speeds. `M906` changes the values while running;
-[the scan that finds the best ones](IDEAS.md#6-scan-motor-current-and-speed) is on the ideas list.
+[the scan that finds the best ones](IDEAS.md#6-find-the-current-speed-and-acceleration-limits) is on the ideas list.
 
 ## NeoDen's features that ours lacks
 
