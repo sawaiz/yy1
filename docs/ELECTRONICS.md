@@ -65,6 +65,28 @@ that may be why its author warns that the nozzle motors overheat the head. Our e
 at 100 %, so **0.7 still has to show that it loses no steps** at our own speeds. `M906` changes the values while running;
 [the scan that finds the best ones](IDEAS.md#6-find-the-current-speed-and-acceleration-limits) is on the ideas list.
 
+## Motor drivers
+
+Six onsemi LV8729V drivers, one per motor. Facts are from its [datasheet](https://datasheet.chipsmall.com/LV8729V-TLM-H/653146.pdf) (ENA1702D):
+
+| | |
+|---|---|
+| Current | peak amps = reference voltage / 5 / sense resistor. The resistors are marked `R100` (0.1 ohm), so **amps = 2 x reference voltage** |
+| Limits | 1.8 A peak is the absolute maximum. Supply 9 to 32 V; the board has 24 V |
+| Heat | 0.65 ohm in the path: about 1.5 W at 1.5 A and 2.1 W at 1.8 A, before switching losses. Shuts down at 150 to 200 C |
+| Microsteps | Full step to 1/128, chosen by three pins. No processor pin for them turned up in either firmware, so they are probably fixed on the board |
+| Step pulse | At least 0.5 us high and 0.5 us low |
+| Decay | Slow, then fast for the last 1 us or so of each cycle. Can't be changed |
+| Hold current | A `DOWN` pin can signal that the motor stands still. Whether the board uses it is unknown |
+| Stall detection | None. The fault output only reports a short circuit |
+
+**Not known: the reference voltage at 100 %.** `R29` to `R36` are probably four dividers between the processor's 3.3 V PWM and the drivers, but
+their markings can't be read in our photos. Without a divider the reference would be 3.3 V, far beyond what the driver can take, so there must be one.
+
+**Microsteps now:** 12800 steps per turn on the nozzles is 1/64 with a common 1.8 degree motor. 160 steps/mm on X and Y is 1/32 with a 20 tooth GT2
+pulley, or 1/64 with a 40 tooth one. **[inferred]** One microstep is 6 um, already finer than the belts repeat, so finer steps would not place parts
+better. They would double the step rate and add no torque.
+
 ## NeoDen's features that ours lacks
 
 | Feature | State |

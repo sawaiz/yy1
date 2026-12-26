@@ -182,3 +182,9 @@ at nine points around each, with all five mark searches.
 
 The likely reason: these searches are meant for bright round marks, and the holes are dark. The shape search (`M823`) is the next thing to try.
 The photo also shows a fourth small mark, expected at X 76.55, Y 131.29. It has not been looked at.
+
+### Full speed and the shape search installed
+
+On 26 December the service with 250 mm/s travel went onto the Pi and the firmware with `M823` into the main board's flash. All 512 KB were read back
+and matched. The board started, the service reconnected, and nothing moved. **Not tried yet:** a move at 250 mm/s, and `M823` on the real camera.
+On the Pi Zero W the web page took 1 min 40 s to come back after the installation.

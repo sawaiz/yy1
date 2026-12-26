@@ -128,6 +128,31 @@ speed. Lost steps at these speeds haven't been tested, so step 2 now checks a sp
   margin, so going past them is reasonable for speed and acceleration, in 10 % steps and with the lost-step test after each. Not for current:
   that limit is heat.
 
+**Which current to test.** Keep NeoDen's percentages until the amps at 100 % are known ([why](ELECTRONICS.md#motor-drivers)). Then the ceiling is the
+lowest of the motor's rated current and 1.5 A peak, which leaves the driver room for heat. A motor's label usually gives the current per phase as RMS or
+peak without saying which; assume peak, the safer reading. The firmware refuses to go above NeoDen's percentages until this is settled.
+
+**First acceleration to test:** 2900 mm/s2 on X and 1290 on Y. NeoDen averages that at its highest setting, on the same motors and at the same
+current, and briefly reaches 7473 and 3321. Ours uses 1500 and 800. Calculated at 250 mm/s:
+
+| Move | Now | At NeoDen's average |
+|---|---|---|
+| X, 150 mm | 0.77 s | 0.69 s |
+| X, 30 mm | 0.28 s | 0.21 s |
+| Y, 100 mm | 0.71 s | 0.59 s |
+| Y, 30 mm | 0.39 s | 0.30 s |
+
+**Firmware features that would help, best first:**
+
+1. **Current by phase of the move:** full while accelerating, less at constant speed, about half when still. Cooler motors, same torque where it
+   counts. The drop at standstill can shift the head by a few um, so check it with a board mark.
+2. **Acceleration that falls with speed.** A stepper has most torque when slow, so start hard and ease off. Gains most on short moves.
+3. **Smooth acceleration (S-curve),** as NeoDen does, with input shaping on top. Less shake allows a higher average.
+4. **A lost-step check** after each batch, because the drivers can't report a stall.
+
+Finer microsteps, a higher supply voltage and new driver boards aren't worth it: the first adds nothing, the second also feeds the pump and valves,
+and the drivers are soldered on.
+
 ## 7. Plan moves better
 
 Today every move stops completely, X and Y are tied to one straight line, and Z waits for both. Jobs ask for 50 mm/s.
