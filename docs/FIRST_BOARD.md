@@ -1,0 +1,64 @@
+# First board: HALO-90 0v6
+
+**Status:** the whole board ran on the simulated machine. On the real one only homing has been done with our firmware. No real part has been
+picked, no real tape fed and no real mark found yet, so each step below proves one thing before the next depends on it.
+Keep a hand near the power switch whenever the machine is armed.
+
+## Which version it is
+
+openKolibri/halo-90, commit `a6b5b95` ("New mic and switch 0v6"). Its back says "sawaiz 2026-01 / HALO-90 0v6". Laid over photos, the design's
+pads fit the board within about 0.06 mm (median), and 238 of 242 paste pads were matched to openings in the stencil.
+**The git tag `v0.6` is a different board** (0v7). The commit is two weeks younger than the order, so the match rests on the photos.
+
+The square carrier, its V-cuts and marks are not in the design. About 70 x 70 mm; the board is 0.8 mm thick in the design.
+
+## A. Finish the setup
+
+1. Disarmed, enter the board size on the touchscreen under Machine, Setup. Measure the carrier; expect about 70 x 70.
+2. Arm and home. Check two slots with the camera (13 and 34), as in [PI_SETUP.md](PI_SETUP.md#4-install-the-control-service).
+
+## B. Prove the basics, no paste
+
+3. **Depth.** Fix the carrier in the holder, ring tab away from you. Fit a CN040 on nozzle 1. Over bare carrier, with a strip of paper under it, lower
+   nozzle 1 by 1 mm steps, then 0.1 mm from about Z -18. Stop when the paper just grips. The setup expects about Z -20. More than 0.3 mm away: stop and correct
+   the depth first. Raise the nozzle before moving sideways.
+4. **Vacuum.** Pump on, then vacuum 1. A part held to the nozzle should stay, and drop when vacuum is off.
+5. **Marks.** Raise both nozzles. Jog the crosshair onto the test pads TX, SWIM and GND, and the marks lower left (FID1), upper right (FID2) and
+   lower right (FID3). Write down X and Y from the Move page each time. Don't touch the board in between. Then, with your own numbers:
+
+       python tools/setup/carrier.py --pad TX X Y --pad SWIM X Y --pad GND X Y \
+           --mark FID1 X Y --mark FID2 X Y --mark FID3 X Y --only R1,R2,R3 -o test.csv
+
+   It refuses readings that don't fit. The marks sit in the same place on every carrier of this order, so once is enough.
+
+| Test pad | Where, seen from the front with the tab away from you |
+|---|---|
+| TX | Left edge of the inner circle, the upper of the two round pads |
+| SWIM | Right edge, the lower of the two |
+| GND | Bottom right, below U2's right side |
+
+## C. Three resistors on sticky tape
+
+6. Cover the pads of a spare board with thin double-sided tape, but not the marks. Load 10k 0402 in one slot. Add `test.csv` on the Job page: nozzle 1, camera and vacuum.
+7. Start. It finds the marks, then feeds, picks, looks and places R1 to R3. Watch the needle: it must go into the sprocket hole, not onto a part.
+8. All three straight and on their pads within about 0.1 mm? If they are all off the same way, correct that before going on.
+
+## D. One of each, still on tape
+
+9. Make the file again without `--only`, leave out everything but the capacitors and LEDs, and stop after a few LEDs.
+10. **LED direction: the cathode faces the centre**, as the printed arrows show. The names in this version's schematic say the opposite; 1v0 corrected them.
+    How the reel holds the LED is unknown, so check the first one under magnification. If it is reversed, change the slot's angle by 180.
+
+## E. The real board
+
+11. Stencil 0.12 mm. In the photo it lies face down (the pattern is mirrored). Turn it so that it matches the board, and check it against the pads before pasting.
+12. Order: small parts first (R, C, 90 LEDs), then U2 and U1.
+13. **U1:** pin 1 points right, towards R3, with the tab away from you. An earlier HALO-90 order had this chip a quarter turn off. Run it on tape first.
+14. By hand: MK1, S1, H1 and later BT1 on the back. **Never pick MK1 by its middle:** the 0.5 mm sound hole is on top, and vacuum can destroy it.
+15. Look over the whole board before reflow. Keep the battery holder off until after.
+
+## Files
+
+- `examples/halo-90-0v6/design.csv`: part positions from the ring's centre.
+- `examples/halo-90-0v6/practice.csv`: with marks **estimated from photos** to about 0.4 mm. For the simulator only; on the machine the marks would not fit each other.
+- `tools/setup/carrier.py`: turns camera readings into the real file.
