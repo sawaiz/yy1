@@ -115,6 +115,37 @@ def test_each_tape_is_pulled_by_its_own_spacing(make_rig, tmp_path, slot, pitch)
     assert not rig.machine.shifted
 
 
+@pytest.mark.parametrize("pitch", [2, 4, 8, 12, 16])
+@pytest.mark.parametrize("slot", [1, 27])
+def test_a_tape_can_be_moved_back(make_rig, slot, pitch):
+    rig = make_rig()
+    rig.ready()
+    m, loading = rig.machine, Loading(rig.cfg)
+    loading.attach(m)
+    rig.world.pitch[slot] = pitch
+    loading.set(slot, "x", "0402", 50, tape={"pitch": pitch})
+    at = 0
+    for step in (1, 1, 1, -1, -1, 1, -1, -1, -1, 1):                        # through both halves of a 2 mm tape, and past the start
+        m.try_tape(slot, back=step < 0)
+        at += step
+        assert rig.world.pulled[slot] == pytest.approx(at * pitch) and rig.world.tape_ready[slot] and not rig.world.crashes
+        assert not rig.board.on["D"] and not rig.board.on["L"] and not rig.board.on["R"]
+        f = rig.cfg.feeders[slot]
+        assert (m.position["X"], m.position["Y"]) == pytest.approx((f.x, f.y), abs=.01)
+    assert loading.left(slot) == 50 - at and (slot in m.shifted) == (pitch == 2 and at % 2 == 1)
+
+
+def test_the_tape_test_needs_setup_arming_and_a_tape(make_rig):
+    rig = make_rig()
+    with pytest.raises(MachineError):
+        rig.machine.try_tape(1)
+    rig.ready()
+    with pytest.raises(MachineError, match="tray"):
+        rig.machine.try_tape(53, back=True)
+    from yy1.machine import BEFORE_SETUP
+    assert "try_tape" not in BEFORE_SETUP
+
+
 def test_a_wrong_start_shows_and_can_be_set_right(make_rig):
     rig = make_rig()
     rig.ready()

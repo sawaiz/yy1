@@ -49,6 +49,15 @@ NeoDen's firmware does the same **[read from its code]**. Ours remembers across 
 moved by hand, press **Hole: at needle** beside the slot to switch it: started at the wrong place, the needle comes down on the tape
 between two holes. If nobody has said what is in a slot, its usual advance from the setup is used. **Only run in simulation so far.**
 
+### Testing a tape
+
+On the web's **Move** page, under **Check a slot**, choose the slot and press **Forward one part** or **Back one part**. The needle moves the tape by its
+own spacing, then the camera goes to the pickup point: the next part should be under the crosshair.
+
+- It is locked until setup is finished, because the needle has to hit a 1.5 mm hole. Check **Needle over hole** from the side first.
+- Back is the same path in reverse, with the peeler off. The cover film gets looser each time, so go back only as far as you came.
+- The count follows: forward takes one part off, back adds it again. A job feeds before it picks, so a part left at the pickup point is skipped.
+
 ## Parts you have
 
 The Load page also lists parts that were bought, whether or not they are in the machine. Paste an LCSC order with its heading to add one.

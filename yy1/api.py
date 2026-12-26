@@ -50,6 +50,10 @@ class LookAt(BaseModel):
     part: str = Field(min_length=1, max_length=60)
 
 
+class TryTape(BaseModel):
+    back: bool = False
+
+
 class Zoom(BaseModel):
     wide: bool
     lamp: bool = True
@@ -665,6 +669,10 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/feeders/{slot}/feed")
     def feed(slot: int):
         return machine.feed(slot)
+
+    @app.post("/api/feeders/{slot}/try")
+    def try_tape(slot: int, b: TryTape):
+        return machine.try_tape(slot, b.back)
 
     @app.post("/api/feeders/{slot}/reload")
     def reload_feeder(slot: int):

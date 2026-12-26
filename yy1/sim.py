@@ -325,14 +325,14 @@ class SimBoard(Link):
             if f.kind != "tape":
                 continue
             along = (start.get("X", self.pos["X"]) + nx - f.hole[0]) * math.copysign(1, f.drag)
-            if abs(start.get("Y", self.pos["Y"]) + ny - f.hole[1]) > 0.5 or not -0.5 < along < 4.5:
+            if abs(start.get("Y", self.pos["Y"]) + ny - f.hole[1]) > 0.5 or not -0.5 < along < 12.5:
                 continue
             moved = target.get("X", self.pos["X"]) - start.get("X", self.pos["X"])
             w = self.world
             if abs((along - w.pulled[slot] + 2) % 4 - 2) > 0.5:             # sprocket holes are 4 mm apart on every tape
                 w.crashes.append("needle beside the hole in slot %d" % slot)
-            elif moved * f.drag > 0 and self.on[f.peel]:
-                w.pulled[slot] += round(abs(moved) - w.cfg.needle_extra, 1)
+            elif moved * f.drag > 0 and self.on[f.peel] or moved * f.drag < 0 and not self.on[f.peel]:
+                w.pulled[slot] += math.copysign(round(abs(moved) - w.cfg.needle_extra, 1), moved * f.drag)
                 w.tape_ready[slot] = abs((w.pulled[slot] + 1) % w.pitch[slot] - 1) < 0.3
 
     def _actuate(self, args):
