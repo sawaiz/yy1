@@ -445,7 +445,7 @@ hal_init(void)
     RCC(RCC_CSR) |= 1u << 24;
 
     /* Everything off first, clocks second. PA13/PA14 stay SWD throughout. */
-    RCC(RCC_AHB1ENR) |= 0x1F;
+    RCC(RCC_AHB1ENR) |= 0x1F | 1u << 21;        /* ports, and DMA1: without a DMA clock the debug pads read rubbish while the core sleeps */
     (void)RCC(RCC_AHB1ENR);
     for (int i = 0; i < OUTPUTS; i++)
         make_output(out_pin[i]);

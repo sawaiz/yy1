@@ -1,6 +1,6 @@
 # Start-up, and when the Pi is not there
 
-Firmware 0.9. Works in simulation and in a chip emulator; **not run on a real YY1 yet**. Nothing here is written to the main board.
+Firmware 0.9, [written to SN 1645's main board](REAL_TESTS.md#firmware-09-on-the-main-board) on 26 December 2026. It starts there and talks to the Pi; nothing has been moved with it yet.
 
 ![Start page](images/own-start.svg)
 

@@ -103,7 +103,7 @@ Not tested: the real machine behind it.
 
 **Seen and used by a person:** the light set of pages showed up on the real display and its buttons worked under a finger. Press and hold
 for arming did not, so it is now one Arm/Disarm button. The black and green Console pages that replaced this set, their smooth lettering and
-the start page have not been loaded on the real display.
+the start page were loaded a day later, [below](#firmware-09-on-the-main-board).
 
 ## Pi on the debug pads, 26 December 2026
 
@@ -119,4 +119,15 @@ SN 1645 running NeoDen's firmware, Pi Zero W wired to `D C G`. Nothing was flash
 One mistake: a test program that should have ended kept using the wires together with the link service. OpenOCD then reported one failed
 write to the chip's memory at `0x200004A8`. Only one program may use the pads at a time. Power-cycle the YY1 after something like this.
 
-Not tested yet: the mailbox, which needs our firmware running from memory.
+### Firmware 0.9 on the main board
+
+| Test | Result |
+|---|---|
+| Console pages loaded through the Pi | All ten files written; each matches the display's own checksum. The Pi reads page version 0.9 back |
+| Starting from memory, first try | Refused: the copy "didn't match", and NeoDen's firmware was started again. The check itself was wrong: OpenOCD's `verify_image` runs a helper at `0x20000000`, on top of the copy. It now reads the copy back |
+| Starting from memory, second try | Ran, but the Pi couldn't find the mailbox: every read through the pads returned the same rubbish word while the core slept. With the DMA1 clock on, 100 of 100 reads were right. The firmware now turns it on |
+| Web page, versions, access | Page opens from another computer. Service, firmware and screen all report 0.9. The agent's token can't arm or home |
+| **Written to flash for good** | Sectors 0 and 1 (32 KB) replaced, all 512 KB read back and right. The rest of NeoDen's firmware is still there |
+
+Not tested yet: anything that moves, the pump and valves, both cameras, the touch buttons of these pages, a power cycle, and putting
+NeoDen's firmware back. Arming stays locked until the measurements in Machine / Setup are complete.

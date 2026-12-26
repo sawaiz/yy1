@@ -15,7 +15,7 @@ def main():
     path = pathlib.Path(sys.argv[1]).resolve()
     image = path.read_bytes()
     stack, start = struct.unpack_from("<2I", image)
-    if not (len(image) <= SIZE and 0x20008000 < stack <= 0x20020000 and 0x20000000 < start < 0x20000000 + SIZE):
+    if not (len(image) <= SIZE and len(image) % 4 == 0 and 0x20008000 < stack <= 0x20020000 and 0x20000000 < start < 0x20000000 + SIZE):
         raise SystemExit("this is not the build for memory (yy1ram.bin)")
     if " " in str(path) or "{" in str(path):
         raise SystemExit("put the file in a folder without spaces")
@@ -38,9 +38,11 @@ def main():
             raise SystemExit("nothing was changed")
         for line in ("catch {rtt stop}", "reset halt", "load_image %s 0x20000000 bin" % path):
             do(line)
-        if "error" in do("if {[catch {verify_image %s 0x20000000 bin}]} {return error}" % path):
+        # Not verify_image: OpenOCD would run its own checksum program at 0x20000000, on top of the copy.
+        words = [int(w, 0) for w in do("read_memory 0x20000000 32 %d" % (len(image) // 4)).split()]
+        if struct.pack("<%dI" % len(words), *words) != image:
             do("reset run")
-            raise SystemExit("the copy didn't match. NeoDen's firmware was started again.")
+            raise SystemExit("the copy didn't match. NeoDen's firmware was started again, AND HOMES THE MACHINE.")
         for line in ("reg primask 1", "reg msp %d" % stack, "reg pc %d" % (start & ~1), "resume"):
             do(line)
     print("Our firmware is running. The start page should appear within a few seconds.")

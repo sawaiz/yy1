@@ -23,16 +23,17 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Part | State |
 |---|---|
 | Homing, straight moves, up-camera link | Works on a real YY1, from memory |
-| Network service, job runner, web page, agent tools | Works in simulation |
+| Network service and web page | [Run on the Pi with the real board](docs/REAL_TESTS.md#firmware-09-on-the-main-board). Jobs and agent tools only in simulation |
 | Size, agreement and vacuum checks on the up-camera | Works in simulation, no real part measured yet |
 | Input shaping, pause when the Pi goes quiet | Works in simulation |
-| Link from the Pi through the `D C G` debug pads | [Built](docs/STARTUP.md), tried in simulation and a chip emulator, not on a real Pi |
+| Link from the Pi through the `D C G` debug pads | [Works on the real board](docs/REAL_TESTS.md#firmware-09-on-the-main-board) |
+| Firmware 0.9 in the main board's flash | [Written and verified](docs/REAL_TESTS.md#firmware-09-on-the-main-board); nothing moved with it yet |
 | Start page before the Pi is on, and when it is lost | [Built](docs/STARTUP.md), same |
 | Live text on NeoDen's job list page | Works on the real screen, from a test tool |
-| Our own touchscreen pages | [Loaded and working on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display), driving a simulated machine. Not yet linked to the real one |
+| Our own touchscreen pages | [Loaded and working on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display), driving a simulated machine. The 0.9 pages are loaded and linked to the real one, not yet checked by touch |
 | Automatic nozzle changes | [Built](docs/NOZZLE_CHANGE.md), tried only in simulation |
 | Loading page: which part goes in which slot | Works in simulation. No feeder tried on the machine yet |
-| Pi mount | [Designed](#3d-models-and-printed-parts) and sliced; not fitted yet |
+| Pi mount | [Designed](#3d-models-and-printed-parts) and printed |
 | Down-camera (board marks), Wi-Fi inside the display | Not built |
 
 The [0.9 operator controls](docs/DESIGN.md#decisions-26-december-2026) have been tested in simulation. [Real machine results](docs/REAL_TESTS.md) are kept separately.
@@ -277,7 +278,7 @@ Open http://127.0.0.1:8010. Your access token is in `~/.config/yy1/token` (or se
 - `--host 0.0.0.0` opens it to the network. Traffic is not encrypted, so use a network you trust.
 
 **On the real machine**, the service runs on the Pi. [PI_SETUP.md](docs/PI_SETUP.md) covers the card, the install script and starting our
-firmware from memory. This has not been tried on a real Pi yet.
+firmware from memory. Both work on the real board; since 26 December 2026 the firmware is in its flash.
 
 **Connect an agent:**
 

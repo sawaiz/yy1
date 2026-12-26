@@ -266,8 +266,13 @@ Everything up to here can be undone by plugging the display back in. Go on to fl
 - [ ] The 24 V switch works
 - [ ] No urgent boards are waiting. The stock screen, cameras and jobs stop working with the new firmware
 
-The flash and restore commands are left out on purpose. Work them out together, before the
-first flash, so that you know the way back.
+On the Pi, with the service stopped (`sudo systemctl stop yy1`) and the bed clear:
+
+    python3 tools/pi/flash_board.py backup/stock-20261225-114907/yy1-stock-a.bin yy1fw.bin
+    python3 tools/pi/flash_board.py backup/stock-20261225-114907/yy1-stock-a.bin --restore
+
+The second line puts NeoDen's firmware back, which then homes the machine by itself. It has only been tested in simulation. Use the backup
+of your own board: the tool refuses if the rest of the flash doesn't match it.
 
 ## Part 5: First power-up with the new firmware
 
