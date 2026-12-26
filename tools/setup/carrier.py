@@ -25,7 +25,7 @@ DESIGN = Path(__file__).resolve().parents[2] / "examples/halo-90-0v6/design.csv"
 CENTRE = (34.7, 32.75)          # the ring's centre from the carrier's lower left corner, from photos
 # Test pads from the ring's centre, from the design. X to the right, Y away from you.
 PADS = {"TX": (-6.2, 1.0), "RX": (-6.2, -1.0), "RST": (6.2, 1.0), "SWIM": (6.2, -1.0), "GND": (2.8, -5.5), "3V0": (-2.8, -5.5)}
-ESTIMATE = {"FID1": (-31.1, -20.8), "FID2": (31.3, 25.4), "FID3": (31.4, -21.0)}
+ESTIMATE = {"FID1": (-31.1, -20.8), "FID2": (31.3, 25.4), "FID3": (31.4, -21.0), "FID4": (-31.1, 20.4)}
 
 
 class Trouble(Exception):
@@ -72,6 +72,19 @@ def provisional(pads, marks):
     return out
 
 
+def from_ring(ring, marks):
+    """Marks from the ring's centre, when ring_fit.py has found centre and turn from many pads."""
+    if len(marks) < 2:
+        raise Trouble("read at least two marks")
+    out, a = {}, math.radians(-ring[2])
+    for name, (x, y) in marks.items():
+        dx, dy = x - ring[0], y - ring[1]
+        out[name] = (dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a))
+        if math.dist(out[name], ESTIMATE[name]) > .5:
+            raise Trouble("%s is %.1f mm from where the photos show it" % (name, math.dist(out[name], ESTIMATE[name])))
+    return out
+
+
 def write(marks, out, only=None):
     rows = csv.writer(out, lineterminator="\n")
     with open(DESIGN) as f:
@@ -89,6 +102,7 @@ def main():
     p = argparse.ArgumentParser(description="Finds the HALO-90 carrier's marks from camera readings.")
     p.add_argument("--pad", nargs=3, action="append", default=[], metavar=("NAME", "X", "Y"), help=", ".join(PADS))
     p.add_argument("--mark", nargs=3, action="append", default=[], metavar=("NAME", "X", "Y"), help=", ".join(ESTIMATE))
+    p.add_argument("--ring", nargs=3, type=float, metavar=("X", "Y", "TURN"), help="from ring_fit.py, in place of --pad")
     p.add_argument("--provisional", action="store_true", help="accept one pad; for a first try on tape only")
     p.add_argument("--only", help="just these parts, such as R1,R2,R3")
     p.add_argument("-o", "--output", required=True)
@@ -99,7 +113,9 @@ def main():
                 p.error("%s isn't one of %s" % (name, ", ".join(known)))
     try:
         read = [{n: (float(x), float(y)) for n, x, y in g} for g in (a.pad, a.mark)]
-        if a.provisional:
+        if a.ring:
+            marks = from_ring(a.ring, read[1])
+        elif a.provisional:
             marks = provisional(*read)
             print("PROVISIONAL, from %d pad(s): try it on tape first" % len(read[0]))
         elif a.pad or a.mark:

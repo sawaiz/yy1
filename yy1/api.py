@@ -47,6 +47,7 @@ class SlotView(BaseModel):
 
 class Zoom(BaseModel):
     wide: bool
+    lamp: bool = True
 
 
 class SlotCorrect(BaseModel):
@@ -117,6 +118,7 @@ class Shapes(BaseModel):
     y: float
     wide: bool = True
     threshold: int = Field(default=120, ge=1, le=255)
+    lamp: bool = True
 
 
 class Left(BaseModel):
@@ -283,15 +285,15 @@ def build_mcp(machine, jobs, loading, library, records):
         return machine.look_for_mark(x, y)
 
     @act
-    def look_for_shapes(x: float, y: float, wide: bool = True, threshold: int = 120) -> dict:
+    def look_for_shapes(x: float, y: float, wide: bool = True, threshold: int = 120, lamp: bool = True) -> dict:
         """Move the down-camera to machine position x, y and list every bright shape it sees, with size. wide=False zooms in.
         Only a hint: use look_for_mark to measure. The head moves; nothing is lowered."""
-        return machine.look_for_shapes(x, y, wide, threshold)
+        return machine.look_for_shapes(x, y, wide, threshold, lamp)
 
     @act
-    def zoom_camera(wide: bool) -> dict:
-        """Switch the down-camera's own screen between its close and wide view. Nothing moves."""
-        return machine.zoom(wide)
+    def zoom_camera(wide: bool, lamp: bool = True) -> dict:
+        """Switch the down-camera's own screen between its close and wide view, and its lamp on or off. Nothing moves."""
+        return machine.zoom(wide, lamp)
 
     @act
     def look_at_slot(slot: int, what: str = "pickup") -> dict:
@@ -498,7 +500,7 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
 
     @app.post("/api/zoom")
     def zoom(b: Zoom):
-        return machine.zoom(b.wide)
+        return machine.zoom(b.wide, b.lamp)
 
     @app.post("/api/look_at_slot")
     def look_at_slot(b: SlotView):
@@ -627,7 +629,7 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
 
     @app.post("/api/look_for_shapes")
     def look_for_shapes(b: Shapes):
-        return machine.look_for_shapes(b.x, b.y, b.wide, b.threshold)
+        return machine.look_for_shapes(b.x, b.y, b.wide, b.threshold, b.lamp)
 
     @app.post("/api/actuator")
     def actuator(b: Actuate):

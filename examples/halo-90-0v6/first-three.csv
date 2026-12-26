@@ -1,7 +1,8 @@
 Ref,Val,Package,PosX,PosY,Rot,Side
-FID1,mark,Fiducial_1mm,3.5239,11.7484,0,top
-FID2,mark,Fiducial_1mm,65.8303,58.0414,0,top
-FID3,mark,Fiducial_1mm,65.8369,11.7484,0,top
+FID1,mark,Fiducial_1mm,3.5239,11.7928,0,top
+FID2,mark,Fiducial_1mm,65.8923,57.9711,0,top
+FID3,mark,Fiducial_1mm,65.8322,11.6516,0,top
+FID4,mark,Fiducial_1mm,3.5935,53.1007,0,top
 R1,10k,0402,33.4000,29.6500,180.000000,top
 R2,10k,0402,36.0000,29.6500,0.000000,top
 R3,10k,0402,39.8000,32.7500,180.000000,top

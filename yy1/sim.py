@@ -112,7 +112,7 @@ class SimBoard(Link):
                 raise LinkError("bad gcode")
             code, args = "%s%d" % (words[0][0], words[0][1]), dict(words[1:])
             handler = {"G0": self._move, "G28": self._home, "M114": self._position,
-                       "M105": self._sensor, "M800": self._actuate, "M820": self._look, "M822": self._mark, "M823": self._shapes,
+                       "M105": self._sensor, "M800": self._actuate, "M820": self._look, "M822": self._mark, "M823": self._shapes, "M824": self._view,
                        "M115": self._identify, "M830": self._holder, "M831": self._swap, "M832": self._free, "M18": self._off}.get(code)
             return (handler(args) or []) if handler else []
 
@@ -254,6 +254,11 @@ class SimBoard(Link):
         self._run(0.2)
         return (["SHAPE X:%d Y:%d W:%d H:%d A:0 B:127" % (round(12000 + seen[0] * scale), round(12000 - seen[1] * scale), scale, scale)]
                 if seen else []) + ["ok N:%d" % bool(seen)]
+
+    def _view(self, args):
+        if "view" not in self.caps:
+            raise LinkError("unknown command")
+        self._run(0.4)
 
     def show_marks(self, marks):
         self.world.asked_marks = marks

@@ -70,7 +70,7 @@ def test_whole_job_through_the_firmware(tmp_path, stock_camera):
     machine = Machine(cfg, Twin(fw.link, board), None if stock_camera else SimCamera(board),
                       codes.append)
     try:
-        assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "holder", "checksum", "health", "screen"}
+        assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "view", "holder", "checksum", "health", "screen"}
         machine.arm(codes[-1])
         machine.home()
         machine.screen_version = RELEASE  # simulated display, real M115

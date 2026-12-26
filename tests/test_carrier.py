@@ -69,19 +69,41 @@ def test_board_runs_in_the_simulator(make_rig, tmp_path, only, total):
             assert all(math.hypot(p["x"] - carrier.CENTRE[0], p["y"] - carrier.CENTRE[1]) == pytest.approx(11, abs=.1) for p in ring)
 
 
-def test_provisional_file_matches_the_readings_and_places(make_rig, tmp_path):
-    """The file in examples/ comes from one pad and three marks read on the real board."""
-    marks = {"FID1": (76.519, 90.018), "FID2": (138.821, 136.317), "FID3": (138.832, 90.024)}
-    got = carrier.provisional({"TX": (101.493, 112.022)}, marks)
+def test_board_file_from_the_ring_and_four_outer_marks(make_rig, tmp_path):
+    """The file in examples/ comes from 191 pads and four marks read on the real board."""
+    marks = {"FID1": (76.5215, 89.949), "FID2": (138.794, 136.2565), "FID3": (138.830, 89.937), "FID4": (76.5055, 131.257)}
+    ring = (107.6541, 110.9708, 0.1188)
+    got = carrier.from_ring(ring, marks)
     out = io.StringIO()
     carrier.write(got, out)
     text = (ROOT / "examples/halo-90-0v6/kicad-positions.csv").read_text()
     assert out.getvalue() == text
-    for a, b in (("FID1", "FID2"), ("FID1", "FID3")):
-        assert math.dist(got[a], got[b]) == pytest.approx(math.dist(marks[a], marks[b]))
+    lies = {"x": ring[0], "y": ring[1], "turn": ring[2]}
+    assert all(math.dist(on_board(lies, *got[n]), marks[n]) < 1e-6 for n in marks)
     with pytest.raises(carrier.Trouble):
-        carrier.provisional({"TX": (103.0, 112.0)}, marks)
+        carrier.from_ring((108.4, 111, 0), marks)
     rig = make_rig(speed=5000).ready()
     with TestClient(create_app(rig.machine, "t" * 16, folder=tmp_path), headers={"Authorization": "Bearer " + "t" * 16}) as c:
         d = c.post("/api/kicad", json={"text": text}).json()
         assert len(d["marks"]) == 3 and sum(len(g["designators"]) for g in d["groups"]) == 98
+
+
+def test_one_pad_gives_a_rough_place(make_rig):
+    marks = {"FID1": (76.519, 90.018), "FID2": (138.821, 136.317), "FID3": (138.832, 90.024)}
+    got = carrier.provisional({"TX": (101.493, 112.022)}, marks)
+    assert math.dist(got["FID1"], got["FID2"]) == pytest.approx(math.dist(marks["FID1"], marks["FID2"]))
+    with pytest.raises(carrier.Trouble):
+        carrier.provisional({"TX": (103.0, 112.0)}, marks)
+
+
+def test_ring_fit_on_the_real_readings():
+    pytest.importorskip("scipy")
+    import csv
+
+    import numpy as np
+    spec = importlib.util.spec_from_file_location("ring_fit", ROOT / "tools/setup/ring_fit.py")
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    with open(ROOT / "examples/halo-90-0v6/pads-seen.csv") as f:
+        got = tool.fit(np.array([[float(x) for x in r] for r in list(csv.reader(f))[1:]]))
+    assert got["matched"] == 191 and got["rms"] < .05 and (got["x"], got["y"]) == pytest.approx((107.654, 110.971), abs=.005)

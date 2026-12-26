@@ -540,15 +540,20 @@ class Machine:
         return dict(self.position)
 
     @operation
-    def zoom(self, wide):
-        """Close or wide view on the down-camera's own screen. It has these two and nothing between."""
+    def zoom(self, wide, lamp=True):
+        """Close or wide view on the down-camera's own screen, which has nothing between, and its lamp on or off."""
+        if "view" in self.caps:
+            self._send("M824 W%d L%d" % (bool(wide), bool(lamp)))
+            return {"view": "wide" if wide else "close", "lamp": bool(lamp)}
+        if not lamp:
+            raise MachineError("the main board's firmware can't switch the camera's lamp")
         if "shapes" not in self.caps:
             raise MachineError("the main board's firmware can't switch the camera's view")
         try:
             self.mark_camera.shapes(120, bool(wide))     # the search sets the view first, and the view stays
         except CameraError as error:
             raise MachineError("down-camera: %s" % error) from error
-        return {"view": "wide" if wide else "close"}
+        return {"view": "wide" if wide else "close", "lamp": True}
 
     @operation
     def look_at_slot(self, slot, what="pickup"):
@@ -577,10 +582,10 @@ class Machine:
             x += math.copysign(2, f.drag)            # a 2 mm tape that is halfway: its hole is 2 mm further on
         self._travel(x - offset[0], y - offset[1])
         if what in ("pickup", "hole") and "shapes" in self.caps:
-            try:                                     # only for its light and close view, which the camera's screen then keeps
-                self.mark_camera.shapes(120, False)
-            except CameraError:
-                pass
+            try:                                     # close view and lamp on, for the camera's own screen
+                self.zoom(False)
+            except MachineError:
+                self._require_armed()
         return dict(self.position)
 
     @operation
@@ -1161,18 +1166,20 @@ class Machine:
         raise problem or MachineError("that is outside the machine's reach")
 
     @operation
-    def look_for_shapes(self, x, y, wide=True, threshold=120):
+    def look_for_shapes(self, x, y, wide=True, threshold=120, lamp=True):
         """Everything bright the down-camera sees from machine position x, y: pads, holes against a light bed, parts.
         A hint, not a measurement: nothing here is checked by a second look."""
         finite(x=x, y=y)
         if "shapes" not in self.caps:
             raise MachineError("this main-board firmware cannot look for shapes")
+        if not lamp and "view" not in self.caps:
+            raise MachineError("the main board's firmware can't switch the camera's lamp")
         if not 1 <= threshold <= 255:
             raise MachineError("the threshold must be 1 to 255")
         self._travel(x, y)
         time.sleep(0 if self.link.simulated else self.cfg.settle_s)
         try:
-            seen = self.mark_camera.shapes(int(threshold), bool(wide))
+            seen = self.mark_camera.shapes(int(threshold), bool(wide), bool(lamp))
         except CameraError as error:
             raise MachineError("down-camera: %s" % error) from error
         return {"shapes": [{**s, "x": round(x + s["x"], 3), "y": round(y + s["y"], 3)} for s in seen]}

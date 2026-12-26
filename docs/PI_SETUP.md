@@ -88,8 +88,9 @@ The same card works later for any slot, and after every new tape:
 | Needle over hole | From the side, the raised needle and the hole | If the camera check was good, the needle offset is wrong: correct it under Setup |
 | Nozzle 1 or 2 over pickup | From the side, the raised nozzle and the part | The same for that nozzle's offset |
 
-**Camera view** switches the camera's own screen between close and wide. There is nothing in between. Use wide to find the part and close to line it up;
-each *Camera on* button goes back to close.
+**Camera view** switches the camera's own screen between close and wide. There is nothing in between. **Lamp** turns its light off, which helps when the tape or board
+reflects it. Use wide to find the part and close to line it up;
+each *Camera on* button goes back to close with the lamp on. Measurements always use the lamp.
 
 A correction of more than 1.5 mm is refused, because the next hole or part could be meant. The two raised checks are rough, as you judge by eye
 from above the tape. Only a person can save; an agent can only bring the head there. **[simulated only]**

@@ -30,7 +30,7 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;gap:12px;align-items:cente
 #alert{border:2px solid var(--redt);color:var(--redt);padding:12px 16px;margin-bottom:16px}
 input[type=password]{font:inherit;width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--dim);border-radius:0;margin:6px 0 12px;background:var(--raised);color:var(--ink)}
 .pad{display:grid;grid-template-columns:repeat(3,88px);gap:8px;justify-content:center;margin:12px 0}.pad button{height:88px;padding:0}.pad .home{background:var(--green)}
-.seg{display:flex;gap:8px}.seg button{flex:1}.seg button[aria-pressed=true],.switch[aria-checked=true]{background:var(--green)}
+.seg{display:flex;gap:8px}.seg button{flex:1}.seg button[aria-pressed=true],#camview button[aria-pressed=true],.switch[aria-checked=true]{background:var(--green)}
 .four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.four button{padding:0;min-height:64px}
 dl{display:grid;grid-template-columns:auto 1fr;margin:0;gap:12px 20px}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}dt{color:var(--dim)}
 dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:24px;max-width:440px;width:calc(100% - 32px)}dialog::backdrop{background:#000c}dialog h1{margin-bottom:8px}dialog li{border:0;padding:8px 0}dialog button{width:100%;margin-top:10px}
@@ -90,7 +90,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:600}
 <section data-tab="move" hidden><div class="grid"><div class="card"><h2 id="pos"></h2><div class="pad" id="pad"></div><div class="seg" id="steps" role="group" aria-label="Step size"></div></div><div><div id="nozzles"></div><div class="card row" style="justify-content:space-between"><b>Air pump</b><button class="switch" role="switch" data-switch="pump"></button></div></div></div>
  <div class="card" id="slotcheck" hidden><h2>Check a slot</h2><p class="dim">Everything stays raised. Bring the camera over the slot, compare its crosshair on the camera's own screen, and jog until it is on the middle. Then save it.</p>
  <div class="row"><label>Slot <select id="slotseen" style="min-height:48px;min-width:80px;font-size:18px"></select></label><button data-look="pickup">Camera on pickup</button><button data-look="hole">Camera on hole</button><button data-look="needle">Needle over hole</button><button data-look="nozzle1">Nozzle 1 over pickup</button><button data-look="nozzle2">Nozzle 2 over pickup</button></div>
- <div class="row"><span>Camera view</span><button data-zoom="0">Close</button><button data-zoom="1">Wide</button></div>
+ <div class="row" id="camview"><span>Camera view</span><button data-zoom="0" aria-pressed="false">Close</button><button data-zoom="1" aria-pressed="false">Wide</button><button id="lamp" aria-pressed="true">Lamp on</button></div>
  <p id="slotnear"></p><div class="row"><button id="slotok" class="main" disabled>Save</button></div></div></section>
 <section data-tab="machine" hidden><div class="card"><dl id="info"></dl></div><div class="card"><h2>Setup</h2><p id="setupstatus"></p><p class="dim">Enter measurements on the touchscreen under Machine / Setup. Distances are in mm.</p><p id="slothint" class="dim" hidden>These positions come from NeoDen's calibration. Check the pickup points of two slots, one on each side, under Move.</p><details><summary>All values</summary><dl id="geometry"></dl></details></div><div class="card row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Agent control</b><div class="dim">An agent can work only while the machine is armed. It can never arm it.</div></div><button class="switch" role="switch" id="agent"></button></div>
  <div class="row" style="margin-bottom:14px"><button id="homeb" class="main">Home machine</button></div><div class="card"><h2>Shake test</h2><p class="dim">Hard strokes in 8 directions, about 2 minutes, to film in slow motion so the vibration can be measured. Film a sharp mark on the head, close up, with the phone off the YY1 and its table. Someone has to be at the machine.</p><p id="shaketext"></p><div class="row"><button id="shake" class="main">Start shake test</button><button id="shakeend">End test</button></div></div><div class="card"><h2>Nozzles and feeders</h2><ul id="trends"></ul><p class="dim" id="measured2"></p><div class="row"><button id="download">Download measurements</button></div></div><div class="card"><h2>Recent events</h2><ul id="events"></ul></div></section>
@@ -242,8 +242,11 @@ function setupShown(d){setupData=d;const old=$('slotseen').value;
  $('slothint').hidden=!d.unchecked;$('slotcheck').hidden=!d.slots_visible?.length;if($('slotcheck').hidden)return;
  if(document.activeElement!=$('slotseen')){$('slotseen').replaceChildren(...d.slots_visible.map(n=>new Option(n,n)));const first=d.slots_visible.find(n=>L?.loaded[n]),was=+old;if(d.slots_visible.includes(was))$('slotseen').value=was;else if(first)$('slotseen').value=first}near()}
 $('slotseen').onchange=()=>{$('slotseen').blur();near()};
-for(const b of document.querySelectorAll('[data-look]'))b.onclick=async()=>{const slot=+$('slotseen').value,what=b.dataset.look;fail('');looked=null;b.disabled=true;try{await call('look_at_slot',{slot,what});looked={slot,what}}catch(x){fail(x.message)}await refresh();near()};
-for(const b of document.querySelectorAll('[data-zoom]'))b.onclick=async()=>{fail('');try{await call('zoom',{wide:b.dataset.zoom=='1'})}catch(x){fail(x.message)}};
+for(const b of document.querySelectorAll('[data-look]'))b.onclick=async()=>{const slot=+$('slotseen').value,what=b.dataset.look;fail('');looked=null;b.disabled=true;try{await call('look_at_slot',{slot,what});looked={slot,what};if(['pickup','hole'].includes(what)){cam={wide:false,lamp:true};camShown()}}catch(x){fail(x.message)}await refresh();near()};
+// The camera's own screen. The buttons show the choice at once and wait while the camera switches, about half a second.
+let cam={wide:false,lamp:true};const camShown=()=>{for(const b of document.querySelectorAll('[data-zoom]'))b.setAttribute('aria-pressed',(b.dataset.zoom=='1')==cam.wide);$('lamp').setAttribute('aria-pressed',cam.lamp);$('lamp').textContent=cam.lamp?'Lamp on':'Lamp off'};
+async function camSet(next){const old=cam,all=[...document.querySelectorAll('[data-zoom]'),$('lamp')];cam={...cam,...next};camShown();fail('');for(const b of all)b.disabled=true;try{await call('zoom',cam)}catch(x){cam=old;camShown();fail(x.message)}for(const b of all)b.disabled=!S?.armed}
+for(const b of document.querySelectorAll('[data-zoom]'))b.onclick=()=>camSet({wide:b.dataset.zoom=='1'});$('lamp').onclick=()=>camSet({lamp:!cam.lamp});
 on('slotok',async()=>{const d=await call(looked.what=='pickup'&&setupData.unchecked?'setup/check':'setup/correct',{slot:looked.slot,what:looked.what});looked=null;setupShown(d)});
 async function measurements(){
  const d=await call('setup');
@@ -347,12 +350,15 @@ const val=i=>$(i).value.trim(),count=i=>val(i)===''?null:Math.round(+val(i)),emp
 $('loadform').onsubmit=async e=>{e.preventDefault();const tape={};for(const [k,i] of[['colour','lcolour'],['material','lmaterial'],['cathode','lcathode'],['source','lsource']])if(val(i))tape[k]=val(i);for(const [k,i] of[['width','lwidth'],['pitch','lpitch']])if(val(i))tape[k]=+val(i);
  if(await change('loading/'+val('lslot'),{part:val('lpart'),footprint:val('lfoot'),note:val('lnote')||null,left:count('lleft'),tape:Object.keys(tape).length?tape:null}))empty(e.target)};
 $('wantform').onsubmit=async e=>{e.preventDefault();if(await change('loading/wanted',{parts:[...L.wanted,{part:val('wpart'),footprint:val('wfoot'),note:val('wnote'),count:count('wcount')}]}))empty(e.target)};
-async function refresh(){if(!token)return;try{S=await call('status');job=S.jobs.find(j=>j.id===S.current_job);
+// One refresh at a time: on a Pi Zero an answer can take longer than the pause, and requests that pile up slow everything down.
+let busyRefresh=null,nextRefresh=null;
+function refresh(){if(busyRefresh)return nextRefresh??=busyRefresh.then(()=>{nextRefresh=null;return refresh()});return busyRefresh=refreshOnce().finally(()=>{busyRefresh=null})}
+async function refreshOnce(){if(!token)return;try{S=await call('status');job=S.jobs.find(j=>j.id===S.current_job);
  if(preview&&preview.id!==job?.id){preview=null;previewKey='';selectedPart='';$('searchpart').value='';for(const id of ['boardmap','matches','mapinfo','attempts','outlines','outlineInfo'])$(id).replaceChildren()}for(const i of['tabs','stop','state','arm'])$(i).hidden=false;if(!$('login').hidden){$('login').hidden=true;show(tab)}
  draw();rack();jobQueue();await details();if(tab=='load'){L=await call('loading');slots();await library()}if(tab=='move'){if(shownTab!='move'){L=await call('loading');setupShown(await call('setup'))}else near()}shownTab=tab;if(tab=='machine'){await measurements();await trends()}
  for(const e of await call('events?after='+last)){if(e.id<=last)continue;last=e.id;const li=el('li');li.append(el('span','dim',new Date(e.time*1000).toLocaleTimeString()),el('span','grow',e.message));$('events').prepend(li)}while($('events').children.length>50)$('events').lastChild.remove();
  if(errorUntil&&Date.now()>errorUntil)fail('')}
  catch(x){if(x.status==401){$('login').hidden=false;$('tabs').hidden=$('state').hidden=$('arm').hidden=true;for(const s of document.querySelectorAll('[data-tab]'))s.hidden=true;fail('That token was not accepted.');token=''}
   else{$('state').textContent='No connection';$('state').className='bad';fail('No connection to the YY1. If something is wrong, use its power switch.')}}}
-setInterval(refresh,1000);refresh();
+(async function poll(){if(!document.hidden)await refresh();setTimeout(poll,1000)})();document.onvisibilitychange=()=>{if(!document.hidden)refresh()};
 </script></body></html>

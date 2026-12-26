@@ -485,7 +485,7 @@ do_mark(const struct words *w)
     return say_look(camera_mark(value[1], value[0], value[2], answer), answer, "XYPQ");
 }
 
-/* M823 S<threshold> W<1 wide, 0 close>: every bright shape the down-camera sees, one line each, then how many. */
+/* M823 S<threshold> W<1 wide, 0 close> [L0 lamp off]: every bright shape the down-camera sees, one line each, then how many. */
 static const char *
 do_shapes(const struct words *w)
 {
@@ -495,11 +495,11 @@ do_shapes(const struct words *w)
     enum cam_result result;
     float s = get(w, 'S');
 
-    if (!only(w, "SW") || !has(w, 'S') || !has(w, 'W'))
+    if (!only(w, "SWL") || !has(w, 'S') || !has(w, 'W'))
         return "bad gcode";
     if (!(s >= 1 && s <= 255))
         return "S must be 1 to 255";
-    result = camera_shapes((uint8_t)s, get(w, 'W') != 0, answer, &count);
+    result = camera_shapes((uint8_t)s, get(w, 'W') != 0, !has(w, 'L') || get(w, 'L') != 0, answer, &count);
     if (result != CAM_OK)
         return say_look(result, NULL, "");
     for (unsigned i = 0; i < count && i < SHAPES; i++) {
@@ -639,7 +639,7 @@ execute(char *line)
         case 105: return do_sensor(&w);
         case 114: do_position(); return NULL;
         case 115:
-            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,shapes,holder,checksum,health,screen RESET:");
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,shapes,view,holder,checksum,health,screen RESET:");
             put(hal_reset_cause());
             put("\n");
             return NULL;
@@ -654,6 +654,10 @@ execute(char *line)
         case 821: return camera_rest() ? NULL : "stopped";
         case 822: return do_mark(&w);
         case 823: return do_shapes(&w);
+        case 824:                               /* W<1 wide, 0 close> L<lamp>: for the camera's own screen */
+            if (!only(&w, "WL") || !has(&w, 'W') || !has(&w, 'L'))
+                return "bad gcode";
+            return camera_view(get(&w, 'W') != 0, get(&w, 'L') != 0) ? NULL : "stopped";
         case 830: return do_holder(&w);
         case 831: return do_swap(&w);
         case 832: return w.seen ? "bad gcode" : machine_holder_clear();

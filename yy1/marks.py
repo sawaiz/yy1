@@ -36,11 +36,11 @@ class StockDownCamera:
                         "RESTARTED": "camera restarted"}.get(line[3:], "unknown answer")
         raise CameraError("no reply to the camera command")
 
-    def shapes(self, threshold, wide):
+    def shapes(self, threshold, wide, lamp=True):
         """Every bright shape in view: x, y from the camera's axis, size in mm, angle in degrees. NeoDen looks for loose
         parts this way, in the wide view only. Sizes use the same scale as positions: a 1.0 mm mark read 1.00 close and 1.04 wide."""
         per_mm, out = COUNTS_PER_MM / (2 if wide else 1), []
-        for line in self.send("M823 S%d W%d" % (threshold, wide)):
+        for line in self.send("M823 S%d W%d%s" % (threshold, wide, "" if lamp else " L0")):
             m = re.match(r"SHAPE X:(\d+) Y:(\d+) W:(\d+) H:(\d+) A:(\d+) B:(\d+)$", line)
             if m:
                 x, y, w, h, a, b = map(int, m.groups())

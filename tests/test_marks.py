@@ -86,6 +86,16 @@ def test_a_wrong_count_of_shapes_is_refused(camera, mode, reply):
     assert camera(mode)("M823 S120 W1") == [reply]
 
 
+def test_the_lamp_goes_off_and_searches_turn_it_on_again(camera):
+    f = camera()                                         # the simulated camera sees nothing in the dark
+    assert f("M823 S120 W0 L0") == ["ok NONE"] and f("M823 S120 W0")[-1] == "ok N:1"
+    assert f("M824 W1 L0") == [] and f("M823 S120 W1")[-1] == "ok N:1"
+    assert f("M824 W0 L1") == [] and f("M822 S150 K10 L69")[0].startswith("ok X:")
+    for bad in ("M824", "M824 W1", "M824 W1 L1 S1"):
+        with pytest.raises(LinkError):
+            f(bad)
+
+
 def test_shapes_come_back_as_places_on_the_machine(make_rig):
     rig = make_rig(speed=5000, caps=CAPS + ("shapes",), stock_camera=True).ready()
     rig.world.marks = [(20, 30)]
@@ -267,5 +277,10 @@ def test_zoom_switches_the_cameras_view(make_rig):
         m.caps = set(m.caps) | {"shapes"}
     m.mark_camera = type("Cam", (), {"shapes": lambda self, t, wide: seen.append(wide) or []})()
     before = dict(m.position)
-    assert m.zoom(True) == {"view": "wide"} and m.zoom(False) == {"view": "close"}
+    assert m.zoom(True)["view"] == "wide" and m.zoom(False) == {"view": "close", "lamp": True}
     assert seen == [True, False] and m.position == before
+    with pytest.raises(MachineError, match="lamp"):
+        m.zoom(True, lamp=False)
+    m.caps, sent, m._send = set(m.caps) | {"view"}, [], lambda line, *a: sent.append(line)
+    m.zoom(True, lamp=False)
+    assert sent == ["M824 W1 L0"]

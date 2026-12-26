@@ -184,6 +184,30 @@ Same day, after installing the zoom. The head was jogged to X 76.50, Y 131.30, o
 - Other shapes show up too, mostly specks under 0.2 mm, so filter by size.
 - This mark isn't in the job files, which use the other three.
 
+### The board's own pads
+
+Same day, after homing again. The shape search looked at 36 places over the board, close view, threshold 190, nothing lowered. The camera lists at most
+8 shapes, starting at the front of its picture, so pads further back are left out: aim about 3.4 mm behind a pad to read it.
+
+- **All six test pads were seen**, SWIM and GND included, about 0.95 mm across and within 0.05 mm of the design.
+- **191 of 193 shapes match a pad of the design**, 0.04 mm off on average and 0.08 mm at worst ([`ring_fit.py`](../tools/setup/ring_fit.py)).
+- The ring's centre is at X 107.654, Y 110.971, turned 0.12 degrees. Refits with views left out moved it by about 0.005 mm. Other ways of fitting moved it by up to 0.015 mm.
+- Away from the middle of its picture the camera reads 1.4 to 2 percent short, and it seems turned by about 0.3 degrees. In the middle neither matters.
+
+The four outer marks, read twice each in the same session:
+
+| Mark | X | Y | Two readings agree within |
+|---|---|---|---|
+| Lower left | 76.522 | 89.949 | 0.023 mm |
+| Lower right | 138.830 | 89.937 | 0.006 mm |
+| Upper right | 138.794 | 136.257 | 0.007 mm |
+| Upper left | 76.506 | 131.257 | 0.014 mm |
+
+The three read before homing again had moved by 0.06 to 0.08 mm, almost all in Y. So positions from different homings must not be mixed.
+
+**Slow page:** the zoom switch took 1.2 to 2.6 s. The page asked for news every second even when the last answer was still on its way, and six requests at a time kept the Pi busy.
+Each switch also ran a needless search. Both are changed; not timed on the machine yet.
+
 ### Outer holes of the carrier
 
 Same day, same place. The carrier has four holes of about 2 mm. Their places come from a photo, fitted to the measured marks. The camera looked

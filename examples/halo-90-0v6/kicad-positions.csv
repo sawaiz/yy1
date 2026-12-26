@@ -1,7 +1,8 @@
 Ref,Val,Package,PosX,PosY,Rot,Side
-FID1,mark,Fiducial_1mm,3.5239,11.7484,0,top
-FID2,mark,Fiducial_1mm,65.8303,58.0414,0,top
-FID3,mark,Fiducial_1mm,65.8369,11.7484,0,top
+FID1,mark,Fiducial_1mm,3.5239,11.7928,0,top
+FID2,mark,Fiducial_1mm,65.8923,57.9711,0,top
+FID3,mark,Fiducial_1mm,65.8322,11.6516,0,top
+FID4,mark,Fiducial_1mm,3.5935,53.1007,0,top
 C1,100n,0402,37.4000,29.1500,-90.000000,top
 C2,1u,0402,32.2000,28.7500,-90.000000,top
 D1,LED,0402,34.7000,21.7500,-90.000000,top

@@ -20,7 +20,7 @@
 #define QUIET_MS    20                          /* ten bytes take under 1 ms */
 
 enum { VIEW_UNKNOWN, VIEW_CLOSE, VIEW_WIDE };
-enum { LIGHT_UNKNOWN, LIGHT_UP, LIGHT_DOWN };   /* never both: the head's shines beside nozzle 2 */
+enum { LIGHT_UNKNOWN, LIGHT_UP, LIGHT_DOWN, LIGHT_NONE };   /* never both: the head's shines beside nozzle 2 */
 
 static struct port {
     volatile uint8_t got[1 + 12 * SHAPES];
@@ -67,8 +67,12 @@ set_light(uint8_t which)
     if (light == which)
         return true;
     light = LIGHT_UNKNOWN;
-    send(which == LIGHT_UP ? CAM_DOWN : CAM_UP, 0x35, 0);
-    send(which == LIGHT_UP ? CAM_UP : CAM_DOWN, 0x35, 1);
+    if (which != LIGHT_UP)
+        send(CAM_UP, 0x35, 0);
+    if (which != LIGHT_DOWN)
+        send(CAM_DOWN, 0x35, 0);
+    if (which != LIGHT_NONE)
+        send(which == LIGHT_UP ? CAM_UP : CAM_DOWN, 0x35, 1);
     if (!wait_ms(LIGHT_MS))
         return false;
     light = which;
@@ -119,11 +123,11 @@ forget(int camera)
 
 /* Light and view as wanted, and nothing left over from before. */
 static bool
-prepare(int camera, bool wide)
+prepare(int camera, bool wide, uint8_t wanted)
 {
     if (port[camera].count)                     /* spoke unasked: its settings may be gone */
         forget(camera);
-    if (!set_light(camera == CAM_UP ? LIGHT_UP : LIGHT_DOWN) || !set_view(camera, wide))
+    if (!set_light(wanted) || !set_view(camera, wide))
         return false;
     port[camera].count = 0;
     return true;
@@ -177,7 +181,7 @@ collect(int camera, uint16_t *answer, int words, uint32_t patience)
 enum cam_result
 camera_measure(uint8_t threshold, bool wide, uint16_t answer[5])
 {
-    if (!prepare(CAM_UP, wide))
+    if (!prepare(CAM_UP, wide, LIGHT_UP))
         return CAM_STOPPED;
     send(CAM_UP, 0x02, threshold);
     return collect(CAM_UP, answer, 5, ANSWER_MS);
@@ -188,7 +192,7 @@ camera_mark(uint8_t kind, uint8_t threshold, uint8_t last, uint16_t answer[4])
 {
     const uint8_t ask[8] = { 0x55, 6, 1, 0, kind, threshold, last, 0 };
 
-    if (!prepare(CAM_DOWN, false))
+    if (!prepare(CAM_DOWN, false, LIGHT_DOWN))
         return CAM_STOPPED;
     for (unsigned i = 0; i < sizeof ask; i++)
         hal_cam_tx(CAM_DOWN, ask[i]);
@@ -196,13 +200,13 @@ camera_mark(uint8_t kind, uint8_t threshold, uint8_t last, uint16_t answer[4])
 }
 
 enum cam_result
-camera_shapes(uint8_t threshold, bool wide, uint16_t answer[SHAPES][6], unsigned *count)
+camera_shapes(uint8_t threshold, bool wide, bool lamp, uint16_t answer[SHAPES][6], unsigned *count)
 {
     struct port *p = &port[CAM_DOWN];
     enum cam_result result;
     unsigned expected;
 
-    if (!prepare(CAM_DOWN, wide))
+    if (!prepare(CAM_DOWN, wide, lamp ? LIGHT_DOWN : LIGHT_NONE))
         return CAM_STOPPED;
     send(CAM_DOWN, 0x03, threshold);
     result = listen(CAM_DOWN, ANSWER_MS);
@@ -217,6 +221,12 @@ camera_shapes(uint8_t threshold, bool wide, uint16_t answer[SHAPES][6], unsigned
             answer[i][k] = word(p, 1 + 12 * i + 2 * k);
     p->count = 0;
     return result;
+}
+
+bool
+camera_view(bool wide, bool lamp)
+{
+    return prepare(CAM_DOWN, wide, lamp ? LIGHT_DOWN : LIGHT_NONE);
 }
 
 bool
