@@ -44,6 +44,23 @@ X and Y steps have the highest priority, then Z and nozzles, then everything els
   therefore reach both drivers; the resistors between them are inferred, not seen.
 - Motor current is set by PWM on PD12 to PD15 and follows the speed setting ([table](ELECTRONICS.md#motor-current)) **[run]**.
 
+### Speed and acceleration
+
+Read from the code and its tables, not measured. The speed setting picks a timer divider for one fixed ramp of 2000 steps, 12.5 mm long, which
+X, Y and Z share. So acceleration rises with the square of the speed. The figures assume a 168 MHz timer clock, which the start-up code sets.
+
+| Setting | X, mm/s | X, mm/s2 mean / peak | Y, mm/s | Y, mm/s2 mean / peak |
+|---|---|---|---|---|
+| 10 | 47 | 73 / 188 | 31 | 33 / 84 |
+| 30 | 93 | 286 / 736 | 67 | 148 / 380 |
+| 50 | 153 | 775 / 1991 | 116 | 443 / 1138 |
+| 70 | 226 | 1688 / 4338 | 153 | 775 / 1991 |
+| 80 | 250 | 2062 / 5299 | 170 | 950 / 2440 |
+| 90 | 279 | 2576 / 6620 | 183 | 1101 / 2830 |
+| **100** | **297** | **2908 / 7473** | **198** | **1292 / 3321** |
+
+At 100 a move starts at 44 mm/s (X) or 29 mm/s (Y) without a ramp. Our jobs run at 50 mm/s with 1500 (X) and 800 mm/s2 (Y).
+
 ## Homing
 
 1. Z rocks until its switch (PB4) closes.

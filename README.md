@@ -324,7 +324,7 @@ The test uses simulated API responses at mobile and desktop widths and checks th
 | [ELECTRONICS.md](docs/ELECTRONICS.md) | Every part on the main board, compared with both firmwares |
 | [JOBS.md](docs/JOBS.md) | KiCad files, restarts, part counts and measurements |
 | [PI_SETUP.md](docs/PI_SETUP.md) | Setting up the Raspberry Pi |
-| [LOADING.md](docs/LOADING.md) | Loading tapes: slots, tape details, steps |
+| [LOADING.md](docs/LOADING.md) | Loading tapes: slots, tape details, steps, how far the needle pulls, the list of parts you have |
 | [MODEL.md](docs/MODEL.md) | The 3D model and its accuracy |
 | [PARTS.md](docs/PARTS.md) | Parts matched to real products, and photos still needed |
 | [DISPLAY.md](docs/DISPLAY.md) | Our own touchscreen pages, the backup, and Wi-Fi in the display case |

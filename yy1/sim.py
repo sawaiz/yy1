@@ -39,6 +39,8 @@ class SimWorld:
         self.asked_marks = ()
         self.mark_view = None         # replaces what the down-camera sees, see mark_offset
         self.tape_ready = {s: False for s, f in cfg.feeders.items() if f.kind == "tape"}
+        self.pitch = {s: abs(f.drag) for s, f in cfg.feeders.items() if f.kind == "tape"}      # mm between parts
+        self.pulled = dict.fromkeys(self.pitch, 0.0)       # mm each tape has moved; a part is at the pick point every `pitch`
         self.empty = set()            # slots with no parts left
         self.taken = set()            # (slot, index) already picked from trays
         self.held = {1: None, 2: None}
@@ -110,7 +112,7 @@ class SimBoard(Link):
                 raise LinkError("bad gcode")
             code, args = "%s%d" % (words[0][0], words[0][1]), dict(words[1:])
             handler = {"G0": self._move, "G28": self._home, "M114": self._position,
-                       "M105": self._sensor, "M800": self._actuate, "M820": self._look, "M822": self._mark,
+                       "M105": self._sensor, "M800": self._actuate, "M820": self._look, "M822": self._mark, "M823": self._shapes,
                        "M115": self._identify, "M830": self._holder, "M831": self._swap, "M832": self._free, "M18": self._off}.get(code)
             return (handler(args) or []) if handler else []
 
@@ -245,6 +247,14 @@ class SimBoard(Link):
             return ["ok NONE"]
         return ["ok X:%d Y:%d P:700 Q:700" % (round(12000 + seen[0] * 2500), round(12000 - seen[1] * 2500))]
 
+    def _shapes(self, args):
+        if "shapes" not in self.caps:
+            raise LinkError("unknown command")
+        seen, scale = self.world.mark_offset(self.pos["X"], self.pos["Y"]), 1250 if args["W"] else 2500
+        self._run(0.2)
+        return (["SHAPE X:%d Y:%d W:%d H:%d A:0 B:127" % (round(12000 + seen[0] * scale), round(12000 - seen[1] * scale), scale, scale)]
+                if seen else []) + ["ok N:%d" % bool(seen)]
+
     def show_marks(self, marks):
         self.world.asked_marks = marks
 
@@ -309,11 +319,16 @@ class SimBoard(Link):
         for slot, f in self.world.cfg.feeders.items():
             if f.kind != "tape":
                 continue
-            at_hole = math.hypot(start.get("X", self.pos["X"]) + nx - f.hole[0],
-                                 start.get("Y", self.pos["Y"]) + ny - f.hole[1]) < 0.5
+            along = (start.get("X", self.pos["X"]) + nx - f.hole[0]) * math.copysign(1, f.drag)
+            if abs(start.get("Y", self.pos["Y"]) + ny - f.hole[1]) > 0.5 or not -0.5 < along < 4.5:
+                continue
             moved = target.get("X", self.pos["X"]) - start.get("X", self.pos["X"])
-            if at_hole and 0 <= abs(moved) - abs(f.drag) < 0.3 and moved * f.drag > 0 and self.on[f.peel]:
-                self.world.tape_ready[slot] = True
+            w = self.world
+            if abs((along - w.pulled[slot] + 2) % 4 - 2) > 0.5:             # sprocket holes are 4 mm apart on every tape
+                w.crashes.append("needle beside the hole in slot %d" % slot)
+            elif moved * f.drag > 0 and self.on[f.peel]:
+                w.pulled[slot] += round(abs(moved) - w.cfg.needle_extra, 1)
+                w.tape_ready[slot] = abs((w.pulled[slot] + 1) % w.pitch[slot] - 1) < 0.3
 
     def _actuate(self, args):
         self._check_abort()

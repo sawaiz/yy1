@@ -167,3 +167,18 @@ Right after the marks, with nothing touched in between. The search is made for r
 One pad is not enough for a job file, so none was made. If TX is right, the ring's centre is at X 107.693, Y 111.022. The marks then sit at
 -31.17 and +31.13 mm across and -21.00 mm down from it. Being that even suggests TX is right, but it is not proof.
 SWIM should then be at X 113.893, Y 110.022 and GND at X 110.493, Y 105.522.
+
+### Outer holes of the carrier
+
+Same day, same place. The carrier has four holes of about 2 mm. Their places come from a photo, fitted to the measured marks. The camera looked
+at nine points around each, with all five mark searches.
+
+| Hole | Expected X, Y | Seen |
+|---|---|---|
+| Lower left | 84.26, 85.03 | Nothing |
+| Lower right | 131.15, 84.99 | Nothing |
+| Upper left | 84.21, 136.32 | Nothing |
+| Upper right | 131.23, 141.33 | Nothing |
+
+The likely reason: these searches are meant for bright round marks, and the holes are dark. The shape search (`M823`) is the next thing to try.
+The photo also shows a fourth small mark, expected at X 76.55, Y 131.29. It has not been looked at.

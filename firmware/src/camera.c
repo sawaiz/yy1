@@ -23,7 +23,7 @@ enum { VIEW_UNKNOWN, VIEW_CLOSE, VIEW_WIDE };
 enum { LIGHT_UNKNOWN, LIGHT_UP, LIGHT_DOWN };   /* never both: the head's shines beside nozzle 2 */
 
 static struct port {
-    volatile uint8_t got[16];
+    volatile uint8_t got[1 + 12 * SHAPES];
     volatile uint8_t count;                     /* sticks at 255 */
     volatile uint32_t last_byte;
     volatile bool heard;
@@ -129,13 +129,12 @@ prepare(int camera, bool wide)
     return true;
 }
 
-/* Wait for exactly `words` 16-bit numbers. */
+/* Wait for an answer and for the quiet after it. What came is in port.got. */
 static enum cam_result
-collect(int camera, uint16_t *answer, int words, uint32_t patience)
+listen(int camera, uint32_t patience)
 {
     struct port *p = &port[camera];
     uint32_t begin = hal_ms();
-    bool right;
 
     while (p->count == 0 && hal_ms() - begin < patience)
         if (!wait_ms(1))
@@ -149,9 +148,28 @@ collect(int camera, uint16_t *answer, int words, uint32_t patience)
         forget(camera);
         return CAM_RESTARTED;
     }
+    return CAM_OK;
+}
+
+static uint16_t
+word(const struct port *p, unsigned at)
+{
+    return (uint16_t)(p->got[at] | p->got[at + 1] << 8);
+}
+
+/* Wait for exactly `words` 16-bit numbers. */
+static enum cam_result
+collect(int camera, uint16_t *answer, int words, uint32_t patience)
+{
+    struct port *p = &port[camera];
+    enum cam_result result = listen(camera, patience);
+    bool right;
+
+    if (result != CAM_OK)
+        return result;
     right = p->count == 2 * words;
     for (int i = 0; right && i < words; i++)
-        answer[i] = (uint16_t)(p->got[2 * i] | p->got[2 * i + 1] << 8);
+        answer[i] = word(p, 2u * (unsigned)i);
     p->count = 0;
     return right ? CAM_OK : CAM_GARBLED;
 }
@@ -175,6 +193,30 @@ camera_mark(uint8_t kind, uint8_t threshold, uint8_t last, uint16_t answer[4])
     for (unsigned i = 0; i < sizeof ask; i++)
         hal_cam_tx(CAM_DOWN, ask[i]);
     return collect(CAM_DOWN, answer, 4, MARK_MS);
+}
+
+enum cam_result
+camera_shapes(uint8_t threshold, bool wide, uint16_t answer[SHAPES][6], unsigned *count)
+{
+    struct port *p = &port[CAM_DOWN];
+    enum cam_result result;
+    unsigned expected;
+
+    if (!prepare(CAM_DOWN, wide))
+        return CAM_STOPPED;
+    send(CAM_DOWN, 0x03, threshold);
+    result = listen(CAM_DOWN, ANSWER_MS);
+    if (result != CAM_OK)
+        return result;
+    *count = p->got[0];
+    expected = 1 + 12 * *count;
+    if (p->count != (expected < 255 ? expected : 255))      /* port.count sticks at 255 */
+        result = CAM_GARBLED;
+    for (unsigned i = 0; result == CAM_OK && i < *count && i < SHAPES; i++)
+        for (unsigned k = 0; k < 6; k++)
+            answer[i][k] = word(p, 1 + 12 * i + 2 * k);
+    p->count = 0;
+    return result;
 }
 
 bool

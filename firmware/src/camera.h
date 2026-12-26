@@ -9,6 +9,10 @@ enum cam_result { CAM_OK, CAM_NONE, CAM_GARBLED, CAM_RESTARTED, CAM_STOPPED };
 enum cam_result camera_measure(uint8_t threshold, bool wide, uint16_t answer[5]);
 /* One board mark by the stock down-camera: X, Y and two numbers nobody understands yet. */
 enum cam_result camera_mark(uint8_t kind, uint8_t threshold, uint8_t last, uint16_t answer[4]);
+#define SHAPES 8
+/* Every bright shape the down-camera sees: X, Y, width, height, angle and probably brightness for the first
+ * SHAPES of them. `count` is how many it saw. The close view is its zoom. */
+enum cam_result camera_shapes(uint8_t threshold, bool wide, uint16_t answer[SHAPES][6], unsigned *count);
 /* Close view, light off. False if stopped. */
 bool camera_rest(void);
 bool camera_heard(int camera);  /* it has said something since power-up */

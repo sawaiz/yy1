@@ -28,7 +28,7 @@ class Setup:
             for name, label, low, high in [
                 ("x", "First pick X", -60, 364), ("y", "First pick Y", 0, 372),
                 ("surface", "Support above bed", 0, 12), ("angle", "Part rotation (degrees)", -180, 180),
-            ] + ([("drag", "Signed tape advance", -12, 12), ("hole_x", "Sprocket hole X", -60, 364),
+            ] + ([("drag", "Usual tape advance, signed", -12, 12), ("hole_x", "Sprocket hole X", -60, 364),
                     ("hole_y", "Sprocket hole Y", 0, 372)] if f.kind == "tape" else
                  [("pitch_" + a, "Pocket spacing " + a.upper(), -368, 368)
                   for a, count in (("x", f.columns), ("y", f.rows)) if count > 1]):

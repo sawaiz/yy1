@@ -139,7 +139,7 @@ class Library:
     def _suggest(self, value, package, refs, loading):
         name, cfg = short(package), self.cfg
         before = self.parts.get(value + "|" + package, {})
-        slot = next((s for s, l in sorted(loading.loaded.items()) if (l["part"], l["footprint"]) == (value, name)), None)
+        slot = next((s for s in sorted(loading.loaded) if loading.holds(s, value, name)), None)
         if slot is None and before.get("slot") in cfg.feeders and before["slot"] not in loading.loaded:
             slot = before["slot"]
         size = cfg.footprints.get(name.upper()) or size_of(package)

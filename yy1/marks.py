@@ -36,6 +36,22 @@ class StockDownCamera:
                         "RESTARTED": "camera restarted"}.get(line[3:], "unknown answer")
         raise CameraError("no reply to the camera command")
 
+    def shapes(self, threshold, wide):
+        """Every bright shape in view: x, y from the camera's axis, size in mm, angle in degrees. NeoDen looks for loose
+        parts this way, in the wide view only. That the size has the same scale as the position is a guess."""
+        per_mm, out = COUNTS_PER_MM / (2 if wide else 1), []
+        for line in self.send("M823 S%d W%d" % (threshold, wide)):
+            m = re.match(r"SHAPE X:(\d+) Y:(\d+) W:(\d+) H:(\d+) A:(\d+) B:(\d+)$", line)
+            if m:
+                x, y, w, h, a, b = map(int, m.groups())
+                out.append({"x": (x - CENTRE) / per_mm, "y": (CENTRE - y) / per_mm, "width": round(w / per_mm, 3),
+                            "height": round(h / per_mm, 3), "angle": round(math.degrees(a / 1000), 1), "brightness": b})
+            elif line == "ok NONE" or line.startswith("ok N:"):
+                return out
+            elif line.startswith("ok "):
+                raise CameraError({"GARBLED": "garbled answer", "RESTARTED": "camera restarted"}.get(line[3:], "unknown answer"))
+        raise CameraError("no reply to the camera command")
+
     def find_mark(self):
         """Try NeoDen's searches in turn, starting with the one that worked last."""
         notes = []

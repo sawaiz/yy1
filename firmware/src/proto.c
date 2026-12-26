@@ -485,6 +485,39 @@ do_mark(const struct words *w)
     return say_look(camera_mark(value[1], value[0], value[2], answer), answer, "XYPQ");
 }
 
+/* M823 S<threshold> W<1 wide, 0 close>: every bright shape the down-camera sees, one line each, then how many. */
+static const char *
+do_shapes(const struct words *w)
+{
+    static const char name[] = "XYWHAB";
+    uint16_t answer[SHAPES][6];
+    unsigned count = 0;
+    enum cam_result result;
+    float s = get(w, 'S');
+
+    if (!only(w, "SW") || !has(w, 'S') || !has(w, 'W'))
+        return "bad gcode";
+    if (!(s >= 1 && s <= 255))
+        return "S must be 1 to 255";
+    result = camera_shapes((uint8_t)s, get(w, 'W') != 0, answer, &count);
+    if (result != CAM_OK)
+        return say_look(result, NULL, "");
+    for (unsigned i = 0; i < count && i < SHAPES; i++) {
+        put("SHAPE");
+        for (int k = 0; k < 6; k++) {
+            hal_tx(' ');
+            hal_tx(name[k]);
+            hal_tx(':');
+            put_int(answer[i][k]);
+        }
+        put("\n");
+    }
+    put("ok N:");
+    put_int((int)count);
+    put("\n");
+    return NULL;
+}
+
 /* M830 X Y U V: head position with nozzle 1 (X, Y) and nozzle 2 (U, V) over the holder's gap. */
 static const char *
 do_holder(const struct words *w)
@@ -606,7 +639,7 @@ execute(char *line)
         case 105: return do_sensor(&w);
         case 114: do_position(); return NULL;
         case 115:
-            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,holder,checksum,health,screen RESET:");
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,shapes,holder,checksum,health,screen RESET:");
             put(hal_reset_cause());
             put("\n");
             return NULL;
@@ -620,6 +653,7 @@ execute(char *line)
         case 820: return do_look(&w);
         case 821: return camera_rest() ? NULL : "stopped";
         case 822: return do_mark(&w);
+        case 823: return do_shapes(&w);
         case 830: return do_holder(&w);
         case 831: return do_swap(&w);
         case 832: return w.seen ? "bad gcode" : machine_holder_clear();

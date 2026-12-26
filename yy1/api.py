@@ -20,6 +20,7 @@ from .kicad import Library
 from .loading import Loading
 from .machine import MachineError, NotArmed
 from .records import COLUMNS, Records
+from .stock import read_order
 
 PAGE = Path(__file__).with_name("page.html")
 MAX_BODY = 2_000_000
@@ -70,6 +71,7 @@ class Loaded(BaseModel):
     left: int | None = Field(default=None, ge=0, le=100000)
     note: str | None = Field(default=None, max_length=200)
     tape: Tape | None = None
+    stock: str | None = Field(default=None, max_length=40)
 
 
 class Wanted(BaseModel):
@@ -77,6 +79,37 @@ class Wanted(BaseModel):
     footprint: str = Field(default="", max_length=200)
     count: int | None = Field(default=None, ge=0, le=100000)
     note: str = Field(default="", max_length=200)
+    stock: str | None = Field(default=None, max_length=40)
+
+
+class StockItem(BaseModel):
+    id: str = Field(min_length=1, max_length=40, pattern=r"^[\w.-]+$")
+    mpn: str = Field(min_length=1, max_length=100)
+    maker: str = Field(default="", max_length=100)
+    description: str = Field(default="", max_length=300)
+    footprint: str = Field(default="", max_length=60)
+    qty: int = Field(ge=0, le=10_000_000)
+    note: str = Field(default="", max_length=200)
+
+
+class Order(BaseModel):
+    text: str = Field(max_length=200_000)
+    add: bool = True
+
+
+class Shapes(BaseModel):
+    x: float
+    y: float
+    wide: bool = True
+    threshold: int = Field(default=120, ge=1, le=255)
+
+
+class Needle(BaseModel):
+    shifted: bool
+
+
+class Count(BaseModel):
+    qty: int = Field(ge=0, le=10_000_000)
 
 
 class WantedList(BaseModel):
@@ -204,6 +237,13 @@ def build_mcp(machine, jobs, loading, library, records):
         return loading.as_dict(jobs.current())
 
     @tool
+    def find_parts(query: str = "") -> list[dict]:
+        """Search the parts someone owns: LCSC number, maker, part number, description, package. Every word must occur; empty lists all.
+        qty is everything owned, loaded or not, as counted by people and the machine. slots says where it is loaded and in_machine what is left there, if counted.
+        Add the word "shelf" for parts that are not in the machine."""
+        return loading.stock.find(query, loading.loaded)
+
+    @tool
     def stop() -> dict:
         """Stop everything now. Always allowed."""
         return machine.stop("stop requested by an agent")
@@ -222,6 +262,12 @@ def build_mcp(machine, jobs, loading, library, records):
     def look_for_mark(x: float, y: float) -> dict:
         """Search about 3 mm around machine position x, y with the down-camera and measure the board mark there. The head moves; nothing is lowered."""
         return machine.look_for_mark(x, y)
+
+    @act
+    def look_for_shapes(x: float, y: float, wide: bool = True, threshold: int = 120) -> dict:
+        """Move the down-camera to machine position x, y and list every bright shape it sees, with size. wide=False zooms in.
+        Only a hint: use look_for_mark to measure. The head moves; nothing is lowered."""
+        return machine.look_for_shapes(x, y, wide, threshold)
 
     @act
     def feed(feeder: int) -> dict:
@@ -354,7 +400,7 @@ class Guard:
                     scope, receive, send)
             path = scope["path"].rstrip("/")
             if agent and path.startswith("/api") and scope["method"] != "GET" and path != "/api/stop":
-                if path in self.people_only or path.startswith("/api/loading/") or not self.machine.agent_allowed:
+                if path in self.people_only or path.startswith(("/api/loading/", "/api/stock")) or not self.machine.agent_allowed:
                     return await JSONResponse({"error": "only a person may do this"}, 403)(
                         scope, receive, send)
             length = headers.get(b"content-length", b"0")
@@ -452,17 +498,48 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     def get_loading():
         return loading.as_dict(jobs.current())
 
+    @app.get("/api/stock")
+    def stock(q: str = ""):
+        return loading.stock.find(q, loading.loaded)
+
+    @app.post("/api/stock")
+    def stock_put(b: StockItem):
+        loading.stock.put([b.model_dump()])
+        return stock()
+
+    @app.post("/api/stock/order")
+    def stock_order(b: Order):
+        loading.stock.put(read_order(b.text), b.add)
+        return stock()
+
+    @app.post("/api/stock/{item}")
+    def stock_count(item: str, b: Count):
+        loading.stock.set_count(item, b.qty)
+        return stock()
+
+    @app.delete("/api/stock/{item}")
+    def stock_remove(item: str):
+        loading.stock.remove(item)
+        return stock()
+
     @app.post("/api/loading/wanted")
     def want(b: WantedList):
-        loading.want([w.model_dump() for w in b.parts])
+        loading.want([w.model_dump(exclude_none=True) | {"count": w.count} for w in b.parts])
         return loading.as_dict(jobs.current())
 
     @app.post("/api/loading/{slot}")
     def set_loaded(slot: int, b: Loaded):
         with jobs._lock:
             machine.manual_allowed()
-            loading.set(slot, b.part, b.footprint, b.left, b.note, b.tape and b.tape.model_dump(exclude_none=True))
+            loading.set(slot, b.part, b.footprint, b.left, b.note, b.tape and b.tape.model_dump(exclude_none=True), b.stock)
         return loading.as_dict(jobs.current())
+
+    @app.post("/api/loading/{slot}/needle")
+    def loading_needle(slot: int, b: Needle):
+        with jobs._lock:
+            machine.manual_allowed()
+            loading.set_needle(slot, b.shifted)
+        return loading.as_dict(jobs.current)
 
     @app.delete("/api/loading/{slot}")
     def clear_loaded(slot: int):
@@ -498,6 +575,10 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/look_for_mark")
     def look_for_mark(b: Move):
         return machine.look_for_mark(b.x, b.y)
+
+    @app.post("/api/look_for_shapes")
+    def look_for_shapes(b: Shapes):
+        return machine.look_for_shapes(b.x, b.y, b.wide, b.threshold)
 
     @app.post("/api/actuator")
     def actuator(b: Actuate):

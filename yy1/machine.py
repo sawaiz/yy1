@@ -74,7 +74,7 @@ SQUARE = {"x": 0.0, "y": 0.0, "turn": 0.0, "marks": 0, "error": 0.0}
 ARC_STEP = 3.5                   # mm between looks along the arc; the camera sees 4.8 to each side
 NUDGE = 0.5                      # mm to one side, to check that a mark stays put on the bed
 HEALTH_S = 5.0                   # how often to ask the main board how it is
-BEFORE_SETUP = ("home", "jog", "_shake", "look_for_mark")      # what may run before the machine is measured, slowly
+BEFORE_SETUP = ("home", "jog", "_shake", "look_for_mark", "look_for_shapes")      # what may run before the machine is measured, slowly
 JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
 
 
@@ -158,6 +158,9 @@ class Machine:
         self.actuators = dict.fromkeys(ACTUATORS, False)
         self.held = {1: None, 2: None}
         self.used = collections.Counter()     # parts taken per tray feeder
+        self.pitch = lambda slot: None        # mm between the parts on the tape in a slot, if someone said
+        self.shifted = set()                  # slots whose needle starts 2 mm further on next time, see feed()
+        self.on_shift = None                  # told after `shifted` changed
         self.on_stock = None                  # told (slot, parts taken, tray pockets used) after each pick
         self._nozzles_checked = False         # a part may still hang on a nozzle from before a restart
         self.board_fit = dict(SQUARE)         # how the board really lies
@@ -538,25 +541,41 @@ class Machine:
 
     @operation
     def feed(self, slot):
-        """Advance a tape feeder by one part with the needle."""
+        """Advance a tape feeder by one part with the needle.
+
+        Sprocket holes are always 4 mm apart. A tape with parts every 2 mm is pulled 2 mm, so its holes are then
+        halfway: every second pull starts 2 mm further on, as NeoDen does. Longer steps end with a hole in place.
+        """
         f = self._feeder(slot)
         if f.kind != "tape":
             raise MachineError("feeder %d is a tray; it does not advance" % slot)
         nx, ny = self.cfg.needle_offset
         peel = "peel_left" if f.peel == "L" else "peel_right"
-        x, y = f.hole[0] - nx, f.hole[1] - ny
+        x, y, pitch = f.hole[0] - nx, f.hole[1] - ny, self.pitch(slot) or abs(f.drag)
+        if pitch != 2 and (pitch % 4 or not 4 <= pitch <= 24):
+            raise MachineError("slot %d: can't feed parts that are %g mm apart" % (slot, pitch))
+        if pitch != 2 and slot in self.shifted:
+            raise MachineError("slot %d: a sprocket hole is 2 mm off; line the tape up and load it again" % slot)
+        for pull in [pitch] if pitch <= 12 else [8] * int(pitch // 8) + [4] * int(pitch % 8 // 4):
+            self._pull(slot, peel, x + math.copysign(2 if slot in self.shifted else 0, f.drag), y, math.copysign(pull, f.drag))
+        self._taken(slot, 1)
+        return {"feeder": slot}
+
+    def _pull(self, slot, peel, x, y, pull):
         self._travel(x, y)
         self._send("M800 D1")
         try:
             self._switch(peel, True)
-            self._go(self.cfg.feed_drag, X=x + f.drag + math.copysign(self.cfg.needle_extra, f.drag))
-            self._taken(slot, 1)
+            self._go(self.cfg.feed_drag, X=x + pull + math.copysign(self.cfg.needle_extra, pull))
+            if abs(pull) == 2:
+                self.shifted ^= {slot}
+                if self.on_shift:
+                    self.on_shift()
         finally:
             # After a stop these are refused, which is right: a person looks.
             if self.armed and self._stops == self._epoch:
                 self._switch(peel, False)
                 self._send("M800 D0")
-        return {"feeder": slot}
 
     @operation
     def pick(self, slot, nozzle, height=0.0, speed=100, check_vacuum=True):
@@ -1066,6 +1085,23 @@ class Machine:
             self.log("marks", "mark found at X %.3f, Y %.3f" % (sx, sy))
             return {"x": round(sx, 3), "y": round(sy, 3)}
         raise problem or MachineError("that is outside the machine's reach")
+
+    @operation
+    def look_for_shapes(self, x, y, wide=True, threshold=120):
+        """Everything bright the down-camera sees from machine position x, y: pads, holes against a light bed, parts.
+        A hint, not a measurement: nothing here is checked by a second look."""
+        finite(x=x, y=y)
+        if "shapes" not in self.caps:
+            raise MachineError("this main-board firmware cannot look for shapes")
+        if not 1 <= threshold <= 255:
+            raise MachineError("the threshold must be 1 to 255")
+        self._travel(x, y, 20 if self.unmeasured else 100)
+        time.sleep(0 if self.link.simulated else self.cfg.settle_s)
+        try:
+            seen = self.mark_camera.shapes(int(threshold), bool(wide))
+        except CameraError as error:
+            raise MachineError("down-camera: %s" % error) from error
+        return {"shapes": [{**s, "x": round(x + s["x"], 3), "y": round(y + s["y"], 3)} for s in seen]}
 
     def _see_mark(self, name, x, y):
         self._travel(x, y, 20 if self.unmeasured else 100)

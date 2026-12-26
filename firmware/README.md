@@ -53,6 +53,7 @@ A line may end in `*HH`, the exclusive-or of all characters before it. A wrong o
 | `M820 S W` | One look by the stock up-camera. S: threshold 1 to 255. W: 1 wide, 0 close. Replies `X Y W H A` in camera counts, or `NONE`, `GARBLED`, `RESTARTED` |
 | `M821` | Up-camera light off, the head's back on |
 | `M822 S K L` | Look for one board mark with the stock down-camera. S: threshold. K: NeoDen's search kind, 8, 10, 17 or 23. L: 69. Replies `X Y P Q` in camera counts, or `NONE`, `GARBLED`, `RESTARTED` |
+| `M823 S W` | Every bright shape the down-camera sees. S: threshold. W: 1 wide, 0 close (its zoom). One `SHAPE X Y W H A B` line each, at most 8, then `N` for how many it saw |
 | `M830 X Y U V` | Head position with nozzle 1 (X, Y) and nozzle 2 (U, V) over the holder's gap. Forgotten at reset |
 | `M831 H S D F Z` | Half a nozzle change. H: head 1 or 2. S: place 1 to 3. D: 1 leave, 0 fetch. F: speed while down, 960 if left out. Z: greatest depth, for rehearsals |
 | `M832` | A person has freed the nozzle and brought both level. Needed after a stop inside the holder |

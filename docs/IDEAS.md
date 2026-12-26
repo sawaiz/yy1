@@ -117,9 +117,12 @@ A second look at a board mark checks the same thing without the switch.
   about 67 mm/s.
 - **Nozzle motors** have no switch: turn a held part under the up-camera before and after. The part slipping on the nozzle may be the real limit.
 - **Z** is a cam. Test it with both nozzles over empty bed and never near the bottom.
-- The firmware allows at most 250 mm/s and 5000 mm/s2 on X and Y. Changes are lost at a reset.
+- The firmware allows at most 250 mm/s and 5000 mm/s2 on X and Y. NeoDen's X goes faster, so these caps have to go up to test that far.
+  Changes are lost at a reset.
 - A person has to be at the power switch: after lost steps the machine is not where it thinks it is.
-- Worth reading out first: the speeds and accelerations NeoDen's firmware uses.
+- **NeoDen's limits are the reference:** [297 mm/s on X and 198 mm/s on Y](STOCK_FIRMWARE.md#speed-and-acceleration). They were probably set with a
+  margin, so going past them is reasonable for speed and acceleration, in 10 % steps and with the lost-step test after each. Not for current:
+  that limit is heat.
 
 ## 7. Plan moves better
 

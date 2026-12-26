@@ -70,6 +70,34 @@ def test_firmware_checks_the_command(camera, line):
         camera()(line)
 
 
+def test_shapes_in_both_views(camera):
+    f = camera()
+    assert f("M823 S120 W1") == ["SHAPE X:12500 Y:12125 W:1250 H:1250 A:0 B:127", "ok N:1"]
+    assert f("M823 S120 W0") == ["SHAPE X:13000 Y:12250 W:2500 H:2500 A:0 B:127", "ok N:1"]
+    assert f("M822 S150 K10 L69") == ["ok X:13000 Y:12250 P:700 Q:700"]
+    assert camera(at="0,0,0")("M823 S120 W1") == ["ok N:0"]
+    for bad in ("M823", "M823 S120", "M823 S0 W1", "M823 S120 W1 K1"):
+        with pytest.raises(LinkError):
+            f(bad)
+
+
+@pytest.mark.parametrize("mode,reply", [("silent", "ok NONE"), ("short", "ok GARBLED"), ("extra", "ok GARBLED")])
+def test_a_wrong_count_of_shapes_is_refused(camera, mode, reply):
+    assert camera(mode)("M823 S120 W1") == [reply]
+
+
+def test_shapes_come_back_as_places_on_the_machine(make_rig):
+    rig = make_rig(speed=5000, caps=CAPS + ("shapes",), stock_camera=True).ready()
+    rig.world.marks = [(20, 30)]
+    x, y = rig.world.on_bed(20, 30)
+    for wide in (True, False):
+        seen, = rig.machine.look_for_shapes(x - 2, y + 1, wide)["shapes"]
+        assert (seen["x"], seen["y"], seen["width"]) == (pytest.approx(x, abs=.01), pytest.approx(y, abs=.01), 1)
+    assert rig.machine.look_for_shapes(300, 300)["shapes"] == []
+    with pytest.raises(MachineError, match="cannot look for shapes"):
+        make_rig(speed=5000, caps=CAPS, stock_camera=True).ready().machine.look_for_shapes(1, 1)
+
+
 # -- the sums
 def test_fit_finds_shift_and_turn():
     lies = {"x": .3, "y": -.2, "turn": 1.5}

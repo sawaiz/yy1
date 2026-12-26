@@ -95,6 +95,10 @@ Whether the camera ever really sends such answers isn't known. In our tests it s
 
 ## What ours does
 
+**Zoom:** the close view is the camera's zoom, twice the scale of the wide one. `M823` runs the `03` search in either view and returns every
+bright shape with its size, which may suit pads and holes better than the mark search. NeoDen only uses it in the wide view. **Not tried on the
+real camera yet.**
+
 Written in firmware 0.8 (`M822`) and the Pi service (`yy1/marks.py`). **It found three real marks on 26 December** ([result](REAL_TESTS.md#board-marks-with-the-down-camera)). Correcting parts by them has only run in simulation. Loose parts are not done yet.
 
 At every start and resume of a job:

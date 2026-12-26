@@ -47,7 +47,7 @@ The square carrier, its V-cuts and marks are not in the design. About 70 x 70 mm
 The Load page lists what still has to go in, suggests a free slot that takes the tape, and shows how to fit it.
 
 - **Slot 13 holds KT-0603R red 0603 LEDs. This board needs 0402 LEDs**, so slot 13 is for practice only.
-- **0402 parts usually sit 2 mm apart, but the needle pulls 4 mm.** Every second part is skipped, so load at least twice as many: 180 LEDs plus spares.
+- **The needle pulls each tape by its own spacing**, so no parts are skipped. The three 0402 LED reels have parts 4 mm apart; the 10k, 100 nF and 1 µF tapes have them 2 mm apart. Load 90 LEDs plus spares.
 - The STM8 comes on a tray: use the [printed one](../hardware/chip-tray/README.md) as slot 53.
 
 ## C. Three resistors on sticky tape

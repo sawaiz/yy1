@@ -311,5 +311,5 @@ class Panel:
         tip = 1 if len(done) == len(needs) else 0 if tape else 2
         return {"slot": n["slot"], "load_count": "%d of %d loaded" % (len(done), len(needs)),
                 "tape": round(n["angle"] / 90) % 4 if tape else None, "load_part": n["part"], "load_value": "%s, %d needed" % (n["footprint"], n["count"]) + (", %d left" % n["left"] if n["left"] is not None else ""),
-                "load_kind": "Tape, %g mm for each part" % n["advance"] if tape else "Tray", "load_turn": "Turned %g degrees" % n["angle"], "load_tip": tip,
+                "load_kind": "Tape, %g mm for each part" % (n["tape"]["pitch"] or 4) if tape else "Tray", "load_turn": "Turned %g degrees" % n["angle"], "load_tip": tip,
                 "slots": t.slots(done, {x["slot"] for x in needs}, None if n["loaded"] else n["slot"])}

@@ -23,6 +23,43 @@ What you enter yourself is remembered for the next reel of the same part.
 
 [Maker's sheet at JLCPCB](https://jlcpcb.com/partdetail/2632-KT_0603R/C2286) · ![Reel in slot 13](images/yy1-1645-slot-13-reel.jpg)
 
+### The 0402 tapes
+
+| Part | Tape | Between parts | Cathode | Source |
+|---|---|---|---|---|
+| BL-HUB37A red LED | 8 mm, embossed plastic | 4 mm, read from the drawing | Towards the holes | Bright LED sheet ver. 1.0 |
+| TZ-P2-0402YT yellow LED | 8 mm, embossed plastic | 4 mm | Towards the holes | TUOZHAN sheet |
+| XL-1005UGC green LED | 8 mm, embossed plastic | 4 mm | Towards the holes | XINGLIGHT sheet |
+| 0402WGF resistors | 8 mm, paper | **2 mm** | | UNI-ROYAL V.3 |
+| CL05B104KO5, CL05A105KA5 | 8 mm, paper | **2 mm** | | Samsung MLCC catalogue, 2015 |
+
+No sheet names a tape colour, so the drawings show the usual one and say so. Check the first LED's green mark before a job.
+
+## How far the needle pulls
+
+By the tape's own spacing, so no part is skipped. Sprocket holes are 4 mm apart on every tape:
+
+| Parts apart | What the needle does |
+|---|---|
+| 2 mm | Pulls 2 mm. The holes are then halfway, so every second pull starts 2 mm further on |
+| 4, 8 or 12 mm | One pull of that length |
+| 16 mm and more | Several pulls of 8 mm |
+
+NeoDen's firmware does the same **[read from its code]**. Ours remembers across restarts whether a 2 mm tape stands halfway. If the tape was
+moved by hand, press **Hole: at needle** beside the slot to switch it: started at the wrong place, the needle comes down on the tape
+between two holes. If nobody has said what is in a slot, its usual advance from the setup is used. **Only run in simulation so far.**
+
+## Parts you have
+
+The Load page also lists parts that were bought, whether or not they are in the machine. Paste an LCSC order with its heading to add one.
+
+- **Search** by any words: LCSC number, maker, part number, description, package. `shelf` leaves out what is loaded.
+- **Choosing a reel:** *Load this* offers the parts that fit. Resistors and capacitors need the same value and size. LEDs are never chosen
+  for you, because the colour is your decision.
+- **Count:** everything you own of a part, loaded or not. The machine takes off each part it feeds or picks.
+- Agents can search (`find_parts`, or `GET /api/stock?q=`) but not change anything.
+- The list stays on the Pi, in `stock.json`. It is not in this repository.
+
 ## Which slot takes which tape
 
 | Slots | Widest tape | Based on |

@@ -306,7 +306,7 @@ static bool cam_wide, cam_lit, head_light = true;
 
 static float mark[8][2];
 static int marks;
-static uint8_t head_frame[8], head_reply[40];
+static uint8_t head_frame[8], head_reply[256];
 static unsigned head_fill, head_length, head_exposure;
 static uint32_t head_due, head_view_at;
 static bool head_wide = true;
@@ -353,6 +353,27 @@ head_tx(uint8_t byte)
             head_due = ms + 200;
             break;
         }
+        break;
+    case 0x03: {                                /* a count, then twelve bytes for each shape in view */
+        double scale = head_wide ? 1250 : 2500, reach = head_wide ? 9.4 : 4.7;
+        unsigned n = 0;
+        if (!head_light || cam_lit || head_exposure != (head_wide ? 200u : 100u) || !strcmp(camera, "silent"))
+            break;
+        for (int i = 0; i < marks; i++) {
+            double x = mark[i][0] - at[M_X] / 160.0, y = mark[i][1] - (368 - at[M_YL] / 160.0);
+            unsigned v[6] = { (unsigned)(12000.5 + x * scale), (unsigned)(12000.5 - y * scale), (unsigned)scale, (unsigned)scale, 0, 127 };
+            if (x < -reach || x > reach || y < -reach || y > reach)
+                continue;
+            for (int k = 0; k < 6; k++) {
+                head_reply[1 + 12 * n + 2 * k] = (uint8_t)v[k];
+                head_reply[2 + 12 * n + 2 * k] = (uint8_t)(v[k] >> 8);
+            }
+            n++;
+        }
+        head_reply[0] = (uint8_t)n;
+        head_length = 1 + 12 * n - !strcmp(camera, "short") + !strcmp(camera, "extra");
+        head_due = ms + 200;
+    }
     }
 }
 

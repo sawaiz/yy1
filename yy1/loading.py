@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import tapes
 from .machine import MachineError
+from .stock import Stock, suits
 from .store import read_json, write_json
 
 
@@ -15,27 +16,33 @@ class Loading:
         self.cfg, self.path = cfg, Path(path) if path else None
         self._lock = threading.Lock()
         self.loaded = {}                      # slot: {"part", "footprint", "left", "note", "tape"}; left is None if nobody counted
+        self.shifted = set()                  # slots whose next sprocket hole is 2 mm further on, see Machine.feed
         self.used = {}                        # tray slot: pockets emptied
         self.wanted = []                      # {"part", "footprint", "count", "note"}: to load, whether or not a job needs it yet
         self.tapes = {}                       # "part|footprint": tape details a person gave, for the next reel
         self.ready = lambda slot: True        # whether a slot's position is known
+        self.stock = Stock(self.path and self.path.with_name("stock.json"))
         if self.path:
             saved = read_json(self.path, {})
             slots = saved.get("slots", {k: v for k, v in saved.items() if k.isdigit()})     # older files had only the slots
             self.loaded = {int(k): {"left": None, "note": "", "tape": None, **v} for k, v in slots.items()}
             self.used = {int(k): v for k, v in saved.get("used", {}).items()}
+            self.shifted = {int(s) for s in saved.get("shifted", ())}
             self.wanted, self.tapes = saved.get("wanted", []), saved.get("tapes", {})
 
     def attach(self, machine):
         """Count what the machine takes, and tell it which tray pockets were already empty."""
         machine.used.update({slot: n for slot, n in self.used.items() if slot in self.cfg.feeders})
-        machine.on_stock = self.taken
+        machine.on_stock, machine.pitch = self.taken, self.pitch
+        machine.shifted, machine.on_shift = self.shifted, self.save
         if machine.setup and not machine.link.simulated:
             self.ready = machine.setup.slot_ready
 
     def taken(self, slot, count, used):
         with self._lock:
             entry = self.loaded.get(slot)
+            if entry:
+                self.stock.take(entry.get("stock"), count)
             if self.cfg.feeders[slot].kind != "tape":
                 self.used[slot] = used
             elif entry and entry["left"] is not None:
@@ -51,14 +58,33 @@ class Loading:
             return f.rows * f.columns - self.used.get(slot, 0)
         return (self.loaded.get(slot) or {}).get("left")
 
+    def pitch(self, slot):
+        """How far apart the parts are on the tape in a slot, or None if nobody said what it holds."""
+        v = self.loaded.get(slot)
+        return v and tapes.describe(v["part"], v["footprint"], v["note"], v["tape"])["pitch"]
+
+    def set_needle(self, slot, shifted):
+        """Where the next sprocket hole is: at the needle's stored place, or 2 mm further on."""
+        if slot not in self.loaded or self.pitch(slot) != 2:
+            raise MachineError("slot %d has no tape with parts 2 mm apart" % slot)
+        with self._lock:
+            (self.shifted.add if shifted else self.shifted.discard)(slot)
+            self._save()
+
+    def save(self):
+        with self._lock:
+            self._save()
+
     def _save(self):
         if self.path:
-            write_json(self.path, {"slots": self.loaded, "used": self.used, "wanted": self.wanted, "tapes": self.tapes})
+            write_json(self.path, {"slots": self.loaded, "used": self.used, "shifted": sorted(self.shifted), "wanted": self.wanted, "tapes": self.tapes})
 
-    def set(self, slot, part, footprint="", left=None, note=None, tape=None):
+    def set(self, slot, part, footprint="", left=None, note=None, tape=None, stock=None):
         """Say what is in a slot. Without a count or note, the old ones stay if the part is the same."""
         if slot not in self.cfg.feeders:
             raise MachineError("no feeder %s in the config" % slot)
+        if stock and stock not in self.stock.items:
+            raise MachineError("no part %s in the library" % stock)
         with self._lock:
             old = self.loaded.get(slot, {})
             same = (old.get("part"), old.get("footprint")) == (part, footprint)
@@ -66,15 +92,39 @@ class Loading:
                 left = old["left"]
             if note is None:
                 note = old.get("note", "") if same else ""
+            if not same or tape:
+                self.shifted.discard(slot)        # a new tape goes in with a hole at the needle's place
+            stock = stock or (old.get("stock") if same else None)
             key = "%s|%s" % (part, footprint)
-            known = (old.get("tape") if same else None) or self.known_tape(part, footprint)
+            known = (old.get("tape") if same and stock == old.get("stock") else None) or self.known_tape(part, footprint, stock)
             if tape:
                 known = self.tapes[key] = {**(known or {}), **tape}
             self.loaded[slot] = {"part": part, "footprint": footprint, "left": left, "note": note, "tape": known}
+            if stock:
+                self.loaded[slot]["stock"] = stock
             self._save()
 
-    def known_tape(self, part, footprint):
+    def known_tape(self, part, footprint, stock=None):
+        """What is known about the reel. With a library part, that part's own tape, whatever a job calls it."""
+        item = self.stock.items.get(stock)
+        if item:
+            return self.tapes.get("%s|%s" % (item["mpn"], item["footprint"])) or tapes.from_datasheet(item["mpn"])
         return self.tapes.get("%s|%s" % (part, footprint)) or tapes.from_datasheet(part)
+
+    def holds(self, slot, part, footprint):
+        """Is this what a person said is in the slot? A library reel also counts under the name a job gives it."""
+        there = self.loaded.get(slot)
+        if not there:
+            return False
+        item = self.stock.items.get(there.get("stock"))
+        return (there["part"], there["footprint"]) == (part, footprint) or bool(item) and suits(item, part, footprint) == "same"
+
+    def reels(self, part, footprint, stock=None):
+        """Library parts that could be loaded for this, each with its own tape."""
+        there = {v.get("stock") for v in self.loaded.values()}
+        found = self.stock.options(part, footprint)
+        return [{**o, "loaded": o["id"] in there, "tape": tapes.describe(o["description"], o["footprint"], "", self.known_tape(part, footprint, o["id"]))}
+                for o in found if not stock or o["id"] == stock]
 
     def want(self, items):
         """Replace the list of parts to load."""
@@ -116,23 +166,24 @@ class Loading:
             problem = None if n["kind"] != "tape" else self.fits(n["slot"], tape)
             if n["holds"]:
                 problem = "it holds " + n["holds"]["part"]
-            out.append({**{k: n[k] for k in ("part", "footprint", "count", "kind", "slot", "conflict")}, "note": "", "tape": tape, "problem": problem,
+            out.append({**{k: n[k] for k in ("part", "footprint", "count", "kind", "slot", "conflict")}, "note": "", "tape": tape, "problem": problem, "reels": self.reels(n["part"], n["footprint"]) if n["kind"] == "tape" else [],
                         "free": self.free(tape, taken) if n["kind"] == "tape" else [], "job": True})
         listed, given = {(n["part"], n["footprint"]) for n in needs} | there, set()
         for w in self.wanted:
             if (w["part"], w["footprint"]) in listed:
                 continue
-            tape = tapes.describe(w["part"], w["footprint"], w["note"], self.known_tape(w["part"], w["footprint"]))
+            tape = tapes.describe(w["part"], w["footprint"], w["note"], self.known_tape(w["part"], w["footprint"], w.get("stock")))
             free = self.free(tape, taken)
             slot = next((s for s in free if s not in given), free[0] if free else None)     # each part its own slot
             given.add(slot)
-            out.append({**w, "kind": "tape", "conflict": False, "slot": slot, "tape": tape,
+            out.append({**w, "kind": "tape", "conflict": False, "slot": slot, "tape": tape, "reels": self.reels(w["part"], w["footprint"], w.get("stock")),
                         "problem": None if free else "No free slot takes %g mm tape" % (tape.get("width") or 8), "free": free, "job": False})
         return out
 
     def clear(self, slot):
         with self._lock:
             self.loaded.pop(slot, None)
+            self.shifted.discard(slot)
             self._save()
 
     def needs(self, job):
@@ -144,13 +195,13 @@ class Loading:
             f = self.cfg.feeders[p.feeder]
             entry = slots.setdefault(p.feeder, {
                 "slot": p.feeder, "part": p.comment, "footprint": p.footprint, "count": 0, "to_go": 0, "nozzle": p.head or 1,
-                "kind": f.kind, "angle": f.angle, "advance": abs(f.drag), "conflict": False})
+                "kind": f.kind, "angle": f.angle, "conflict": False})
             entry["count"] += 1
             entry["to_go"] += i >= job.index
             entry["conflict"] |= (p.comment, p.footprint) != (entry["part"], entry["footprint"])
         for entry in slots.values():
             there = self.loaded.get(entry["slot"], {})
-            entry["loaded"] = (there.get("part"), there.get("footprint")) == (entry["part"], entry["footprint"])
+            entry["loaded"] = self.holds(entry["slot"], entry["part"], entry["footprint"])
             entry["left"] = self.left(entry["slot"]) if entry["loaded"] else None
             entry["note"] = there.get("note", "") if entry["loaded"] else ""
             entry["tape"] = tapes.describe(entry["part"], entry["footprint"], entry["note"],
@@ -178,8 +229,8 @@ class Loading:
             f = self.cfg.feeders.get(slot)
             if f:
                 v = self.loaded[slot]
-                others.append({"slot": slot, **v, "tape": tapes.describe(v["part"], v["footprint"], v["note"], v["tape"]), "left": self.left(slot), "kind": f.kind, "angle": f.angle, "advance": abs(f.drag)})
+                others.append({"slot": slot, **v, "tape": tapes.describe(v["part"], v["footprint"], v["note"], v["tape"]), "left": self.left(slot), "kind": f.kind, "angle": f.angle})
         return {"job": job.id if job else None, "needs": needs, "others": others, "slots": sorted(self.cfg.feeders),
-                "to_load": self.to_load(needs), "wanted": self.wanted,
-                "sides": {str(s): {**self.side(s), "width": f.width, "advance": abs(f.drag)} for s, f in sorted(self.cfg.feeders.items())},
+                "to_load": self.to_load(needs), "wanted": self.wanted, "shifted": sorted(self.shifted),
+                "sides": {str(s): {**self.side(s), "width": f.width} for s, f in sorted(self.cfg.feeders.items())},
                 "loaded": {str(k): v for k, v in sorted(self.loaded.items())}}
