@@ -131,7 +131,8 @@ def slots(loaded, needed, current=None):
 
 def example():
     """Made-up values that fill every page."""
-    return dict(state=2, arm=1, banner="nrf9151-board.csv", time_left="6 min", count="32/49", done_at="14:38", progress=progress(32, 49),
+    return dict(setup_name="1/16   Depth from level to bare bed", setup_value="12.5", setup_help="Range 0.01 to 20.3",
+                queue_active="Running board A", queue_item="1/2   Board B", queue_info="Ready", state=2, arm=1, banner="nrf9151-board.csv", time_left="6 min", count="32/49", done_at="14:38", progress=progress(32, 49),
                 rejects="1 thrown away", part="U1  nRF9151", where="Slot 53, nozzle 2", step="Checking with the camera", check="Size 12.1 x 11.0 mm, good", main=1,
                 next1="C14  100 nF", next2="C15  100 nF", next3="R7  10 k", next1_slot="14", next2_slot="14", next3_slot="13",
                 load_count="3 of 7 loaded", slot="14", load_part="100 nF", load_value="C0402, 12 needed", load_kind="Tape, 2 mm for each part", load_turn="Turned 90 degrees",
@@ -140,6 +141,6 @@ def example():
                 address="http://yy1.local", wifi="Connected", shake_text="Homes first, then counts down 10 seconds.", mainboard="Our firmware 0.6", agent=1,
                 problem=1, detail1="Right size not seen often enough. The part is still held.", detail2="32 of 49 placed, about 6 min left",
                 expected="12.1 x 11.1 mm", measured="8.4 x 3.0 mm", holding="2, has a part", discard=2, retry=1, reason="Stopped from the touchscreen",
-                boot_time="0:42", boot_version="Firmware 0.8, last start: power", lamp_headline=0, boot_headline="Starting the controller",
+                boot_time="0:42", boot_version="Firmware 0.9, last start: power", lamp_headline=0, boot_headline="Starting the controller",
                 boot_advice="This usually takes a minute or two. Nothing moves until it's ready.", lamp_board=1, boot_board="Ready", lamp_needle=1, boot_needle="Up",
                 lamp_part=0, boot_part="None held", lamp_camera=1, boot_camera="Heard", lamp_controller=0, boot_controller="Pi is on, starting its software")

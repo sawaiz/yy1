@@ -183,6 +183,11 @@ words(int item, uint8_t *lamp)
         return "Down: don't move the head";
     case SCREEN_PART:
         *lamp = machine_part_held() ? LAMP_AMBER : LAMP_GREY;
+        if (gone) {
+            char *p = say(made, hal_in(IN_NO_PART1) ? "1 empty   " : "1 held   ");
+            say(p, hal_in(IN_NO_PART2) ? "2 empty" : "2 held");
+            return made;
+        }
         return machine_part_held() ? "Held by vacuum" : "None held";
     case SCREEN_CAMERA:
         if (camera_heard(CAM_UP))
@@ -190,6 +195,12 @@ words(int item, uint8_t *lamp)
         *lamp = LAMP_GREY;
         return "Not heard yet";
     case SCREEN_CONTROLLER:
+        if (gone && (machine_pump_on() || machine_valve_on(0) || machine_valve_on(1))) {
+            uint32_t left = proto_off_seconds();
+            *lamp = LAMP_AMBER;
+            number(say(number(say(made, "Vacuum off in "), left / 60, 1), ":"), left % 60, 2);
+            return made;
+        }
         if (online)
             return "Connected";
         *lamp = gone || setup || late ? LAMP_AMBER : LAMP_GREY;

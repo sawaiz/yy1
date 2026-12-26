@@ -115,8 +115,9 @@ A control console: black, thin lines, dark green for the main action and for pro
 
 ### How it works
 
-- **Pages** 40 to 48, with their pressed looks as pictures 60 to 68. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
+- **Pages** 40 to 50, with their pressed looks as pictures 60 to 70. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
   `5A00 0039` to register `0xDE` selects our pictures; `5A00 0020` selects NeoDen's. After a power cycle the display uses NeoDen's again.
+- **Page version** lives in the last eight bytes of file 59, after the picture data. The Pi reads this marker each time it takes the display. The marker identifies the page release. It cannot detect damage to an individual font, button or field file.
 - **Fields and buttons** are added to files 14 and 13. All of NeoDen's entries stay as they were. The display reads these two files only when it
   starts, so it needs a restart: `5A A5 07 82 0004 55AA 5AA5`.
 - **Fixed words, states and large numbers** are pictures, so they are smooth. Names, measurements and other live text are
@@ -179,7 +180,7 @@ serial even with damaged pages, because its own system is separate, but that has
 | Any layout, colours, labels, icons | Yes. A page picture is 40 to 100 KB, about 5 to 10 s to load |
 | Live text, numbers, bars, maps, outlines, curves | Yes |
 | Buttons, number and text entry, sliders, popups | Yes. Buttons are tested, the others are used by NeoDen's pages |
-| Room | Seven pages with pressed looks fill 67% of files 57 to 59, the icons 84% of file 61, and the letters up to 84% of files 18 to 21. More fits in blank files or if NeoDen pages are given up |
+| Room | Eleven pages with pressed looks fill about 90% of files 57 to 59, the icons 84% of file 61, and the letters up to 84% of files 18 to 21. More fits in blank files or if NeoDen pages are given up |
 | A small camera picture | Probably: the display can show a JPEG from its memory. A 20 KB one takes about 2 s at 115200 baud, 0.3 s at 806400. Not tried |
 | Live video | No |
 

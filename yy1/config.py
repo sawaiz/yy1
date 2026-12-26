@@ -5,9 +5,10 @@ down-looking camera points; nozzles and needle are offsets from it.
 
 The defaults describe the SIMULATED machine only. The axis ranges come from
 the community firmware, everything else is a placeholder that has to be
-measured on the real YY1. A serial link refuses to start until a config file
-says `calibrated = true`.
+measured on the real YY1. The service verifies the saved touchscreen
+measurements before arming.
 """
+import math
 import tomllib
 from dataclasses import dataclass, field, fields
 
@@ -24,6 +25,7 @@ class Feeder:
     rows: int = 1
     pitch_x: float = 0.0
     pitch_y: float = 0.0
+    surface: float = 0.0
 
 
 def default_feeders():
@@ -52,6 +54,8 @@ class Config:
     up_camera: tuple = (60.0, 350.0)
     waste: tuple = (170.0, 350.0)
     board_origin: tuple = (110.0, 100.0)
+    board_height: float = 0.0
+    pin1: dict = field(default_factory=dict)  # footprint -> verified local x,y from centre
     board_size: tuple = (160.0, 200.0)
     settle_s: float = 0.15
     max_correction_mm: float = 1.5
@@ -103,7 +107,16 @@ def load(path=None):
     if unknown:
         raise ValueError("unknown config keys: " + ", ".join(sorted(unknown)))
     for key, value in data.items():
-        if key == "feeders":
+        if key == "calibrated":
+            continue  # legacy flag cannot establish that the geometry was measured
+        if key == "pin1":
+            if not isinstance(value, dict) or any(
+                not isinstance(v, list) or len(v) != 2 or any(type(x) not in (int, float) or not math.isfinite(x) for x in v)
+                for v in value.values()
+            ):
+                raise ValueError("pin1 needs X and Y offsets for each footprint")
+            value = {k.upper(): tuple(v) for k, v in value.items()}
+        elif key == "feeders":
             value = {int(slot): Feeder(**spec) for slot, spec in value.items()}
         elif key == "nozzle_offsets":
             value = {int(n): tuple(xy) for n, xy in value.items()}

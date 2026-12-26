@@ -15,6 +15,7 @@ import math
 import re
 import secrets
 import threading
+from .setup import RELEASE
 import time
 
 from . import shake
@@ -80,8 +81,10 @@ def operation(method):
     """One operation at a time, armed only, never carried on past a stop."""
     @functools.wraps(method)
     def wrapper(self, *args, **kwargs):
+        self.manual_allowed()
         self.refuse_while_shaking()      # nothing may wait behind the test and then move by surprise
         with self._lock:
+            self.manual_allowed()
             outermost = self._depth == 0
             if outermost:
                 self._epoch = self._stops
@@ -113,9 +116,12 @@ def finite(**values):
 
 
 class Machine:
-    def __init__(self, cfg, link, camera=None, show_code=None, rack_file=None):
-        if not link.simulated and not cfg.calibrated:
-            raise MachineError("a real machine needs a measured config with calibrated = true")
+    def __init__(self, cfg, link, camera=None, show_code=None, rack_file=None, setup=None):
+        self.setup = setup
+        self.job_owner = None
+        self.screen_version = RELEASE if link.simulated else None
+        if not link.simulated and not cfg.calibrated and setup is None:
+            raise MachineError("a real machine needs calibrated geometry from touchscreen setup")
         self.cfg, self.link, self.camera = cfg, link, camera
         self.caps = link.capabilities()
         if camera is None and "upcam" in self.caps:
@@ -184,8 +190,24 @@ class Machine:
             self._new_code()              # a code works once
             self.arm_by_person("with the code")
 
+    def manual_allowed(self):
+        if self.job_owner and self.job_owner is not threading.current_thread():
+            raise MachineError("Pause and wait for the current part to finish")
+
+    def readiness(self):
+        versions = {"service": RELEASE, "firmware": RELEASE if self.link.simulated else getattr(self.link, "firmware", None),
+                    "screen": self.screen_version}
+        errors = [f"{k} {v or 'unreadable'} (need {RELEASE})" for k, v in versions.items() if v != RELEASE]
+        if self.setup and not self.link.simulated and not self.setup.ready:
+            errors.append(self.setup.error())
+        return {"versions": versions, "errors": errors}
+
     def arm_by_person(self, where):
         """Only for a control that a person used. Callers must make sure an agent cannot reach it."""
+        if self.setup and not self.link.simulated:
+            errors = self.readiness()["errors"]
+            if errors:
+                raise MachineError(", ".join(errors))
         if not self.connected:
             raise MachineError("the main board isn't answering")
         self._last_used = time.monotonic()
@@ -255,6 +277,8 @@ class Machine:
 
     def _link_down(self, reason):
         if self.connected:
+            if not self.link.simulated:
+                self.screen_version = None
             self.connected = False
             self.homed = False
             self.stopped = reason
@@ -264,6 +288,7 @@ class Machine:
     def _link_back(self):
         try:
             self.link.resync()
+            self.caps = self.link.capabilities()
         except LinkError:
             return
         with self._lock:
@@ -322,7 +347,7 @@ class Machine:
         self.link.close()
 
     def status(self):
-        return {"simulated": self.link.simulated, "armed": self.armed, "homed": self.homed,
+        return {"readiness": self.readiness(), "simulated": self.link.simulated, "armed": self.armed, "homed": self.homed,
                 "busy": self._depth > 0, "doing": self.doing, "stopped": self.stopped,
                 "agent_allowed": self.agent_allowed, "last_look": self.last_look, "position": dict(self.position),
                 "actuators": dict(self.actuators),
@@ -542,10 +567,10 @@ class Machine:
             self.log("retry", "nothing picked from feeder %d (attempt %d)" % (slot, attempt))
         raise PickFailed("feeder %d: no part after %d attempts" % (slot, self.cfg.pick_attempts))
 
-    def inspect(self, nozzle, footprint=None, angle=0.0):
+    def inspect(self, nozzle, footprint=None, angle=0.0, identity=None):
         """Measure a held part, and remember what was seen for the screens."""
         size = self.cfg.footprints.get(str(footprint or "").upper())
-        look = {"nozzle": nozzle, "footprint": footprint, "angle": angle, "expected": size, "verdict": "looking"}
+        look = {**(identity or {}), "samples": [], "nozzle": nozzle, "footprint": footprint, "angle": angle, "expected": size, "verdict": "looking"}
         try:
             seen = self._inspect(nozzle, footprint, angle, look)
         except VisionRejected as error:
@@ -572,6 +597,8 @@ class Machine:
         if not part:
             raise MachineError("nozzle %d holds nothing" % nozzle)
         self.last_look = look
+        if isinstance(self.camera, StockUpCamera):
+            self.camera.samples = look["samples"]
         if not self.camera:
             raise MachineError("no camera link yet")
         size = self.cfg.footprints.get(str(footprint or "").upper())
@@ -585,6 +612,8 @@ class Machine:
             self._require_armed()
             try:
                 seen = self.camera.inspect(nozzle, size, angle)
+                if not isinstance(self.camera, StockUpCamera):
+                    look["samples"].append({"threshold": None, "size": seen.get("size"), "x": seen["x"], "y": seen["y"], "turn": wrap(seen["angle"] - angle)})
             except CameraError as error:
                 raise MachineError("up-camera: %s" % error) from error
             except Rejected as error:
@@ -711,8 +740,10 @@ class Machine:
 
     def confirm_nozzles(self, fitted, places):
         """What a person saw on both heads and in the holder. Callers must keep agents out."""
+        self.manual_allowed()
         rack = self._need_rack()
         with self._lock:
+            self.manual_allowed()
             if any(self.held.values()):
                 raise MachineError("a part is still held")
             unfinished = rack.moving
@@ -729,6 +760,7 @@ class Machine:
 
     def nozzle_checked(self):
         """A person looked, and the last change went well."""
+        self.manual_allowed()
         rack = self._need_rack()
         if rack.check:
             rack.checked()
@@ -736,6 +768,7 @@ class Machine:
 
     def free_head(self):
         """Motors off, so that a person can lift a nozzle out of the holder."""
+        self.manual_allowed()
         rack = self._need_rack()
         if not rack.moving or self.armed:
             raise MachineError("only after a nozzle change was stopped")
@@ -829,6 +862,7 @@ class Machine:
 
     def start_shake(self):
         """Strokes in several directions for a person to film. Returns at once. Use JobRunner.shake, which also looks at the jobs."""
+        self.manual_allowed()
         self.refuse_while_shaking()
         if not self._lock.acquire(timeout=1):
             raise MachineError("the machine is busy")
@@ -989,6 +1023,7 @@ class Machine:
         return x + dx, y + dy
 
     def reload_feeder(self, slot):
+        self.manual_allowed()
         self._feeder(slot)
         with self._lock:
             self.used[slot] = 0

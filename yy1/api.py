@@ -251,7 +251,7 @@ def build_mcp(machine, jobs, loading, library, records):
 
     def from_kicad(name, positions, groups, marks, inches):
         groups = [g.model_dump() for g in groups]
-        job = jobs.load(name, library.build(positions, groups, marks, inches, loading))
+        job = jobs.load(name, library.build(positions, groups, marks, inches, loading), kicad=True)
         library.remember(groups)
         return job.as_dict()
     mcp.from_kicad = from_kicad
@@ -305,7 +305,7 @@ class Guard:
                     scope, receive, send)
             path = scope["path"].rstrip("/")
             if agent and path.startswith("/api") and scope["method"] != "GET" and path != "/api/stop":
-                if path in self.people_only or not self.machine.agent_allowed:
+                if path in self.people_only or path.startswith("/api/loading/") or not self.machine.agent_allowed:
                     return await JSONResponse({"error": "only a person may do this"}, 403)(
                         scope, receive, send)
             length = headers.get(b"content-length", b"0")
@@ -355,9 +355,15 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     def page():
         return PAGE.read_text()
 
+    @app.get("/api/setup")
+    def setup_summary():
+        return machine.setup.summary() if machine.setup else {"ready": True, "fields": []}
+
     @app.get("/api/status")
     def status():
-        return {**machine.status(), "stock": loading.warnings(jobs.current()), "jobs": [j.as_dict() for j in list(jobs.jobs.values())]}
+        current = jobs.current()
+        return {**machine.status(), "current_job": current.id if current else None, "next_job": jobs.next_id,
+                "stock": loading.warnings(jobs.current()), "jobs": [j.as_dict() for j in list(jobs.jobs.values())]}
 
     @app.get("/api/events")
     def events(after: int = 0):
@@ -391,12 +397,16 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
 
     @app.post("/api/loading/{slot}")
     def set_loaded(slot: int, b: Loaded):
-        loading.set(slot, b.part, b.footprint, b.left)
+        with jobs._lock:
+            machine.manual_allowed()
+            loading.set(slot, b.part, b.footprint, b.left)
         return loading.as_dict(jobs.current())
 
     @app.delete("/api/loading/{slot}")
     def clear_loaded(slot: int):
-        loading.clear(slot)
+        with jobs._lock:
+            machine.manual_allowed()
+            loading.clear(slot)
         return loading.as_dict(jobs.current())
 
     # async on purpose: it must not wait for a free worker thread.
@@ -488,7 +498,12 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
 
     @app.get("/api/jobs/{job_id}")
     def job(job_id: int):
-        return jobs.get(job_id).as_dict(detail=True)
+        detail = jobs.get(job_id).as_dict(detail=True)
+        for part in detail["placements"]:
+            package = part["footprint"].upper()
+            part["size"] = machine.cfg.footprints.get(package)
+            part["pin1"] = machine.cfg.pin1.get(package)
+        return {**detail, "board_size": machine.cfg.board_size}
 
     @app.post("/api/kicad")
     def read_kicad(b: KiCad):
@@ -516,8 +531,8 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
 
     @app.post("/api/jobs/{job_id}/{action}")
     def act(job_id: int, action: str):
-        if action not in ("start", "pause", "cancel", "skip"):
-            raise MachineError("action must be start, pause, skip or cancel")
+        if action not in ("start", "pause", "cancel", "skip", "select", "retry_save"):
+            raise MachineError("action must be start, pause, skip, cancel, select or retry_save")
         return getattr(jobs, action)(job_id).as_dict()
 
     app.mount("/", mcp_app)          # serves /mcp

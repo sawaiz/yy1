@@ -35,7 +35,7 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Pi mount | [Designed](#3d-models-and-printed-parts) and sliced; not fitted yet |
 | Down-camera (board marks), Wi-Fi inside the display | Not built |
 
-378 automated tests cover the simulated parts. [Real machine results](docs/REAL_TESTS.md) are kept separately.
+The [0.9 operator controls](docs/DESIGN.md#decisions-26-december-2026) have been tested in simulation. [Real machine results](docs/REAL_TESTS.md) are kept separately.
 
 ## How it fits together
 
@@ -270,8 +270,7 @@ The simulator needs Python 3.11 or later and no hardware:
     .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
     .venv/bin/python -m yy1 --sim --sim-speed 5
 
-Open http://127.0.0.1:8010. Your access token is in `~/.config/yy1/token` (or set `YY1_TOKEN`). Add `examples/nrf9151.csv` or a [KiCad position file](docs/JOBS.md#kicad-files), then follow
-the main button: arm, home, start.
+Open http://127.0.0.1:8010. Your access token is in `~/.config/yy1/token` (or set `YY1_TOKEN`). Add `examples/nrf9151.csv` or a [KiCad position file](docs/JOBS.md#kicad-files), then [review the board](docs/JOBS.md#running-a-job) and confirm the required slots on **Load**. Arm, home and start.
 
 - `--data FOLDER` keeps jobs, counts and measurements after a restart. Without it the simulator forgets them.
 - `--sim-camera stock` imitates the real cameras.
@@ -289,6 +288,10 @@ Never give an agent your own token. An agent that runs under your account on the
 
 **Run the tests:** `.venv/bin/python -m pytest`. The firmware tests need `make` and a C compiler. Two more run the ARM
 build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
+
+For the optional browser checks, run `.venv/bin/python tests/browser_check.py --capture firmware/build/browser`.
+Copy the resulting folder to Chimera and run `python browser_check.py` from it with Playwright and Edge available.
+The test uses simulated API responses at mobile and desktop widths and checks that previewing the board sends no commands.
 
 ### Safety rules
 

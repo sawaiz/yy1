@@ -28,6 +28,8 @@ def again(rig, folder):
     """The service starts again; the main board and the parts stay as they were."""
     machine = Machine(rig.cfg, rig.board, SimCamera(rig.board), rig.codes.append)
     loading = Loading(rig.cfg, folder / "loaded.json")
+    from conftest import confirm_example
+    confirm_example(loading)
     loading.attach(machine)
     return machine, JobRunner(machine, folder / "jobs", loading=loading)
 
@@ -163,7 +165,7 @@ def test_nozzle_plan_is_not_made_twice(make_rig):
     assert back.nozzles == job.nozzles and back.nozzle_for(3, 1) == ("CN065", 2)
 
 
-def test_full_card_does_not_stop_a_job(make_rig, tmp_path, monkeypatch):
+def test_full_card_pauses_a_job(make_rig, tmp_path, monkeypatch):
     rig = make_rig(speed=5000).ready()
     machine, runner = again(rig, tmp_path)
     ready(machine)
@@ -172,9 +174,12 @@ def test_full_card_does_not_stop_a_job(make_rig, tmp_path, monkeypatch):
         raise OSError(28, "No space left on device")
     monkeypatch.setattr("yy1.jobs.write_json", full)
     job = runner.load("board", EXAMPLE)
+    assert job.problem == "save" and not rig.world.placed
+    monkeypatch.undo()
+    runner.retry_save(job.id)
+    assert job.state == "ready" and not rig.world.placed
     runner.start(job.id)
-    assert wait_for(lambda: job.state in IDLE) and job.state == "done"
-    assert any("could not be saved" in e["message"] for e in machine.events)
+    assert wait_for(lambda: job.state == "done")
     machine._closing.set()
 
 
@@ -204,6 +209,8 @@ def test_killing_the_real_service(tmp_path):
         assert wait_for(up, 30)
         ask("home", {})
         job = ask("jobs", {"name": "board", "csv": EXAMPLE})["id"]
+        for entry in ask("loading")["needs"]:
+            ask("loading/%d" % entry["slot"], {"part":entry["part"], "footprint":entry["footprint"]})
         ask("jobs/%d/start" % job, {})
         assert wait_for(lambda: ask("jobs/%d" % job)["placed"] >= 1, 30)
         p.send_signal(signal.SIGKILL)

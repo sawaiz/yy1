@@ -102,6 +102,13 @@ proto_tick(void)
 }
 
 void proto_screen_stop(void) { screen_stop = true; }
+uint32_t proto_off_seconds(void)
+{
+    uint32_t elapsed = hal_ms() - last_heard;
+    uint32_t limit = (uint32_t)proto_abandoned_ms;
+    return elapsed >= limit ? 0 : (limit - elapsed + 999u) / 1000u;
+}
+
 bool proto_host_online(void) { return watchdog; }
 bool proto_host_lost(void) { return lost; }
 int proto_host_stage(void) { return stage; }

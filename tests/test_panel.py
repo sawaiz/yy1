@@ -182,3 +182,45 @@ def test_continue_after_a_nozzle_change_counts_as_looking(ui, make_rig):
     assert ui.shown("detail1") == "Check that head 1 now has CN100" and ui.shown("retry") == 2 and ui.page() == "problem"
     ui.press("retry")
     assert wait_for(lambda: job.state == "done"), job.reason
+
+
+def test_setup_and_queue_controls(ui, tmp_path):
+    from yy1.setup import Setup
+    ui.machine.setup = Setup(ui.cfg, tmp_path)
+    ui.press("tab_setup")
+    ui.press("set_+10")
+    ui.press("set_+1")
+    assert ui.shown("setup_value") == "11"
+    ui.press("set_save")
+    assert ui.machine.setup.saved["touch_depth"] == 11
+    assert "PCB" in ui.shown("setup_name")
+    a = ui.jobs.load("first", EXAMPLE)
+    ui.jobs.load("second", EXAMPLE)
+    ui.press("tab_queue")
+    assert "first" in ui.shown("queue_item")
+    ui.press("queue_choose")
+    assert ui.jobs.current() is a and not ui.machine.armed
+    ui.machine.last_look = {"job": a.id, "designator": "C1", "attempt": a.attempt, "footprint": "0603", "verdict": "good"}
+    assert ui.shown("check")
+    a.attempt += 1
+    assert not ui.shown("check")
+    ui.machine.last_look["attempt"] = a.attempt
+    a.index = 1
+    assert not ui.shown("check")
+
+
+def test_retry_save_while_disarmed(ui, tmp_path, monkeypatch):
+    ui.jobs.folder = tmp_path
+
+    def full(*args):
+        raise OSError("storage full")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("yy1.jobs.write_json", full)
+        job = ui.jobs.load("demo.csv", EXAMPLE)
+        assert ui.shown("retry") == 5 and ui.page() == "problem"
+        assert "saved" in ui.shown("detail1")
+    ui.press("retry")
+    assert wait_for(lambda: (tmp_path / "1.json").exists())
+    assert job.state == "ready" and not ui.machine.armed
+    assert not any(ui.board.pos.values())

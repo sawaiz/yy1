@@ -32,6 +32,8 @@ def test_counts_go_down_and_a_short_reel_is_noticed(make_rig, tmp_path):
     loading.set(1, "100nF", "0603", 100)
     loading.set(53, "nRF9151", "LGA-NRF9151")
     assert loading.left(53) == 18
+    from conftest import confirm_example
+    confirm_example(loading)
     runner.start(job.id)
     assert wait_for(lambda: job.state in IDLE) and job.state == "done"
     assert (loading.left(1), loading.left(27), loading.left(53)) == (98, 3, 17)
@@ -51,6 +53,8 @@ def test_missed_picks_count_too_and_the_warning_comes_during_the_job(make_rig):
     rig.world.empty.add(1)
     loading.set(1, "100nF", "0603", 4)
     job = runner.load("board", EXAMPLE)
+    from conftest import confirm_example
+    confirm_example(loading)
     runner.start(job.id)
     assert wait_for(lambda: job.state in IDLE) and job.problem == "pick"
     assert loading.left(1) == 1 and loading.warnings(job) == ["Slot 1 runs out 1 part early"]
@@ -73,8 +77,10 @@ def test_old_list_without_counts_still_loads(tmp_path):
 
 def test_every_part_is_measured_and_kept(make_rig, tmp_path):
     rig = make_rig(speed=5000).ready()
-    _, records, runner = setup(rig, tmp_path)
+    loading, records, runner = setup(rig, tmp_path)
     job = runner.load("board", EXAMPLE)
+    from conftest import confirm_example
+    confirm_example(loading)
     runner.start(job.id)
     assert wait_for(lambda: job.state in IDLE) and job.state == "done"
     with open(tmp_path / "m.jsonl", "a") as f:
@@ -121,6 +127,8 @@ def test_over_the_network(make_rig, tmp_path):
         needs = c.post("/api/loading/1", json={"part": "100nF", "footprint": "0603", "left": 1}).json()["needs"]
         assert needs[0]["left"] == 1 and needs[0]["to_go"] == 2 and c.get("/api/status").json()["stock"] == ["Slot 1 runs out 1 part early"]
         assert c.post("/api/loading/1", json={"part": "x", "left": -1}).status_code == 422
+        for entry in needs:
+            c.post("/api/loading/%d" % entry["slot"], json={"part": entry["part"], "footprint": entry["footprint"]})
         c.post("/api/jobs/%d/start" % job)
         assert wait_for(lambda: c.get("/api/jobs/%d" % job).json()["state"] in IDLE)
         assert len(c.get("/api/measurements").json()["rows"]) == 4

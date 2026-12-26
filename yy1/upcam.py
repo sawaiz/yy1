@@ -54,6 +54,7 @@ def turn_gap(a, b):
 class StockUpCamera:
     def __init__(self, send, cfg):
         self.send, self.cfg = send, cfg
+        self.samples = []
 
     def look(self, threshold, wide):
         """One measurement: a dict, or the reason there is none."""
@@ -82,6 +83,8 @@ class StockUpCamera:
         for sweep in range(2):
             for threshold in cfg.up_thresholds:
                 seen = self.look(threshold, wide)
+                self.samples.append({"threshold": threshold, "error": seen} if isinstance(seen, str)
+                                    else {**seen, "threshold": threshold, "turn": (seen["turn"] - angle + 45) % 90 - 45})
                 if isinstance(seen, str):
                     notes.append("%d: %s" % (threshold, seen))
                     continue

@@ -1,7 +1,8 @@
 # Improved design
 
-Built on what the stock firmware shows ([STOCK_FIRMWARE.md](STOCK_FIRMWARE.md)) and the owner's choices of
-25 December 2026. **Nothing here has run on the real machine.**
+Built on the [stock firmware study](STOCK_FIRMWARE.md) and the owner's choices.
+See [real machine results](REAL_TESTS.md) for what has run on hardware and
+[the latest decisions](#decisions-26-december-2026) for the 0.9 operator controls.
 
 | Question | Choice |
 |---|---|
@@ -101,3 +102,30 @@ footprint, and a picture of the result over the board before anything moves.
 | Automatic nozzle change | [Built](NOZZLE_CHANGE.md) with safety checks, in simulation only. Slow tests on the machine come next |
 | Writing our main-board firmware for good | Only after a whole board has been placed with it running from memory |
 | nRF9151 test with a real chip | Later |
+
+## Decisions, 26 December 2026
+
+Implemented in 0.9 and exercised in simulation. Hardware verification remains open. See [Pi setup](PI_SETUP.md#4-install-the-control-service) and [operating a job](JOBS.md#running-a-job).
+
+### Setup and operation
+
+| # | Decision | Acceptance check |
+|---|---|---|
+| 1 | Check the main-board firmware, Pi service and installed touchscreen pages together before enabling jobs. | Try an old RAM image, old pages and an unreadable version separately. Identify the problem and block Start and Continue on every interface. |
+| 2 | Guide the operator through measurements on the touchscreen. Show the saved values and missing measurements on the web. | A file containing only `calibrated = true` must leave jobs disabled. The operator can still enter setup. Restart and verify both screens agree. |
+| 3 | When the Pi disconnects, show each nozzle's vacuum sensor reading and a countdown to automatic vacuum shutoff. | Keep one sensor active past the five-minute rotation timeout. Its reading must stay visible. Check both nozzles, the fifteen-minute shutoff and reconnection. |
+| 4 | Block conflicting feeder assignments. Ask for confirmation only for new, changed or unknown slots. | Reject two values assigned to slot 1 and a fractional slot such as 1.9. On a repeat board, changing one reel should prompt for that slot alone. |
+| 5 | Require Pause and completion of the current part before accepting manual controls. Keep Stop available throughout. | During and between job steps, reject manual movement, feeding and output changes from the screen, web and agents. No rejected command may run later. |
+| 6 | If progress cannot be saved, pause before another placement and offer **Retry save**. | Simulate a full card both before placement and after release. Retry must save the pending state without moving. After restart, flag any uncertain placement before allowing another attempt. |
+
+### Job and camera screens
+
+| # | Decision | Acceptance check |
+|---|---|---|
+| 7 | Pin the running or pausing job on both screens. Show the queue with an explicit **Run next** choice. | Run A with newer B paused. Both screens and the feeder list must follow A. Selecting B must never start motion by itself. |
+| 8 | Provide a searchable board map showing rotation, pin 1 and skipped parts without moving the machine. | Find U1 and skipped R2 in the example. Show pin 1 only when footprint data or a verified orientation supplies it. Label unknown orientation explicitly. Preview must send no machine commands. |
+| 9 | Store the feeder surface height, PCB surface height and part thickness separately. | Import the same part from a tray and a tape at different heights. The pick depths should differ and the placement depth should agree. Preserve explicit heights in native YY1 files. |
+| 10 | Compare the expected and measured outlines at each camera threshold. Associate each reading with its job, placement and attempt. | C2 must never inherit C1's result. On a rejected U1, compare boxes at the same scale and distinguish missing or invalid readings. Keep separate attempts visible. |
+
+The [stock up-camera](STOCK_PROTOCOL.md) reports a box and angle. The comparison can draw those boxes without a camera image.
+The [KiCad position file](JOBS.md#kicad-files) gives placement coordinates and rotation. An exact PCB outline and pin 1 location may require additional board and footprint data.

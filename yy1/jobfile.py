@@ -75,6 +75,8 @@ def parse(text):
                 raise JobFileError("line %d: expected 13 columns, got %d" % (line, len(row)))
             values = [number(v, line, n) for v, n in zip(row[3:13], HEADER[3:])]
             x, y, rotation, head, feeder, speed, pick, place, mode, skip = values
+            if not feeder.is_integer():
+                raise JobFileError("line %d: feeder must be a whole number" % line)
             if head not in (0, 1, 2):
                 raise JobFileError("line %d: head must be 0, 1 or 2" % line)
             if mode not in MODES:

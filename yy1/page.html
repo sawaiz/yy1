@@ -38,6 +38,12 @@ dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:
 .racks{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:14px 0}.racks select{width:100%;min-height:52px;font:inherit;color:inherit;background:var(--card,#000);border:2px solid var(--line);border-radius:4px;padding:0 10px}
 .pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:10px}.pick label,.count{font-size:14px;color:var(--dim)}.pick select,.pick input,.count input{display:block;width:100%;min-height:48px;font:inherit;font-size:17px;color:var(--ink);background:#000;border:2px solid var(--line);border-radius:0;padding:0 10px}.count{width:86px}
 @media(max-width:759px){#slots li{flex-wrap:wrap}#slots li .grow{min-width:55%}nav{left:0;right:0;bottom:0;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;min-width:0}header{gap:8px}#arm,#stop{min-width:84px;padding:10px}#title{display:none}#state{font-size:13px;letter-spacing:.03em}}
+summary{cursor:pointer;padding:12px 0;font-weight:600}
+#boardmap{width:100%;height:min(46vh,460px);display:block;margin:10px auto}
+#boardmap g{cursor:pointer}.reading{padding:12px;background:var(--raised);font-size:15px}.reading svg{display:block;width:100%}
+#outlines{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+#searchpart,#matches,#attempts{font:inherit;background:var(--raised);color:var(--ink);border:1px solid var(--line);min-height:48px;min-width:0;max-width:100%;padding:8px;flex:1}
+#mapinfo,#outlineInfo{overflow-wrap:anywhere}
 </style></head><body>
 <svg hidden><symbol id="i-job" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/></symbol><symbol id="i-load" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/><path d="M12 21h9"/></symbol>
 <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
@@ -47,7 +53,7 @@ dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:
 <nav id="tabs" aria-label="Pages" hidden></nav>
 <main>
 <header><h1 id="title">YY1</h1><span id="state" role="status" hidden></span><button id="arm" hidden>Arm</button><button id="stop" hidden>Stop</button></header>
-<div id="alert" role="alert" hidden></div>
+<div id="gate" class="warn" role="status"></div><div id="alert" role="alert" hidden></div>
 <section id="login" class="card"><h2>Connect</h2><label for="token">Access token</label><input id="token" type="password" autocomplete="off"><button id="save" class="main">Connect</button></section>
 <section data-tab="job" hidden>
  <div id="problem" class="card" hidden><p class="name warn" id="why" style="font-size:28px"></p><p id="detail"></p><div id="sizes" class="row" style="gap:12px 40px;margin-bottom:16px"><div><span class="cap">Expected</span><div class="name" id="expected"></div></div><div><span class="cap">Measured</span><div class="name warn" id="measured"></div></div><div><span class="cap">Nozzle</span><div class="name" id="holding"></div></div></div>
@@ -56,6 +62,13 @@ dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:
  <div id="hasjob"><div class="card"><div class="dim" id="jobname" style="margin-bottom:10px"></div><div class="figures"><div><span class="cap">Time left</span><b id="left"></b></div><div><span class="cap">Placed</span><b id="placed"></b></div><div><span class="cap">Done at</span><b id="doneat"></b></div></div><div id="bar" role="progressbar" aria-label="Job progress" aria-valuemin="0"></div></div>
  <div class="grid"><div class="card"><h2>Now</h2><p class="name" id="part"></p><div class="dim" id="where"></div><div id="doing" class="good"></div><div id="check" class="dim"></div><div id="rejects" class="warn"></div><div id="stock" class="warn"></div></div><div class="card"><h2>Next</h2><ul id="next"></ul></div></div>
  <div class="row" style="margin-bottom:18px"><button id="go" class="main"></button><button id="skip" style="min-height:64px">Skip part</button></div></div>
+ <div id="queue" class="card"><h2>Job queue</h2><ul id="waiting"></ul><div class="dim">Run next selects a job. Start it separately.</div></div>
+ <details class="card" id="preview"><summary>Board preview · No motion</summary>
+ <div class="row"><input id="searchpart" type="search" aria-label="Find a part" placeholder="Find U1 or a value"><select id="matches" aria-label="Matching parts"></select></div>
+ <svg id="boardmap" aria-label="Placement map"></svg><p id="mapinfo"></p>
+ <div class="dim">Configured board area · Green placed · Crossed skipped · Red dot pin 1 when known. Unknown packages use square markers.</div></details>
+ <details class="card" id="cameraReview"><summary>Camera checks</summary><select id="attempts" aria-label="Inspection attempt"></select><p id="outlineInfo"></p>
+ <p><span class="good">Green expected</span> · <span class="warn">Amber measured</span> · Axes aligned to compare outlines</p><div id="outlines"></div></details>
  <details id="marks" class="card"><summary style="min-height:44px;line-height:44px">Board marks</summary><p class="dim" id="board"></p><p class="dim">Where they are on the board, in mm. Two or three far apart correct shift and turn, one only the shift. Leave empty for none.</p><div id="spots"></div><button id="savemarks">Save marks</button></details>
  <div id="kicad" class="card" hidden><h2>From KiCad</h2><p class="name" id="kname"></p><p id="knotes" class="warn" style="white-space:pre-line"></p><p id="kmarks" class="dim"></p><p class="dim">Choose where each part is loaded. The height is the part's own, so the nozzle doesn't press too hard.</p><ul id="kgroups"></ul><div class="row"><button id="kmake" class="main">Make job</button><button id="kinch">Read as inches</button><button id="kcancel">Cancel</button></div></div>
  <label class="file">Add a placement file<input id="file" type="file" accept=".csv,.pos,.txt" style="position:absolute;opacity:0;width:1px;height:1px"></label>
@@ -63,7 +76,7 @@ dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:
 <section data-tab="load" hidden><div class="card"><h2 id="loadcount"></h2><ul id="slots"></ul></div><div class="card" id="rack" hidden><h2>Nozzles</h2><p id="rackstate"></p><div class="racks" id="racks"></div><div class="row"><button id="rackok" class="main">This is right</button><button id="rackfree">Motors off</button></div></div>
 <p class="dim">The YY1 can't tell what is in a slot. This list is what someone has confirmed.</p></section>
 <section data-tab="move" hidden><div class="grid"><div class="card"><h2 id="pos"></h2><div class="pad" id="pad"></div><div class="seg" id="steps" role="group" aria-label="Step size"></div></div><div><div id="nozzles"></div><div class="card row" style="justify-content:space-between"><b>Air pump</b><button class="switch" role="switch" data-switch="pump"></button></div></div></div></section>
-<section data-tab="machine" hidden><div class="card"><dl id="info"></dl></div><div class="card row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Agent control</b><div class="dim">An agent can work only while the machine is armed. It can never arm it.</div></div><button class="switch" role="switch" id="agent"></button></div>
+<section data-tab="machine" hidden><div class="card"><dl id="info"></dl></div><div class="card"><h2>Setup</h2><p id="setupstatus"></p><p class="dim">Enter measurements on the touchscreen under Machine / Setup. Distances are in mm.</p><dl id="geometry"></dl></div><div class="card row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Agent control</b><div class="dim">An agent can work only while the machine is armed. It can never arm it.</div></div><button class="switch" role="switch" id="agent"></button></div>
  <div class="row" style="margin-bottom:14px"><button id="homeb" class="main">Home machine</button></div><div class="card"><h2>Shake test</h2><p class="dim">Hard strokes in 8 directions, about 2 minutes, to film in slow motion so the vibration can be measured. Film a sharp mark on the head, close up, with the phone off the YY1 and its table. Someone has to be at the machine.</p><p id="shaketext"></p><div class="row"><button id="shake" class="main">Start shake test</button><button id="shakeend">End test</button></div></div><div class="card"><h2>Nozzles and feeders</h2><ul id="trends"></ul><p class="dim" id="measured2"></p><div class="row"><button id="download">Download measurements</button></div></div><div class="card"><h2>Recent events</h2><ul id="events"></ul></div></section>
 </main>
 <dialog id="sheet" aria-labelledby="ask"><h1 id="ask">Ready to move?</h1><p>You may not be able to see the machine. It can start at any time once armed, and the only sure way to cut the motors is its power switch.</p><ul><li>Hands and tools are off the bed</li><li>The lid is closed</li><li>Someone can reach the power switch</li></ul><button id="armyes" class="main">Arm machine</button><button id="armno">Cancel</button></dialog>
@@ -84,7 +97,7 @@ on('stop',()=>call('stop',{}));on('homeb',()=>call('home',{}));on('shake',()=>ca
 on('arm',()=>$('arm').className=='on'?call('disarm',{}):$('sheet').showModal());on('armno',()=>$('sheet').close());on('armyes',async()=>{$('sheet').close();await call('arm',{confirmed:true})});
 const held=()=>{const h=[1,2].filter(n=>S.held[n]);return h.find(n=>S.held[n].for)||h[0]};
 on('discard',()=>call('discard/'+held(),{}));on('putback',()=>call('put_back/'+held(),{}));
-const act=a=>()=>call(`jobs/${job.id}/${a}`,{});const start=()=>!S.armed?$('sheet').showModal():!S.homed?call('home',{}):act('start')();const checked=async()=>{if(job.problem=='nozzle'&&S.rack&&S.rack.check&&S.rack.check==job.reason&&S.armed&&S.homed)await call('nozzles/checked',{});await start()};on('retry',checked);on('skip',act('skip'));on('skip2',act('skip'));on('end',act('cancel'));
+const act=a=>()=>call(`jobs/${job.id}/${a}`,{});const start=()=>!S.armed?$('sheet').showModal():!S.homed?call('home',{}):act('start')();const checked=async()=>{if(job.save_pending)return act('retry_save')();if(job.problem=='nozzle'&&S.rack&&S.rack.check&&S.rack.check==job.reason&&S.armed&&S.homed)await call('nozzles/checked',{});await start()};on('retry',checked);on('skip',act('skip'));on('skip2',act('skip'));on('end',act('cancel'));
 on('go',()=>job.state=='running'?act('pause')():start());
 $('file').onchange=async e=>{fail('');const f=e.target.files[0];try{if(f){const x=await f.text();if(/^\ufeff?NEODEN/.test(x))await call('jobs',{name:f.name,csv:x});else await kicad(f.name,x,false)}}catch(x){fail(x.message)}e.target.value='';refresh()};
 let K=null;const CHECKS=[[3,'Camera and vacuum'],[4,'Big chip'],[2,'Vacuum only'],[1,'Camera only'],[0,'No check']];
@@ -92,7 +105,7 @@ async function kicad(name,text,inches){const d=await call('kicad',{text,inches})
  $('kmarks').textContent=d.marks.length?'Board marks: '+d.marks.map(m=>`${m.name} at ${m.x}, ${m.y}`).join('; ')+'.':'';
  const field=(l,e)=>{const x=el('label','',l);x.append(e);return x},choose=(rows,v)=>{const s=el('select');for(const[k,t]of rows)s.append(new Option(t,k));s.value=v??'';return s},num=(v,step)=>{const i=el('input');i.type='number';i.min=0;i.step=step;i.value=v??'';return i};
  $('kgroups').replaceChildren(...d.groups.map(g=>{const li=el('li'),b=el('div','grow'),p=el('div','pick'),r=g.designators;b.append(el('div','name',g.value||g.footprint),el('div','dim',`${g.footprint}, ${r.length} needed: ${r.slice(0,6).join(' ')}${r.length>6?' ...':''}`));
-  g.in={slot:choose([['','Leave out'],...d.slots.map(s=>[s,s])],g.slot),nozzle:choose([[1,1],[2,2]],g.nozzle),mode:choose(CHECKS,g.mode),height:num(g.height,.1)};p.append(field('Slot',g.in.slot),field('Nozzle',g.in.nozzle),field('Check',g.in.mode),field('Height, mm',g.in.height));
+  g.in={slot:choose([['','Leave out'],...d.slots.map(s=>[s,s])],g.slot),nozzle:choose([[1,1],[2,2]],g.nozzle),mode:choose(CHECKS,g.mode),height:num(g.height,.1)};p.append(field('Slot',g.in.slot),field('Nozzle',g.in.nozzle),field('Check',g.in.mode),field('Thickness, mm',g.in.height));
   if(!g.size_known){g.in.w=num(g.size&&g.size[0],.01);g.in.h=num(g.size&&g.size[1],.01);p.append(field('Width, mm',g.in.w),field('Depth, mm',g.in.h))}
   b.append(p);li.append(b);return li}));$('kicad').scrollIntoView()}
 on('kinch',()=>kicad(K.name,K.text,true));on('kcancel',()=>{$('kicad').hidden=true;K=null});
@@ -119,36 +132,130 @@ $('spots').replaceChildren(...[1,2,3].map(n=>{const d=el('div','row');d.style.ma
 $('savemarks').onclick=async()=>{fail('');const m=[];for(const n of[1,2,3]){const[x,y]=[...'xy'].map(a=>$('m'+n+a).value.trim());if(!x!=!y)return fail(`Mark ${n} needs both X and Y`);if(x)m.push([+x,+y])}try{await call(`jobs/${job.id}/marks`,{marks:m});marksShown=''}catch(x){fail(x.message)}refresh()};
 let marksShown='';
 function spots(){$('marks').hidden=!job||!['ready','paused'].includes(job.state)&&!job.board;if(!job)return;$('board').textContent=lies(job);$('savemarks').disabled=!['ready','paused'].includes(job.state);const now=job.id+JSON.stringify(job.marks);if(now==marksShown)return;marksShown=now;for(const n of[1,2,3])[...'xy'].forEach((a,i)=>$('m'+n+a).value=job.marks[n-1]?job.marks[n-1][i]:'')}
-const PROBLEM={pick:"The part wasn't picked up",vision:"The camera isn't sure",empty:'A slot is empty',nozzle:'Check the nozzle',mark:'A board mark is missing',unsure:'Check the last part',other:'The job is paused'};
-function current(jobs){const a=jobs.filter(j=>['running','pausing','paused'].includes(j.state)),r=jobs.filter(j=>j.state=='ready'),d=jobs.filter(j=>j.state=='done');return a.at(-1)||r.at(-1)||d.at(-1)||null}
+const PROBLEM={save:'Progress was not saved',pick:"The part wasn't picked up",vision:"The camera isn't sure",empty:'A slot is empty',nozzle:'Check the nozzle',mark:'A board mark is missing',unsure:'Check the last part',other:'The job is paused'};
+let preview=null, previewKey='', queueKey='', selectedPart='';
+const svgNode=(tag,attrs)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e};
+function jobQueue(){
+ const rows=S.jobs.filter(j=>['ready','paused','running','pausing'].includes(j.state));
+ const key=JSON.stringify([S.next_job,S.current_job,rows.map(j=>[j.id,j.name,j.state])]);
+ if(key===queueKey)return;
+ queueKey=key;$('queue').hidden=!rows.length;
+ $('waiting').replaceChildren(...rows.map(j=>{
+  const li=el('li'),b=el('button','',S.next_job===j.id?'Selected next':'Run next');
+  b.disabled=S.next_job===j.id;b.hidden=['running','pausing'].includes(j.state);
+  b.onclick=async()=>{try{await call('jobs/'+j.id+'/select',{});refresh()}catch(x){fail(x.message)}};
+  li.append(el('span','grow',(j.id===S.current_job?'● ':'')+'#'+j.id+'  '+j.name),el('span','dim',j.state),b);return li
+ }));
+}
+function mapBoard(){
+ if(!preview)return;
+ const [w,h]=preview.board_size,[ox,oy]=preview.offset,unit=Math.max(w,h)/200;
+ const map=$('boardmap'),query=$('searchpart').value.trim().toLowerCase();
+ const found=preview.placements.filter(p=>(p.designator+' '+p.comment+' '+p.footprint).toLowerCase().includes(query));
+ const focus=found.find(p=>p.designator===selectedPart)||found[0];
+ map.setAttribute('viewBox',[-3*unit,-3*unit,w+6*unit,h+6*unit].join(' '));
+ map.replaceChildren(svgNode('rect',{width:w,height:h,fill:'#0d271c',stroke:'#58c486','stroke-width':unit/3}));
+ const placed=new Set(preview.placed_designators),skipped=new Set(preview.skipped_designators);
+ for(const p of preview.placements){
+  const skip=p.skip||skipped.has(p.designator),x=p.x+ox,y=h-p.y-oy,[a,b]=p.size||[2*unit,2*unit];
+  const g=svgNode('g',{transform:'translate('+x+' '+y+') rotate('+(-p.rotation)+')',opacity:query&&!found.includes(p)?.16:1});
+  if(p===focus)g.append(svgNode('circle',{r:Math.max(3*unit,Math.hypot(a,b)/2+unit),fill:'none',stroke:'#f0a630','stroke-width':unit/2}));
+  const title=svgNode('title',{});title.textContent=p.designator+' '+p.comment;
+  g.append(title,svgNode('rect',{x:-a/2,y:-b/2,width:a,height:b,fill:skip?'#54635b':placed.has(p.designator)?'#58c486':'#ddeae2',stroke:skip?'#ff8a80':'#10261a','stroke-width':unit/4}));
+  if(skip)g.append(svgNode('path',{d:'M'+(-a/2)+' '+(-b/2)+'L'+a/2+' '+b/2,stroke:'#ff8a80','stroke-width':unit/2}));
+  if(p.pin1)g.append(svgNode('circle',{cx:p.pin1[0],cy:-p.pin1[1],r:Math.max(.15,unit*.55),fill:'#e54e33'}));
+  g.onclick=()=>{selectedPart=p.designator;$('searchpart').value='';mapBoard()};
+  map.append(g);
+ }
+ $('matches').replaceChildren(...found.slice(0,100).map(p=>new Option(p.designator+'  '+p.comment,p.designator)));
+ const p=focus;
+ if(p)$('matches').value=p.designator;
+ $('mapinfo').textContent=p?[p.designator,p.footprint,p.rotation+'°','X '+(p.x+ox).toFixed(2)+'  Y '+(p.y+oy).toFixed(2)+' mm',
+    p.skip||skipped.has(p.designator)?'Skipped':'Slot '+p.feeder,p.pin1?'Pin 1 marked in red':'Pin 1 unknown',
+    'Pick '+p.pick_height+' mm · Place '+p.place_height+' mm'].join('  ·  '):'No matches';
+}
+$('searchpart').oninput=()=>{selectedPart='';mapBoard()};
+$('matches').onchange=()=>{selectedPart=$('matches').value;mapBoard()};
+function compare(){
+ const look=preview.looks[+$('attempts').value];
+ $('outlines').replaceChildren();
+ if(!look)return;
+ const samples=look.samples,span=Math.max(1,...(look.expected||[]),...samples.flatMap(s=>s.size||[]))*1.8;
+ for(const s of samples){
+  const card=el('div','reading'),plot=svgNode('svg',{viewBox:[-span/2,-span/2,span,span].join(' ')});
+  card.append(el('strong','',s.threshold==null?'Simulator':'Threshold '+s.threshold));
+  function box(d,x,y,angle,color){
+   if(!d)return;
+   plot.append(svgNode('rect',{x:-d[0]/2,y:-d[1]/2,width:d[0],height:d[1],fill:'none',stroke:color,'stroke-width':span/85,transform:'translate('+x+' '+(-y)+') rotate('+(-angle)+')'}))
+  }
+  box(look.expected,0,0,0,'#58c486');
+  if(s.size){
+   const d=s.size.slice(),e=look.expected;
+   if(e&&(d[0]-d[1])*(e[0]-e[1])<0)d.reverse();
+   box(d,s.x,s.y,s.turn,'#f0a630');
+  }
+  card.append(plot,el('div','warn',s.error||(s.size?size(s.size):'No outline')));
+  if(s.size)card.append(el('div','dim',s.turn.toFixed(2)+'° · Δ '+s.x.toFixed(2)+', '+s.y.toFixed(2)+' mm'));
+  $('outlines').append(card)
+ }
+ $('outlineInfo').textContent='Expected '+size(look.expected)+' · '+look.verdict+(look.note?' · '+look.note:'')
+}
+$('attempts').onchange=compare;
+async function details(){
+ if(!job||tab!='job'||!($('preview').open||$('cameraReview').open))return;
+ const key=[job.id,job.through,job.state,job.attempt,job.look_count].join('/');
+ if(previewKey===key)return;
+ const data=await call('jobs/'+job.id);
+ if(job?.id!==data.id||key!==[job.id,job.through,job.state,job.attempt,job.look_count].join('/'))return;
+ preview=data;previewKey=key;
+ mapBoard();
+ $('attempts').replaceChildren(...data.looks.map((l,i)=>new Option(l.designator+' · Attempt '+l.attempt+' · '+l.verdict,i)).reverse());
+ $('attempts').hidden=!data.looks.length;$('outlineInfo').textContent='No camera checks yet';compare()
+}
+for(const id of ['preview','cameraReview'])$(id).ontoggle=()=>details().catch(x=>fail(x.message));
+async function measurements(){
+ const d=await call('setup');
+ $('setupstatus').textContent=d.ready?'Measurements saved':d.error;
+ pairs('geometry',d.fields.map(f=>[f.label,f.value??'Missing']));
+}
+
 const size=v=>v?`${v[0].toFixed(1)} x ${v[1].toFixed(1)} mm`:'-',time=s=>{const m=Math.max(1,Math.ceil(s/60));return m<100?m+' min':`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}`};
 function bar(done,total){const n=Math.min(total,50),f=total?Math.floor(done*n/total):0,b=$('bar');if(b.children.length!=n)b.replaceChildren(...Array.from({length:n},()=>el('i')));[...b.children].forEach((x,i)=>x.className=i<f?'on':'');b.setAttribute('aria-valuemax',total);b.setAttribute('aria-valuenow',done)}
-function draw(){const p=job&&job.state=='paused'&&job.problem,busy=S.busy||job&&['running','pausing'].includes(job.state),n=held(),h=n&&S.held[n],l=S.last_look;
+function draw(){const p=job&&job.state=='paused'&&job.problem,busy=S.busy||job&&['running','pausing'].includes(job.state),n=held(),h=n&&S.held[n],last=S.last_look,l=last&&job&&last.job===job.id&&last.attempt===job.attempt&&last.designator===job.current?last:null;
  const[text,c]=S.stopped?['Stopped','bad']:p?['Needs you','warn']:job&&job.state=='paused'?['Paused','warn']:busy?['Working','good']:S.armed?['Ready','good']:['Not armed',''];
  $('state').textContent=text;$('state').className=c;$('arm').textContent=S.armed?'Disarm':'Arm';$('arm').className=S.armed?'on':'';
  const next=!S.armed?'Arm first':!S.homed?'Home first':'';
  $('problem').hidden=!(p||S.stopped);for(const i of['retry','skip2','end'])$(i).hidden=!p||!!S.stopped;$('discard').hidden=!h||!!S.stopped;$('putback').hidden=!h||!h.tray||!!S.stopped;$('sizes').hidden=p!='vision'||!!S.stopped;
- $('retry').textContent=next||(p=='nozzle'?'Continue':p=='vision'&&h?'Look again':'Try again');$('skip2').textContent=p=='unsure'?"It's on the board":'Skip part';$('expected').textContent=size(l&&l.expected);$('measured').textContent=size(l&&l.size);$('holding').textContent=h?n+', has a part':'Empty';
+ $('retry').textContent=p=='save'?'Retry save':next||(p=='nozzle'?'Continue':p=='vision'&&h?'Look again':'Try again');$('skip2').textContent=p=='unsure'?"It's on the board":'Skip part';$('expected').textContent=size(l&&l.expected);$('measured').textContent=size(l&&l.size);$('holding').textContent=h?n+', has a part':'Empty';
  $('why').className='name '+(S.stopped?'bad':'warn');$('why').textContent=S.stopped?'The YY1 has stopped':PROBLEM[p]||'';$('detail').textContent=S.stopped?S.stopped[0].toUpperCase()+S.stopped.slice(1)+'. Clear the bed, arm the machine, then home it. The motors may still be powered.':job&&job.reason?job.reason[0].toUpperCase()+job.reason.slice(1):'';
- spots();$('skip2').hidden=$('skip2').hidden||p=='mark';
+ spots();$('skip2').hidden=$('skip2').hidden||p=='mark'||p=='save';$('end').hidden=$('end').hidden||p=='save';
  $('nojob').hidden=!!job;$('hasjob').hidden=!job;
  if(job){const w=job.coming[0],run=busy&&job.state!='paused'&&job.state!='ready',s=job.seconds_left;$('jobname').textContent=job.name;$('placed').textContent=job.placed+'/'+(job.total-job.left_out);bar(job.through,job.total);
   $('left').textContent=job.state=='done'?'0 min':s==null?'-':time(s);$('doneat').textContent=run&&s!=null?new Date(Date.now()+s*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}):'-';
   $('stock').textContent=S.stock.length?S.stock.join('. ')+'.':'';$('rejects').textContent=job.rejects?job.rejects+' thrown away':'';$('part').textContent=w?`${w.designator}  ${w.comment}`:job.state=='done'?'Finished':'';$('where').textContent=w?`Slot ${w.feeder}, nozzle ${w.nozzle}`:'';$('doing').textContent=job.state=='pausing'?'Pausing after this part':S.doing;
-  $('check').textContent=l&&w&&l.footprint==w.footprint&&l.verdict!='looking'?{good:'Camera check is good',unsure:"Camera isn't sure",bad:'Camera rejected it'}[l.verdict]+(l.size?', '+size(l.size):''):'';
+  $('check').textContent=l&&w&&l.job===job.id&&l.designator===w.designator&&l.verdict!='looking'?{good:'Camera check is good',unsure:"Camera isn't sure",bad:'Camera rejected it'}[l.verdict]+(l.size?', '+size(l.size):''):'';
   $('next').replaceChildren(...job.coming.slice(1).map(x=>{const li=el('li');li.append(el('span','grow',`${x.designator}  ${x.comment}`),el('span','dim','Slot '+x.feeder));return li}));
   $('go').hidden=job.state=='done'||job.state=='pausing'||!!p;$('go').textContent=job.state=='running'?'Pause':!S.armed?'Arm to start':!S.homed?'Home first':job.state=='paused'?'Continue':'Start';$('skip').hidden=job.state!='paused'||!!p}
  $('shaketext').textContent=S.shake.text;$('shake').hidden=S.shake.running;$('shakeend').hidden=!S.shake.running;$('shake').disabled=!S.armed;
  const P=S.position;$('pos').textContent=`X ${P.X.toFixed(2)}   Y ${P.Y.toFixed(2)}   Z ${P.Z.toFixed(2)}`;
  for(const b of document.querySelectorAll('[data-switch]'))flip(b,S.actuators[b.dataset.switch],b.dataset.switch=='pump'?'Pump':'Vacuum');flip($('agent'),S.agent_allowed,'Agent');
- pairs('info',[['Machine',S.simulated?'Simulated':'YY1'],['Armed',S.armed?'Yes':'No'],['Homed',S.homed?'Yes':'No'],['Main board can',S.capabilities.join(', ')||'nothing extra']])}
-function slots(){if($('slots').contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;const now=JSON.stringify(L);if(now==slotsShown)return;slotsShown=now;const done=L.needs.filter(n=>n.loaded).length;$('loadcount').textContent=L.needs.length?`${done} of ${L.needs.length} loaded`:'Nothing to load. Add a job first.';
+ const blocked=!!S.readiness.errors.length;
+ $('go').disabled=blocked&&job?.state!='running';
+ $('retry').disabled=blocked&&p!='save';
+ $('arm').disabled=blocked&&!S.armed;
+ const locked=S.jobs.some(j=>['running','pausing'].includes(j.state));
+ for(const b of document.querySelectorAll('[data-tab="move"] button,#homeb,#shake,#rackok,#rackfree'))b.disabled=locked||b.id=='shake'&&!S.armed;
+ $('preview').hidden=$('cameraReview').hidden=!job;
+ $('gate').textContent=S.readiness.errors.join(' · ');
+ pairs('info',[...Object.entries(S.readiness.versions).map(([k,v])=>[k,v||'Unreadable']),['Machine',S.simulated?'Simulated':'YY1'],['Armed',S.armed?'Yes':'No'],['Homed',S.homed?'Yes':'No'],['Main board can',S.capabilities.join(', ')||'nothing extra']])}
+function slots(){if($('slots').contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;const locked=S.jobs.some(j=>['running','pausing'].includes(j.state)),now=JSON.stringify([L,locked]);if(now==slotsShown)return;slotsShown=now;const done=L.needs.filter(n=>n.loaded).length;$('loadcount').textContent=L.needs.length?`${done} of ${L.needs.length} loaded`:'Nothing to load. Add a job first.';
  $('slots').replaceChildren(...[...L.needs].sort((a,b)=>a.loaded-b.loaded||a.slot-b.slot).map(n=>{const li=el('li'),g=el('div','grow'),b=el('button',n.loaded?'switch':'main',n.loaded?'Loaded':'Mark loaded');if(n.loaded)b.setAttribute('aria-checked','true');
   g.append(el('div','name',n.part),el('div','dim',`${n.footprint}, ${n.count} needed, ${n.kind=='tape'?`tape, ${n.advance} mm for each part`:'tray'}, turned ${n.angle}°`));if(n.conflict)g.append(el('div','warn','Two different parts use this slot'));
-  b.disabled=n.conflict;b.setAttribute('aria-label',`Slot ${n.slot}: `+b.textContent);b.onclick=async()=>{fail('');try{L=n.loaded?await call('loading/'+n.slot,undefined,'DELETE'):await call('loading/'+n.slot,{part:n.part,footprint:n.footprint});slots()}catch(x){fail(x.message)}};
-  li.append(el('span','slot',n.slot),g);if(n.loaded&&n.kind=='tape'){const l=el('label','count','Parts left'),i=el('input');i.type='number';i.min=0;i.step=1;i.value=n.left??'';i.placeholder='?';i.onchange=async()=>{fail('');try{L=await call('loading/'+n.slot,{part:n.part,footprint:n.footprint,left:i.value===''?null:Math.round(+i.value)});i.blur();slots()}catch(x){fail(x.message)}};i.onkeydown=e=>{if(e.key=='Enter')i.blur()};l.append(i);li.append(l)}else if(n.left!=null)li.append(el('span','dim',n.left+' left'));if(n.left!=null&&n.left<n.to_go)g.append(el('div','warn',`Runs out ${n.to_go-n.left} early`));li.append(b);return li}))}
-async function refresh(){if(!token)return;try{S=await call('status');job=current(S.jobs);for(const i of['tabs','stop','state','arm'])$(i).hidden=false;if(!$('login').hidden){$('login').hidden=true;show(tab)}
- draw();rack();if(tab=='load'){L=await call('loading');slots()}if(tab=='machine')await trends();
+  b.disabled=locked||n.conflict;b.setAttribute('aria-label',`Slot ${n.slot}: `+b.textContent);b.onclick=async()=>{fail('');try{L=n.loaded?await call('loading/'+n.slot,undefined,'DELETE'):await call('loading/'+n.slot,{part:n.part,footprint:n.footprint});slots()}catch(x){fail(x.message)}};
+  li.append(el('span','slot',n.slot),g);if(n.loaded&&n.kind=='tape'){const l=el('label','count','Parts left'),i=el('input');i.type='number';i.min=0;i.step=1;i.disabled=locked;i.value=n.left??'';i.placeholder='?';i.onchange=async()=>{fail('');try{L=await call('loading/'+n.slot,{part:n.part,footprint:n.footprint,left:i.value===''?null:Math.round(+i.value)});i.blur();slots()}catch(x){fail(x.message)}};i.onkeydown=e=>{if(e.key=='Enter')i.blur()};l.append(i);li.append(l)}else if(n.left!=null)li.append(el('span','dim',n.left+' left'));if(n.left!=null&&n.left<n.to_go)g.append(el('div','warn',`Runs out ${n.to_go-n.left} early`));li.append(b);return li}))}
+async function refresh(){if(!token)return;try{S=await call('status');job=S.jobs.find(j=>j.id===S.current_job);
+ if(preview&&preview.id!==job?.id){preview=null;previewKey='';selectedPart='';$('searchpart').value='';for(const id of ['boardmap','matches','mapinfo','attempts','outlines','outlineInfo'])$(id).replaceChildren()}for(const i of['tabs','stop','state','arm'])$(i).hidden=false;if(!$('login').hidden){$('login').hidden=true;show(tab)}
+ draw();rack();jobQueue();await details();if(tab=='load'){L=await call('loading');slots()}if(tab=='machine'){await measurements();await trends()}
  for(const e of await call('events?after='+last)){if(e.id<=last)continue;last=e.id;const li=el('li');li.append(el('span','dim',new Date(e.time*1000).toLocaleTimeString()),el('span','grow',e.message));$('events').prepend(li)}while($('events').children.length>50)$('events').lastChild.remove();
  if(errorUntil&&Date.now()>errorUntil)fail('')}
  catch(x){if(x.status==401){$('login').hidden=false;$('tabs').hidden=$('state').hidden=$('arm').hidden=true;for(const s of document.querySelectorAll('[data-tab]'))s.hidden=true;fail('That token was not accepted.');token=''}

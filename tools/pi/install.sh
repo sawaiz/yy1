@@ -11,7 +11,7 @@ mkdir -p /opt/yy1
 rsync -a --delete --exclude .git --exclude .venv --exclude backup --exclude model --exclude docs "$here/" /opt/yy1/
 [ -d /opt/yy1/.venv ] || python3 -m venv /opt/yy1/.venv
 /opt/yy1/.venv/bin/pip install --prefer-binary -r /opt/yy1/requirements.txt
-[ -f /etc/yy1.toml ] || echo 'calibrated = false    # fill in the measured positions, then set this to true' > /etc/yy1.toml
+[ -f /etc/yy1.toml ] || echo '# Configure feeders here and enter measurements on Machine / Setup.' > /etc/yy1.toml
 cp /opt/yy1/tools/pi/*.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable yy1-link yy1

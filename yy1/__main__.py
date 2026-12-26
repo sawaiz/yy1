@@ -75,8 +75,11 @@ def main():
     while True:
         try:
             cfg = load(args.config)
-            if link and not cfg.calibrated:
-                raise ValueError("the YY1 has not been measured: calibrated = true is missing")
+            from .setup import Setup
+            folder = Path(args.data) if args.data else None if args.sim else Path.home() / ".config" / "yy1"
+            setup = Setup(cfg, folder)
+            if not args.sim:
+                cfg.calibrated = setup.ready
             break
         except (OSError, ValueError) as error:
             if not link:
@@ -94,14 +97,13 @@ def main():
         link = SerialLink(args.serial)
     if args.sim and args.sim_camera == "stock":
         camera = None                     # Machine then measures as on the real YY1
-    machine = Machine(cfg, link, camera,
+    machine = Machine(cfg, link, camera, setup=setup,
                       show_code=lambda code: print("ARMING CODE: " + code, flush=True),
                       rack_file=None if args.sim else Path.home() / ".config" / "yy1" / "nozzles.json")
     machine.armed = args.sim_armed
     token, where = get_token()
     agent_token, agent_where = get_token("agent-token", "YY1_AGENT_TOKEN")
     print("Your token: %s\nToken for agents, which cannot arm: %s" % (where, agent_where), flush=True)
-    folder = Path(args.data) if args.data else None if args.sim else Path.home() / ".config" / "yy1"
     loading = Loading(cfg, folder and folder / "loaded.json")
     app = create_app(machine, token, agent_token, loading, folder)
     if args.probe and "screen" in machine.caps:

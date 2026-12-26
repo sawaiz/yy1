@@ -15,7 +15,8 @@ WHITE, SOFT, GREEN, BRIGHT = "#f4f7f5", "#a3aea8", "#17653a", "#58c486"
 RED, AMBER, WAITING = "#9c1f1f", "#f0a630", "#5a655f"
 SMALLEST = 72
 JOB, LOAD, MOVE, MACHINE, EMPTY, PROBLEM, STOPPED, START, SHAKE = range(40, 49)
-PAGES = {"job": JOB, "load": LOAD, "move": MOVE, "machine": MACHINE, "empty": EMPTY, "problem": PROBLEM, "stopped": STOPPED, "start": START, "shake": SHAKE}
+SETUP, QUEUE = 49, 50
+PAGES = {"setup": SETUP, "queue": QUEUE, "job": JOB, "load": LOAD, "move": MOVE, "machine": MACHINE, "empty": EMPTY, "problem": PROBLEM, "stopped": STOPPED, "start": START, "shake": SHAKE}
 PRESSED = 20                    # the pressed look of page 40 is picture 60, and so on
 ICON_FILE = 61
 BIG_FILE = 18                   # large figures
@@ -26,6 +27,9 @@ TABS = ((JOB, "Job", "job"), (LOAD, "Load", "reel"), (MOVE, "Move", "move"), (MA
 KEY_NAMES = ["", "stop", "arm", "main", "skip", "previous", "loaded", "discard", "x-", "x+", "y-", "y+", "home", "step0", "step1", "step2",
              "vacuum1", "vacuum2", "pump", "up1", "down1", "left1", "right1", "up2", "down2", "left2", "right2", "retry", "stop_job", "agent"] \
     + ["tab_%s" % t[1].lower() for t in TABS] + ["all_off", "tab_shake", "shake", "shake_end"]
+ADJUST = ("-10", "-1", "-0.1", "-0.01", "+0.01", "+0.1", "+1", "+10")
+KEY_NAMES += ["tab_setup", "tab_queue", "queue_prev", "queue_next", "queue_choose"]
+KEY_NAMES += ["set_" + k for k in (*ADJUST, "prev", "next", "save")]
 KEY = {n: i for i, n in enumerate(KEY_NAMES) if n}
 ART = {
     "play": '<path d="M7 4l13 8-13 8z" fill="C" stroke="none"/>', "pause": '<path d="M8 5v14M16 5v14" stroke-width="4"/>',
@@ -262,7 +266,9 @@ def design():
     p.back.append(label(138, 380, "An agent can work only while the YY1 is armed.", 22, SOFT) + label(138, 410, "It can never arm it.", 22, SOFT))
     p.switch("agent", 714, 314, 286, 100, onoff(286, 100, "Agent"))
     p.line(114, 440, 910, 2)
-    p.button("home", 138, 480, 560, 100, "Home machine", "home", GREEN, 32)
+    p.button("home", 138, 480, 208, 100, "Home", "home", GREEN)
+    p.button("tab_setup", 358, 480, 168, 100, "Setup", page=SETUP)
+    p.button("tab_queue", 538, 480, 164, 100, "Queue", page=QUEUE)
     p.button("tab_shake", 714, 480, 286, 100, "Shake test", "next", page=SHAKE)
 
     p = Page(d, EMPTY, JOB)
@@ -281,7 +287,7 @@ def design():
         p.caption(x, 304, words)
         p.text(name, x, 312, 284 if x < 700 else 262, 36, colour)
     p.switch("retry", 138, 372, 862, 100, [face(862, 100, t, s, GREEN, WHITE, 32) for t, s in (
-        ("Try again", "retry"), ("Look again", "retry"), ("Continue", "play"), ("Arm first", "power"), ("Home first", "home"))])
+        ("Try again", "retry"), ("Look again", "retry"), ("Continue", "play"), ("Arm first", "power"), ("Home first", "home"), ("Retry save", "retry"))])
     p.switch("discard", 138, 484, 278, 96, [label(139, 57, "Nothing held", 26, SOFT, 400, "middle"), face(278, 96, "Throw away", "bin"), face(278, 96, "Put in tray", "back")])
     p.button("skip", 430, 484, 278, 96, "Skip part", "skip")
     p.button("stop_job", 722, 484, 278, 96, "End job")
@@ -325,6 +331,25 @@ def design():
     p.text("shake_text", 138, 402, 862, 36)
     p.button("shake", 138, 484, 570, 96, "Start shake test", "play", GREEN, 32)
     p.button("shake_end", 722, 484, 278, 96, "End test")
+    p = Page(d, SETUP, MACHINE)
+    p.caption(138, 115, "Setup  /  Enter measured values in mm unless marked")
+    p.text("setup_name", 138, 142, 862, 36)
+    p.text("setup_value", 138, 193, 862, 36)
+    p.text("setup_help", 138, 242, 862, 24, SOFT)
+    for i, key in enumerate(ADJUST):
+        p.button("set_" + key, 138 + i * 108, 304, 100, 104, key, size=23)
+    p.button("set_prev", 138, 480, 190, 96, "Back")
+    p.button("set_next", 342, 480, 210, 96, "Next field")
+    p.button("set_save", 566, 480, 434, 96, "Save and advance", "check", GREEN)
+    p = Page(d, QUEUE, JOB)
+    p.caption(138, 120, "Job queue")
+    p.text("queue_active", 138, 154, 862)
+    p.text("queue_item", 138, 222, 862, 36)
+    p.text("queue_info", 138, 288, 862, 24, SOFT)
+    p.back.append(label(138, 402, "Run next selects a job. Press Start on the Job page to begin.", 24, SOFT))
+    p.button("queue_prev", 138, 480, 190, 96, "Back")
+    p.button("queue_next", 342, 480, 210, 96, "Next job")
+    p.button("queue_choose", 566, 480, 434, 96, "Run next", "check", GREEN)
     return d
 
 

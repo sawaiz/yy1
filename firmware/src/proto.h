@@ -1,10 +1,11 @@
 #ifndef PROTO_H
 #define PROTO_H
-#define FW_VERSION "0.8"
+#define FW_VERSION "0.9"
 #include <stdbool.h>
 #include <stdint.h>
 extern uint32_t proto_host_timeout_ms;
 extern int32_t proto_abandoned_ms;
+uint32_t proto_off_seconds(void);
 void proto_poll(void);
 void proto_screen_stop(void);   /* Stop was touched; may be called from any interrupt */
 bool proto_host_online(void);   /* the Pi's heartbeat is there */

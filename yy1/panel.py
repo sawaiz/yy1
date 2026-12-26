@@ -51,6 +51,8 @@ class Panel:
         self.machine, self.jobs, self.loading, self.screen = machine, jobs, loading, screen
         self.fixed = {"address": address, "wifi": wifi, "mainboard": board}
         self.step, self.slot, self.note, self.situation = 1, None, (0, ""), None
+        self.queue_index = 0
+        self.queue_id = None
         self.tasks = queue.Queue(maxsize=1)
         threading.Thread(target=self._work, daemon=True).start()
 
@@ -77,15 +79,40 @@ class Panel:
                 self.machine.disarm("disarmed from the touchscreen")
         elif key == "main" and self.screen.showing("main") == t.MAIN.index("arm") or key == "retry" and self.screen.showing("retry") == 3:
             self.machine.arm_by_person("from the touchscreen")
+        elif key == "main" and self.screen.showing("main") == t.MAIN.index("pause"):
+            job = self.jobs.current()
+            if job and job.state == "running":
+                self.jobs.pause(job.id)
         elif key == "agent":
             self.machine.allow_agent(not self.machine.agent_allowed)
         elif key in ("step0", "step1", "step2"):
             self.step = int(key[-1])
+        elif key and key.startswith("set_"):
+            m = self.machine
+            with m._lock:
+                if not m.setup or m.armed or m.job_owner or any(m.held.values()):
+                    return self._say("Disarm and empty the nozzles before setup")
+                try:
+                    m.setup.edit(key[4:])
+                    if key == "set_save":
+                        m.homed = False
+                except (OSError, ValueError) as error:
+                    self._say(str(error))
+        elif key and key.startswith("queue_"):
+            if key == "queue_choose" and self.queue_id is not None:
+                self.jobs.select(self.queue_id)
+                self._say("Selected. Start on Job page")
+            else:
+                self.queue_index += 1 if key == "queue_next" else -1
         elif key in ("previous", "loaded"):
-            self._loading(key)
+            with self.jobs._lock:
+                self.machine.manual_allowed()
+                self._loading(key)
         elif key == "tab_job":
             self.situation = None             # the display opened the plain Job page; show the right one
         elif key and not key.startswith("tab_"):
+            if key != "main":
+                self.machine.manual_allowed()
             try:
                 self.tasks.put_nowait(key)
             except queue.Full:
@@ -131,6 +158,8 @@ class Panel:
             raise MachineError("No job is loaded")
         elif key == "main" and job.state == "running":
             self.jobs.pause(job.id)
+        elif key == "retry" and job.unsaved:
+            self.jobs.retry_save(job.id)
         elif key in ("main", "retry") and not m.homed:
             m.home()
         elif key in ("main", "retry"):
@@ -220,6 +249,16 @@ class Panel:
                "position": "X %.2f  Y %.2f  Z %.2f" % (p["X"], p["Y"], p["Z"]),
                "discard": 0 if not held else 2 if m.held[held]["tray"] else 1, "holding": "%d, has a part" % held if held else "Empty",
                **{n: m.actuators[n] for n in ("vacuum1", "vacuum2", "pump")}}
+        waiting = self.jobs.waiting()
+        if waiting:
+            self.queue_index %= len(waiting)
+        candidate = waiting[self.queue_index] if waiting else None
+        self.queue_id = candidate.id if candidate else None
+        out.update(queue_active=("Current   " + job.name if job else "No active job"),
+                   queue_item=f"{self.queue_index+1}/{len(waiting)}   {candidate.name}" if candidate else "No waiting jobs",
+                   queue_info=(candidate.state + ("   /   Selected next" if candidate.id == self.jobs.next_id else "")) if candidate else "")
+        if m.setup:
+            out.update(m.setup.lines())
         out.update(self._job_values(job))
         out.update(self._load_values(job))
         return out
@@ -230,6 +269,9 @@ class Panel:
         d, look = job.as_dict(), self.machine.last_look
         left, coming = d["seconds_left"], d["coming"]
         now = coming[0] if coming else None
+        if not (look and now and look.get("job") == job.id and look.get("attempt") == job.attempt
+                and look.get("designator") == now["designator"]):
+            look = None
         total = d["total"] - sum(p.skip for p in job.file.placements)
         done = job.state == "done"
         running = job.state in ("running", "pausing")
@@ -240,14 +282,14 @@ class Panel:
                "part": named(now) if now else "Finished" if done else "",
                "where": "Slot %d, nozzle %d" % (now["feeder"], now["nozzle"]) if now else "",
                "step": "Pausing after this part" if job.state == "pausing" else self.machine.doing,
-               "check": checked(look) if look and now and look["footprint"] == now["footprint"] else ""}
+               "check": checked(look) if look else ""}
         for i in range(1, 4):
             row = coming[i] if i < len(coming) else None
             out["next%d" % i], out["next%d_slot" % i] = (named(row), row["feeder"]) if row else ("", "")
         if job.problem:
             vision = look if job.problem == "vision" else None
-            out["problem"] = PROBLEMS.index(job.problem)
-            out["retry"] = 3 if not self.machine.armed else 4 if not self.machine.homed else 2 if job.problem == "nozzle" else \
+            out["problem"] = PROBLEMS.index("other" if job.unsaved else job.problem)
+            out["retry"] = 5 if job.unsaved else 3 if not self.machine.armed else 4 if not self.machine.homed else 2 if job.problem == "nozzle" else \
                 1 if job.problem == "vision" and self._holding() else 0
             out["detail1"] = sentence(job.reason)
             out["detail2"] = "%d of %d placed" % (d["placed"], total) + (", about %s left" % duration(left) if left is not None else "")

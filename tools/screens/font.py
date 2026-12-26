@@ -21,6 +21,8 @@ def baseline(size):
 
 def face(size, scale=1):
     from PIL import ImageFont
+    if __import__("sys").platform == "win32":
+        return ImageFont.truetype("arialbd.ttf" if FACES[size][1] == BOLD else "arial.ttf", FACES[size][0] * scale)
     return ImageFont.truetype(FILE, FACES[size][0] * scale, index=FACES[size][1])
 
 

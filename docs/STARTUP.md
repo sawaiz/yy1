@@ -1,6 +1,6 @@
 # Start-up, and when the Pi is not there
 
-Firmware 0.8. Works in simulation and in a chip emulator; **not run on a real YY1 yet**. Nothing here is written to the main board.
+Firmware 0.9. Works in simulation and in a chip emulator; **not run on a real YY1 yet**. Nothing here is written to the main board.
 
 ![Start page](images/own-start.svg)
 
@@ -15,7 +15,7 @@ The main board draws this page by itself, over the display's normal cable. It wo
 | Pi's program begins | Told by the Pi | "Pi is on, starting its software" |
 | Pi's heartbeat arrives | Lends the screen to the Pi | Job page |
 | No Pi after 3 minutes | Keeps waiting, forever if need be | "The controller isn't answering", and what to check |
-| Settings file not filled in | Waits; the Pi looks again every 10 seconds | "Setup isn't finished" |
+| Settings file cannot be read | Waits; the Pi looks again every 10 seconds | "Setup isn't finished" |
 
 **Before our firmware is written for good, NeoDen's still starts first.** Until then you see NeoDen's screens and the machine homes itself,
 until [ours is started from memory](PI_SETUP.md#5-start-our-firmware-from-memory).
@@ -28,6 +28,8 @@ until [ours is started from memory](PI_SETUP.md#5-start-our-firmware-from-memory
 | At the same time | Takes the screen back: "Connection to the Pi lost" |
 | Pi returns | The Pi reconnects by itself and gets the screen back. **A person must arm and home again.** A paused job keeps its place if the Pi's program kept running |
 | 15 minutes | Switches motors, pump and vacuum off. A held part drops |
+
+During a disconnect the start page shows the vacuum sensor for each nozzle and the time until automatic shutoff while the pump or a valve is on. The rotation motors can rest after five minutes while a sensor still reads **held**. The countdown uses the main board's own shutoff timer.
 
 On the start page, **Stop** and **Switch motors, pump and vacuum off** work without the Pi. Stop on every page is now handled by the
 main board itself, so it works even if the Pi has frozen. It is still software: the power switch is the only real cut-off.

@@ -19,6 +19,10 @@ def problem_kind(error):
     return {PickFailed: "pick", VisionRejected: "vision", FeederEmpty: "empty", NozzleError: "nozzle", MarkError: "mark"}.get(type(error), "other")
 
 
+class SaveFailed(MachineError):
+    pass
+
+
 class Job:
     def __init__(self, job_id, name, parsed, text):
         self.id, self.name, self.file, self.text = job_id, name, parsed, text
@@ -26,6 +30,10 @@ class Job:
         self.index = 0
         self.placed, self.skipped, self.rejects = [], [], 0
         self.pause = False
+        self.unsaved = None
+        self.looks = []
+        self.surfaces = None
+        self.attempt = 0
         self.changes_done = set()
         self.nozzles = None            # planned at the first start: (from this part on, head, nozzle, place for the old one)
         self.board = None              # how the board lay when its marks were last found
@@ -50,7 +58,7 @@ class Job:
 
     def save(self):
         """Enough to carry on after a restart."""
-        return {**{k: getattr(self, k) for k in self.KEPT}, "marks": self.file.marks, "changes_done": sorted(self.changes_done)}
+        return {**{k: getattr(self, k) for k in self.KEPT}, "surfaces": self.surfaces, "marks": self.file.marks, "changes_done": sorted(self.changes_done)}
 
     @classmethod
     def restore(cls, job_id, saved):
@@ -59,6 +67,7 @@ class Job:
             setattr(job, k, saved[k])
         if not 0 <= job.index <= len(job.file.placements) or job.state in FINISHED:
             raise ValueError("not a job in progress")
+        job.surfaces = saved.get("surfaces")
         job.file.marks = tuple(tuple(m) for m in saved["marks"])
         job.nozzles = job.nozzles and [tuple(n) for n in job.nozzles]
         job.changes_done = set(saved["changes_done"])
@@ -90,7 +99,13 @@ class Job:
                "coming": [{"designator": p.designator, "comment": p.comment, "footprint": p.footprint, "feeder": p.feeder,
                            "nozzle": p.head or 1} for p in self.coming()],
                "current": parts[self.index].designator if self.index < len(parts) else None}
+        out["attempt"] = self.attempt
+        out["look_count"] = self.looks[-1]["attempt"] if self.looks else 0
+        out["save_pending"] = self.unsaved is not None
         if detail:
+            out["looks"] = list(self.looks)
+            out["offset"] = self.file.offset
+            out["skipped_designators"] = list(self.skipped)
             out["placements"] = [p.as_dict() for p in parts]
             out["placed_designators"] = list(self.placed)
         return out
@@ -104,6 +119,7 @@ class JobRunner:
         self.folder = Path(folder) if folder else None
         self.records, self.loading = records or Records(), loading
         self.pace = None
+        self.next_id = None
         self._lock = threading.Lock()
         self._save_lock = threading.Lock()
         self._warned = set()
@@ -134,9 +150,45 @@ class JobRunner:
                 else:
                     write_json(path, job.save())
             except OSError as error:
-                self.machine.log("error", "the job's place could not be saved: %s" % error)
+                message = "Progress could not be saved. Check storage and retry save. " + str(error)
+                self.machine.log("error", message)
+                if job.unsaved is None:
+                    job.unsaved = (job.state, job.problem, job.reason)
+                job.state, job.problem, job.reason = "paused", "save", message
+                if self.machine.job_owner is threading.current_thread():
+                    raise SaveFailed(message) from error
 
-    def load(self, name, text):
+    def retry_save(self, job_id):
+        job = self.get(job_id)
+        with self._lock:
+            if not job.unsaved or self.machine.job_owner:
+                raise MachineError("No pending save or machine busy")
+            state, problem, reason = job.unsaved
+            if state in ("running", "pausing"):
+                state, problem, reason = "paused", None, "Saved. Continue when ready."
+            job.state, job.problem, job.reason = state, problem, reason
+            job.unsaved = None
+            self._save(job)
+        return job
+
+    def select(self, job_id):
+        with self._lock:
+            job = self.get(job_id)
+            if job.state not in ("ready", "paused"):
+                raise MachineError("Select a waiting job")
+            self.next_id = job.id
+            return job
+
+    def waiting(self):
+        return [j for j in list(self.jobs.values()) if j.state in ("ready", "paused")]
+
+
+    def _surfaces(self, parsed):
+        cfg = self.machine.cfg
+        return [cfg.board_height, cfg.touch_depth,
+                [[n, cfg.feeders[n].surface] for n in sorted({p.feeder for p in parsed.placements if not p.skip})]]
+
+    def load(self, name, text, *, kicad=False):
         parsed = parse(text)
         self._check(parsed)
         with self._lock:
@@ -146,6 +198,8 @@ class JobRunner:
                     raise MachineError("too many jobs loaded")
                 del self.jobs[old]
             job = Job(next(self._ids), name, parsed, text)
+            if kicad:
+                job.surfaces = self._surfaces(parsed)
             job.pace = self.pace
             self.jobs[job.id] = job
         self._save(job)
@@ -154,12 +208,16 @@ class JobRunner:
 
     def _check(self, parsed):
         cfg = self.machine.cfg
+        slots = {}
         for p in parsed.placements:
             if p.skip:
                 continue
             if p.feeder not in cfg.feeders:
                 raise MachineError("%s uses feeder %d, which is not configured"
                                    % (p.designator, p.feeder))
+            first = slots.setdefault(p.feeder, p)
+            if (first.comment, first.footprint) != (p.comment, p.footprint):
+                raise MachineError(f"Slot {p.feeder} has conflicting parts {first.designator} and {p.designator}")
             x, y = p.x + parsed.offset[0], p.y + parsed.offset[1]
             if not (0 <= x <= cfg.board_size[0] and 0 <= y <= cfg.board_size[1]):
                 raise MachineError("%s is outside the board area" % p.designator)
@@ -186,13 +244,37 @@ class JobRunner:
                 raise MachineError("not armed: a person must arm it")
             if not self.machine.homed:
                 raise MachineError("home the machine first")
+            if any(j.unsaved for j in self.jobs.values()):
+                raise MachineError("Retry save before starting a job")
+            errors = self.machine.readiness()["errors"]
+            if errors:
+                raise MachineError(", ".join(errors))
+            self._check(job.file)
+            if job.surfaces is not None and job.surfaces != self._surfaces(job.file):
+                raise MachineError("Heights changed. Reimport KiCad positions and check completed parts.")
+            if self.loading:
+                missing = [str(n["slot"]) for n in self.loading.needs(job) if n["to_go"] and not n["loaded"]]
+                if missing:
+                    raise MachineError("Confirm loaded slots " + ", ".join(missing))
             if self.machine.rack and job.nozzles is None:
                 job.nozzles = self._plan_nozzles(job)
+            worker = threading.Thread(target=self._run, args=(job, self.machine._stops), daemon=True)
+            with self.machine._lock:
+                self.machine.manual_allowed()
+                self.machine.refuse_while_shaking()
+                if not self.machine.armed or not self.machine.homed:
+                    raise MachineError("Arm and home first")
+                self.machine.job_owner = worker
+            if self.next_id == job.id:
+                self.next_id = None
             job.state, job.reason, job.pause, job.problem = "running", None, False, None
             job.began = (time.monotonic(), job.index)
             job.placing = False
-        self._save(job)
-        threading.Thread(target=self._run, args=(job, self.machine._stops), daemon=True).start()
+            self._save(job)
+            if job.unsaved:
+                self.machine.job_owner = job.began = None
+                return job
+            worker.start()
         return job
 
     def shake(self):
@@ -214,6 +296,8 @@ class JobRunner:
     def cancel(self, job_id):
         job = self.get(job_id)
         with self._lock:
+            if job.unsaved:
+                raise MachineError("Retry save first")
             if job.state in ("running", "pausing"):
                 raise MachineError("pause or stop the job first")
             if job.state not in FINISHED:
@@ -225,6 +309,8 @@ class JobRunner:
         """Leave out the current part of a paused job. The job stays paused."""
         job = self.get(job_id)
         with self._lock:
+            if job.unsaved:
+                raise MachineError("Retry save first")
             if job.state != "paused":
                 raise MachineError("pause the job first")
             if job.problem == "mark":
@@ -245,6 +331,8 @@ class JobRunner:
         job = self.get(job_id)
         marks = self.machine.check_marks(marks)
         with self._lock:
+            if job.unsaved:
+                raise MachineError("Retry save first")
             if job.state not in ("ready", "paused"):
                 raise MachineError("job %d is %s" % (job.id, job.state))
             job.file.marks, job.board = marks, None
@@ -255,7 +343,15 @@ class JobRunner:
     def current(self):
         """The job the screens should show: the active one, else the newest."""
         jobs = list(self.jobs.values())
-        active = [j for j in jobs if j.state in ("running", "pausing", "paused")]
+        active = [j for j in jobs if j.state in ("running", "pausing")]
+        if active:
+            return active[0]
+        if pending := next((j for j in jobs if j.unsaved), None):
+            return pending
+        chosen = self.jobs.get(self.next_id)
+        if chosen and chosen.state in ("ready", "paused"):
+            return chosen
+        active = [j for j in jobs if j.state == "paused"]
         waiting = [j for j in jobs if j.state == "ready"]
         done = [j for j in jobs if j.state == "done"]
         return (active or waiting[-1:] or done[-1:] or [None])[-1]
@@ -291,6 +387,8 @@ class JobRunner:
                 self._watch_stock(job)
             machine.actuate("pump", False)
             self._finish(job, "done", None)
+        except SaveFailed:
+            job.began = None
         except MachineError as error:
             if machine._stops != stops:
                 self._finish(job, "stopped", "stopped")
@@ -299,6 +397,10 @@ class JobRunner:
         except Exception as error:            # a bug must not leave it "running"
             machine.stop("internal error in job %d" % job.id)
             self._finish(job, "stopped", "internal error: %r" % error)
+
+        finally:
+            if machine.job_owner is threading.current_thread():
+                machine.job_owner = None
 
     def _finish(self, job, state, reason, problem=None):
         with self._lock:
@@ -309,7 +411,8 @@ class JobRunner:
                 if job.through >= 3:
                     self.pace = job.worked / job.through
             job.state, job.reason, job.problem = state, reason, problem
-        self._save(job)
+            self.machine.job_owner = None
+            self._save(job)
         self.machine.log("job", "job %d %s%s" % (job.id, state, ": " + reason if reason else ""))
 
     def _watch_stock(self, job):
@@ -411,6 +514,7 @@ class JobRunner:
         nozzle = part.head or 1               # head 0 means unassigned
         big, misses = machine.needs_vacuum(part.footprint), 0
         for attempt in range(1, machine.cfg.pick_attempts + 1):
+            job.attempt += 1
             held = machine.held[nozzle]
             mine = held and held.get("for") == (job.id, job.index)
             if mine and held.get("angle_lost") and not big and not part.uses_camera:
@@ -431,7 +535,13 @@ class JobRunner:
                 machine.held[nozzle].update({"big": big, "for": (job.id, job.index)})
             try:
                 if part.uses_camera:
-                    machine.inspect(nozzle, part.footprint, part.rotation)
+                    try:
+                        machine.inspect(nozzle, part.footprint, part.rotation,
+                                        identity={"job": job.id, "designator": part.designator, "attempt": job.attempt})
+                    finally:
+                        if (machine.last_look and machine.last_look.get("job") == job.id
+                                and machine.last_look.get("attempt") == job.attempt):
+                            job.looks = (job.looks + [machine.last_look])[-100:]
             except VisionRejected as error:
                 machine.log("reject", str(error))
                 self._record(job, part, "rejected", misses, size=(machine.last_look or {}).get("size"))
@@ -444,7 +554,11 @@ class JobRunner:
                 continue
             measured = machine.held[nozzle]["measured"]
             job.placing = True
-            self._save(job)
+            try:
+                self._save(job)
+            except SaveFailed:
+                job.placing = False  # no descent was sent
+                raise
             machine.place(nozzle, part.x + job.file.offset[0], part.y + job.file.offset[1],
                           part.rotation, part.place_height, part.speed)
             self._record(job, part, "placed", misses, measured)

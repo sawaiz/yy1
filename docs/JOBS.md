@@ -2,6 +2,16 @@
 
 Everything here is tested in simulation only. No real part has been placed with it.
 
+## Running a job
+
+1. Open **Job** on the web and add a file. **Run next** selects a waiting job on the web or under **Machine → Queue** on the touchscreen. It never starts motion. A running or pausing job stays on both screens.
+2. Open the board preview and search by reference, value or footprint. Check rotation, the red pin 1 dot and crossed-out skips without moving the head. The map uses the configured board size and job offset. To supply pin 1, set a quoted footprint key in the TOML `[pin1]` table to the verified X and Y offsets in millimetres from its centre at zero rotation, with positive Y up. Unknown pins are labelled.
+3. On **Load**, confirm new, changed or unknown slots. The service remembers the value and footprint for each slot. Two different parts cannot share a slot in a job. Clear a confirmation if you change a reel.
+4. Arm, home and start. For manual control press **Pause** and wait for the current part to finish. **Stop** remains available throughout.
+5. For a rejected part, open **Camera checks** on the web and select the attempt. Green shows the expected outline, amber the measured box at each threshold. A missing reading shows an error. The last 100 inspections per job stay in memory until restart.
+
+If the service cannot save progress, it pauses before another placement. Free space or fix the storage problem and choose **Retry save**. Saving does not move the machine. Check the job before continuing. If the service restarted, follow the recovery instructions below.
+
 ## KiCad files
 
 1. In the PCB editor, put the drill/place origin on the board's **lower left corner** (Place, Drill/Place File Origin).
@@ -18,7 +28,9 @@ Everything here is tested in simulation only. No real part has been placed with 
 | Order | By nozzle and slot, with big parts last so that nothing passes over them |
 | Board marks | Up to three fiducials: the one nearest the origin first, then the two that make the widest triangle |
 
-Slot, nozzle, check, height and size are remembered for each value and package.
+Enter the part thickness alone. The pick height adds the feeder support height and the place height adds the PCB surface height. Both heights use the bare bed as zero. After changing either surface or the bed depth, reimport affected KiCad jobs and exclude any parts already placed. Native YY1 files retain their explicit pick and place heights.
+
+Slot, nozzle, check, thickness and size are remembered for each value and package.
 
 It refuses negative positions (wrong origin) and files with only bottom-side parts. Bottom-side parts in a mixed file are left out with a
 note. A CSV doesn't say its unit, so a board under 8 mm across brings a warning and a "Read as inches" button.

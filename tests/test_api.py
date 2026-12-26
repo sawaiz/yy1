@@ -50,6 +50,8 @@ def test_full_job_over_http(server):
     assert http.post("/api/move", json={"x": 9999, "y": 0}).status_code == 409
     assert http.post("/api/jobs", json={"name": "bad", "csv": "x"}).status_code == 422
     job = http.post("/api/jobs", json={"name": "demo", "csv": EXAMPLE}).json()
+    for entry in http.get("/api/loading").json()["needs"]:
+        http.post("/api/loading/%d" % entry["slot"], json={"part":entry["part"], "footprint":entry["footprint"]})
     assert http.post("/api/jobs/%d/start" % job["id"]).json()["state"] == "running"
     assert wait_for(lambda: http.get("/api/status").json()["jobs"][0]["state"] == "done")
     assert len(rig.world.placed) == 4
@@ -102,6 +104,7 @@ def test_agent_token_cannot_arm_or_lift_the_switch(make_rig):
             web.post(path, json={"confirmed": True}, headers=agent)
             assert not rig.machine.armed, path
         assert web.post("/api/agent", json={"on": True}, headers=agent).status_code == 403
+        assert web.post("/api/loading/1", json={"part": "100nF"}, headers=agent).status_code == 403
         assert web.get("/api/status", headers=agent).status_code == 200
         assert web.post("/api/arm", json={}, headers=person).status_code == 409
         assert web.post("/api/arm", json={"confirmed": True}, headers=person).status_code == 200

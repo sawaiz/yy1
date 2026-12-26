@@ -608,7 +608,7 @@ machine_all_off(void)
 bool
 machine_part_held(void)
 {
-    return (holds & HOLD_VAC1 && !hal_in(IN_NO_PART1)) || (holds & HOLD_VAC2 && !hal_in(IN_NO_PART2));
+    return !hal_in(IN_NO_PART1) || !hal_in(IN_NO_PART2);
 }
 
 bool

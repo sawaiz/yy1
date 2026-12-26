@@ -8,6 +8,7 @@ import time
 
 from .link import SocketPort
 from .machine import MachineError
+from .setup import RELEASE
 
 
 class DisplayLink:
@@ -69,6 +70,18 @@ class DisplayLink:
         return events
 
 
+def installed_version(link):
+    """Read the marker from flash, never trust an old value left in display RAM."""
+    link.write(0xC000, bytes(8))
+    link.write(0xAA, bytes.fromhex("5A 01 3B 01 FF FC C0 00 00 04 00 00"))
+    for _ in range(50):
+        if link.read(0xAA, 1)[0] != 0x5A:
+            raw = link.read(0xC000, 4)
+            return raw[4:].rstrip(b"\0").decode("ascii", "replace") if raw.startswith(b"YY1:") else None
+        time.sleep(.01)
+    raise OSError("screen version unreadable")
+
+
 class ScreenService:
     """Keeps the pages up to date for as long as the program runs, and starts again after any break."""
 
@@ -93,6 +106,10 @@ class ScreenService:
                 self.port.open()
                 self.machine.lend_screen(True)
                 link = DisplayLink(self.port, network=True)
+                self.machine.screen_version = None
+                self.machine.screen_version = installed_version(link)
+                if self.machine.screen_version != RELEASE:
+                    raise MachineError("screen pages missing or out of date")
                 self.panel.screen.link = link
                 self.panel.begin()
                 self.showing, self._told = True, None
@@ -101,6 +118,8 @@ class ScreenService:
                 self._tell("touchscreen: %s" % error)
             except Exception as error:        # a bug in drawing must not leave the screen dead for good
                 self._tell("touchscreen: %r" % error)
+            if self.machine.screen_version == RELEASE:
+                self.machine.screen_version = None
             self.showing = False
             try:
                 self.machine.lend_screen(False)

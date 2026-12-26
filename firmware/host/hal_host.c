@@ -132,6 +132,8 @@ static bool
 switch_at(int input)
 {
     switch (input) {                            /* switches close 1 mm before zero */
+    case IN_NO_PART1: return !is_fault("held1");
+    case IN_NO_PART2: return !is_fault("held2");
     case IN_HOME_X: return is_fault("x-stuck") || (!is_fault("x-dead") && at[M_X] <= 160);
     case IN_HOME_YL: return !is_fault("y-dead") && !is_fault("y-none") && at[M_YL] <= 160;
     case IN_HOME_YR: return !is_fault("y-none") && at[M_YR] <= 160;
@@ -234,6 +236,10 @@ display_take(uint8_t byte)
     dreply_at = ms + 3;
     if (dframe[3] == 0x82) {
         memcpy(display + where, dframe + 6, n - 3);
+        if (where == 0x154 && n == 15 && dframe[7] == 1 && dframe[8] == 59) {
+            memcpy(display + 0x18000, "YY1:0.9", 8);
+            display[where] = 0;
+        }
         if (where == 0x18)                         /* register 0C: speed */
             display[SCREEN_BYTES + 2] = dframe[9] == 4;
     } else if (dframe[3] == 0x83) {

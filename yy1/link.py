@@ -48,7 +48,11 @@ class Link:
         pass
 
     def capabilities(self):
+        self.firmware = None
         for line in self.command("M115", timeout=5.0):
+            version = re.search(r"FIRMWARE:yy1fw-([0-9.]+)\b", line)
+            if version:
+                self.firmware = version[1]
             match = re.search(r"CAPS:(\S*)", line)
             if match:
                 return {c for c in match.group(1).split(",") if c}

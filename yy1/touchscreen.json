@@ -1,5 +1,7 @@
 {
  "pages": {
+  "setup": 49,
+  "queue": 50,
   "job": 40,
   "load": 41,
   "move": 42,
@@ -47,7 +49,23 @@
   "34": "all_off",
   "35": "tab_shake",
   "36": "shake",
-  "37": "shake_end"
+  "37": "shake_end",
+  "38": "tab_setup",
+  "39": "tab_queue",
+  "40": "queue_prev",
+  "41": "queue_next",
+  "42": "queue_choose",
+  "43": "set_-10",
+  "44": "set_-1",
+  "45": "set_-0.1",
+  "46": "set_-0.01",
+  "47": "set_+0.01",
+  "48": "set_+0.1",
+  "49": "set_+1",
+  "50": "set_+10",
+  "51": "set_prev",
+  "52": "set_next",
+  "53": "set_save"
  },
  "key_address": 12032,
  "library": 57,
@@ -564,13 +582,13 @@
    "address": 8732,
    "words": 1,
    "first": 38,
-   "count": 5
+   "count": 6
   },
   "discard": {
    "kind": "state",
    "address": 8734,
    "words": 1,
-   "first": 43,
+   "first": 44,
    "count": 3
   },
   "reason": {
@@ -603,7 +621,7 @@
    "kind": "state",
    "address": 8736,
    "words": 1,
-   "first": 46,
+   "first": 47,
    "count": 3
   },
   "boot_headline": {
@@ -636,7 +654,7 @@
    "kind": "state",
    "address": 8738,
    "words": 1,
-   "first": 49,
+   "first": 50,
    "count": 3
   },
   "boot_board": {
@@ -656,7 +674,7 @@
    "kind": "state",
    "address": 8740,
    "words": 1,
-   "first": 52,
+   "first": 53,
    "count": 3
   },
   "boot_needle": {
@@ -676,7 +694,7 @@
    "kind": "state",
    "address": 8742,
    "words": 1,
-   "first": 55,
+   "first": 56,
    "count": 3
   },
   "boot_part": {
@@ -696,7 +714,7 @@
    "kind": "state",
    "address": 8744,
    "words": 1,
-   "first": 58,
+   "first": 59,
    "count": 3
   },
   "boot_camera": {
@@ -716,7 +734,7 @@
    "kind": "state",
    "address": 8746,
    "words": 1,
-   "first": 61,
+   "first": 62,
    "count": 3
   },
   "boot_controller": {
@@ -757,6 +775,84 @@
    "align": 0,
    "file": 20,
    "first": 0
+  },
+  "setup_name": {
+   "kind": "text",
+   "address": 17848,
+   "words": 183,
+   "length": 60,
+   "x": 138,
+   "y": 142,
+   "width": 862,
+   "size": 36,
+   "align": 0,
+   "file": 20,
+   "first": 0
+  },
+  "setup_value": {
+   "kind": "text",
+   "address": 18032,
+   "words": 183,
+   "length": 60,
+   "x": 138,
+   "y": 193,
+   "width": 862,
+   "size": 36,
+   "align": 0,
+   "file": 20,
+   "first": 0
+  },
+  "setup_help": {
+   "kind": "text",
+   "address": 18216,
+   "words": 183,
+   "length": 60,
+   "x": 138,
+   "y": 242,
+   "width": 862,
+   "size": 24,
+   "align": 0,
+   "file": 20,
+   "first": 101
+  },
+  "queue_active": {
+   "kind": "text",
+   "address": 18400,
+   "words": 183,
+   "length": 60,
+   "x": 138,
+   "y": 154,
+   "width": 862,
+   "size": 24,
+   "align": 0,
+   "file": 19,
+   "first": 0
+  },
+  "queue_item": {
+   "kind": "text",
+   "address": 18584,
+   "words": 183,
+   "length": 60,
+   "x": 138,
+   "y": 222,
+   "width": 862,
+   "size": 36,
+   "align": 0,
+   "file": 20,
+   "first": 0
+  },
+  "queue_info": {
+   "kind": "text",
+   "address": 18768,
+   "words": 183,
+   "length": 60,
+   "x": 138,
+   "y": 288,
+   "width": 862,
+   "size": 24,
+   "align": 0,
+   "file": 20,
+   "first": 101
   }
  }
 }

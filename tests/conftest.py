@@ -47,3 +47,8 @@ def make_rig():
     yield make
     for rig in rigs:
         rig.machine.close()
+
+
+def confirm_example(loading):
+    for slot, part, footprint in [(1, "100nF", "0603"), (27, "10k", "0603"), (53, "nRF9151", "LGA-NRF9151")]:
+        loading.set(slot, part, footprint)

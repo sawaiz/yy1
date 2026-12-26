@@ -129,7 +129,7 @@ def test_start_page_comes_up_by_itself(fw):
     assert f.screen.fast                                      # it also raised the display's speed
     for name, text in (("boot_headline", "Starting the controller"), ("boot_board", "Ready"), ("boot_needle", "Up"), ("boot_part", "None held"),
                        ("boot_camera", "Not heard yet"), ("boot_controller", "Waiting for the Pi"),
-                       ("boot_version", "Firmware 0.8, last start: host"),
+                       ("boot_version", "Firmware 0.9, last start: host"),
                        ("boot_advice", "This usually takes a minute or two. Nothing moves until it's ready.")):
         assert says(f, name, text), name
     assert (lamp(f, "headline"), lamp(f, "board"), lamp(f, "controller")) == (0, 1, 0)
@@ -345,3 +345,26 @@ def test_nobody_can_arm_a_board_that_is_not_there(fw, pi):
     machine._link_down("in a test")
     with pytest.raises(MachineError, match="isn't answering"):
         machine.arm_by_person("in a test")
+
+
+@pytest.mark.parametrize("head", [1, 2])
+def test_disconnected_part_after_rotation_rests(fw, head):
+    from test_touchscreen import text_on
+    f = fw(speed=150, fault="held%d" % head)
+    f("M800 P1 V1 W1")
+    f.link.realtime(b"\x05")
+    assert wait_for(lambda: "Vacuum off in" in text_on(f.screen, "boot_controller"), 5)
+    # The host may simulate fewer than 150 seconds per wall second under load.
+    # Check the firmware clock through the trace, separately from the wall timeout.
+    assert wait_for(lambda: f.replay() and f.power.get(3) == 0, 15)
+    assert "%d held" % head in text_on(f.screen, "boot_part")
+    assert "%d empty" % (3 - head) in text_on(f.screen, "boot_part")
+    assert "Vacuum off in" in text_on(f.screen, "boot_controller")
+    assert wait_for(lambda: text_on(f.screen, "boot_controller") == "No answer", 30), text_on(f.screen, "boot_controller")
+    f("M114")  # flush trace after automatic shutoff
+    outputs = f.replay()[1]
+    on = next(t for t, o, enabled in outputs if o == head and enabled)
+    off = next(t for t, o, enabled in outputs if o == head and not enabled and t > on)
+    rest = next(t for t, group, enabled in f.power_log if group == 3 and not enabled and t > on)
+    assert rest - on == pytest.approx(300, abs=1)
+    assert off - on == pytest.approx(900, abs=2)

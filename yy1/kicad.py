@@ -192,9 +192,15 @@ class Library:
                 continue
             size, off = c.get("size"), c["slot"] is None
             big = bool(size) and max(size) > self.cfg.big_part_mm
+            pick = place = c["height"]
+            if not off:
+                pick += self.cfg.feeders[c["slot"]].surface
+                place += self.cfg.board_height
+                if not all(0 <= z <= 12 and z < self.cfg.touch_depth for z in (pick, place)):
+                    raise JobFileError("%s: surface plus thickness exceeds travel" % ref)
             todo.append(((off, big, c["nozzle"], c["slot"] or 0),
                          [ref, value, short(package), x, y, turn, c["nozzle"], c["slot"] or 0, 50 if big else 100,
-                          c["height"], c["height"], c["mode"], int(off)]))
+                          round(pick, 4), round(place, 4), c["mode"], int(off)]))
         rows.writerows(row for _, row in sorted(todo, key=lambda t: t[0]))      # big parts last, so nothing passes over them
         return out.getvalue()
 

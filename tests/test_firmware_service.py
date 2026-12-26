@@ -13,6 +13,7 @@ from yy1.config import Config
 from yy1.jobs import JobRunner
 from yy1.link import Link
 from yy1.machine import Machine, MachineError
+from yy1.setup import RELEASE
 from yy1.sim import SimBoard, SimCamera, SimWorld
 
 
@@ -72,6 +73,7 @@ def test_whole_job_through_the_firmware(tmp_path, stock_camera):
         assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "downcam", "holder", "checksum", "health", "screen"}
         machine.arm(codes[-1])
         machine.home()
+        machine.screen_version = RELEASE  # simulated display, real M115
         runner = JobRunner(machine)
         job = runner.load("board", EXAMPLE.replace("OverallOffsetY,0,", "OverallOffsetY,0,2-X,150,2-Y,3,3-X,3,3-Y,180", 1))
         assert job.file.marks == tuple(spots)
@@ -119,6 +121,7 @@ def test_job_with_a_nozzle_change_through_the_firmware(tmp_path):
         machine.confirm_nozzles(world.fitted, world.places)
         machine.arm(codes[-1])
         machine.home()
+        machine.screen_version = RELEASE  # simulated display, real M115
         runner = JobRunner(machine)
         text = EXAMPLE.replace("NozzleChange,OFF,BeforeComponent,1,Head1,Drop,Station1,PickUp,Station1,",
                                "NozzleChange,ON,BeforeComponent,3,Head1,Drop,Station1,PickUp,Station2,", 1)

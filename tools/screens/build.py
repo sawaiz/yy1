@@ -2,7 +2,7 @@
 
     python tools/screens/build.py BACKUP_FOLDER OUTPUT_FOLDER
 
-Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 48, with their pressed looks at 60 to 68. Pictures go in
+Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 50, with their pressed looks at 60 to 70. Pictures go in
 blank files 57 to 59, icons in blank file 61, letters in blank files 18 to 21, and entries are added after NeoDen's own in files 13 (touch) and 14 (fields). No existing
 entry is changed. Addresses are written to yy1/touchscreen.json, which the display driver reads,
 and for the start page to firmware/src/screen_map.h.
@@ -33,10 +33,14 @@ def crc16(data):
 
 # ---- DWIN file formats
 
-def jpeg(svg, width=1024, height=600, quality=90):
+def jpeg(svg, width=1024, height=600, quality=78):
     import cv2
     import numpy
-    png = subprocess.run(["rsvg-convert", "-w", str(width), "-h", str(height)], input=svg, stdout=subprocess.PIPE, check=True).stdout
+    if sys.platform == "win32":
+        import resvg_py
+        png = resvg_py.svg_to_bytes(svg_string=svg.decode(), width=width, height=height)
+    else:
+        png = subprocess.run(["rsvg-convert", "-w", str(width), "-h", str(height)], input=svg, stdout=subprocess.PIPE, check=True).stdout
     image = cv2.imdecode(numpy.frombuffer(png, numpy.uint8), cv2.IMREAD_COLOR)
     return cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, quality, cv2.IMWRITE_JPEG_OPTIMIZE, 0, cv2.IMWRITE_JPEG_PROGRESSIVE, 0])[1].tobytes()
 
@@ -117,9 +121,9 @@ def build(backup):
     read = lambda n: (pathlib.Path(backup) / ("%02d.bin" % n)).read_bytes()
     pictures = {}
     for p in d.pages:
-        pictures[p.number], pictures[p.number + design.PRESSED] = jpeg(p.picture()), jpeg(p.picture(True), quality=72)
+        pictures[p.number], pictures[p.number + design.PRESSED] = jpeg(p.picture()), jpeg(p.picture(True), quality=56)
     lib = library(pictures)
-    icons = library({i: (jpeg(design.svg(body, w, h), w, h, 93), w, h) for i, (w, h, body) in enumerate(d.icons)})
+    icons = library({i: (jpeg(design.svg(body, w, h), w, h, 88), w, h) for i, (w, h, body) in enumerate(d.icons)})
     if len(lib) > LIBRARY_FILES * SIZE or len(icons) > SIZE:
         raise ValueError("pictures don't fit: %d and %d bytes" % (len(lib), len(icons)))
     letters = {}
@@ -131,6 +135,10 @@ def build(backup):
     touch = add_touch(read(13), d.pages)
     if touch is None:
         raise ValueError("too many touch areas")
+    # The Pi reads the final four words of file 59 via the display flash-read command.
+    if len(lib) > LIBRARY_FILES * SIZE - 8:
+        raise ValueError("no room for page version")
+    lib = lib.ljust(LIBRARY_FILES * SIZE - 8, b"\xff") + b"YY1:0.9\0"
     return dict(library=lib, icons=icons, touch=touch, fields=add_fields(read(14), d.pages), **letters), d
 
 
@@ -187,8 +195,8 @@ if __name__ == "__main__":
     out.mkdir(parents=True, exist_ok=True)
     for name, data in made.items():
         (out / (name + ".bin")).write_bytes(data)
-    MAP.write_text(json.dumps(addresses(d), indent=1) + "\n")
-    HEADER.write_text(header(d, font.measures()["widths"]))
-    FONT.write_text(json.dumps(font.measures(), indent=0) + "\n")
+    MAP.write_text(json.dumps(addresses(d), indent=1) + "\n", newline="\n")
+    HEADER.write_text(header(d, font.measures()["widths"]), newline="\n")
+    FONT.write_text(json.dumps(font.measures(), indent=0) + "\n", newline="\n")
     print("letters: " + ", ".join("%s %d bytes" % (n, len(v)) for n, v in made.items() if n.startswith("font")))
     print("%d pages %d bytes, %d icons %d bytes" % (len(d.pages), len(made["library"]), len(d.icons), len(made["icons"])))

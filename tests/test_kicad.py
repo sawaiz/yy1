@@ -57,6 +57,8 @@ def test_whole_way_to_a_job_that_runs(make_rig, tmp_path):
         r = c.post("/api/kicad/job", json={"name": "board.csv", "text": CSV, "groups": groups})
         job = r.json()
         assert r.status_code == 200 and job["total"] == 5 and job["left_out"] == 1 and len(job["marks"]) == 3
+        for entry in c.get("/api/loading").json()["needs"]:
+            c.post("/api/loading/%d" % entry["slot"], json={"part":entry["part"], "footprint":entry["footprint"]})
         c.post("/api/jobs/%d/start" % job["id"])
         assert wait_for(lambda: c.get("/api/jobs/%d" % job["id"]).json()["state"] in ("done", "paused", "stopped"))
         job = c.get("/api/jobs/%d" % job["id"]).json()
