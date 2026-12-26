@@ -55,6 +55,9 @@ On the web's **Move** page, under **Check a slot**, choose the slot and press **
 own spacing, then the camera goes to the pickup point: the next part should be under the crosshair.
 
 - It is locked until setup is finished, because the needle has to hit a 1.5 mm hole. Check **Needle over hole** from the side first.
+- After each pull the needle first goes back 0.2 mm, as NeoDen's does **[read from its code]**. Without that it stayed pressed against the edge of the
+  hole and didn't lift **[seen on the machine, 26 December 2026]**. If it still sticks, it is worked loose by 0.2 mm to each side; after four tries the
+  machine stops and says so.
 - Back is the same path in reverse, with the peeler off. The cover film gets looser each time, so go back only as far as you came.
 - The count follows: forward takes one part off, back adds it again. A job feeds before it picks, so a part left at the pickup point is skipped.
 

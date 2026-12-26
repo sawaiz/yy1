@@ -673,12 +673,44 @@ class Machine:
                 self.shifted ^= {slot}
                 if self.on_shift:
                     self.on_shift()
-        finally:
+        except BaseException:
             # After a stop these are refused, which is right: a person looks.
             if self.armed and self._stops == self._epoch:
                 if peel:
                     self._switch(peel, False)
                 self._send("M800 D0")
+            raise
+        if peel:
+            self._switch(peel, False)
+        self._lift(x + pull, math.copysign(self.cfg.needle_extra, pull))
+
+    def _lift(self, x, extra):
+        """Take the needle out after a pull.
+
+        The pull ends with the needle pressed against the edge of the hole, and its spring can't lift it like that. So go
+        back by what was pulled too far first, as NeoDen does. If it still sticks, try a little to each side.
+        """
+        for beside in (0, -1, 1, 0):
+            self._go(self.cfg.feed_drag, X=x + beside * extra)
+            self._require_armed()
+            self._in_flight = True
+            try:
+                self.link.command("M800 D0", 60.0)
+                break
+            except LinkError as error:
+                if "already cleared" in str(error):        # it came out during the move
+                    break
+                if "stuck down" not in str(error):
+                    self.homed = False
+                    self.log("error", "M800 D0: %s" % error)
+                    raise MachineError("main board: %s" % error) from error
+                self.log("feed", "the needle is stuck in the tape, trying a little to the side")
+            finally:
+                self._in_flight = False
+        else:
+            self.homed = False                             # so nothing drags the tape along
+            raise MachineError("the needle is stuck down: disarm, lift it by hand, then arm and home")
+        self._require_armed()
 
     @operation
     def pick(self, slot, nozzle, height=0.0, speed=100, check_vacuum=True):

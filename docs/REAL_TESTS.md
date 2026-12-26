@@ -241,3 +241,10 @@ On the Pi Zero W the web page took 1 min 40 s to come back after the installatio
 | Second try | Files 57 to 59, 61, 14 and 13 written in about 4 minutes, each matching the display's own checksum. The letters were already right |
 
 **Not tried yet:** the PCB map on the real display (line drawing and touch position), a tap that moves the camera, and the lamp switch.
+
+### Slot check and first tape pulls, 26 December 2026
+
+- Slots 13 and 34 were checked with the crosshair and saved, so every slot is corrected.
+- The needle found the sprocket hole of slot 13 and moved the tape one part forward and back. This was the first real pull with our firmware.
+- **The needle stayed down afterwards.** Cause as read from the code: our pull ended with the needle pressed against the hole's edge, where NeoDen's
+  backs off 0.2 mm. The fix is tested in simulation; not yet confirmed on the machine.

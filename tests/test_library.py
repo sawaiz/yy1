@@ -135,6 +135,23 @@ def test_a_tape_can_be_moved_back(make_rig, slot, pitch):
     assert loading.left(slot) == 50 - at and (slot in m.shifted) == (pitch == 2 and at % 2 == 1)
 
 
+def test_a_sticking_needle_is_worked_loose_or_reported(make_rig):
+    rig = make_rig()
+    rig.ready()
+    m, loading = rig.machine, Loading(rig.cfg)
+    loading.attach(m)
+    loading.set(1, "x", "0402", 50, tape={"pitch": 4})
+    rig.board.sticky = 2
+    m.try_tape(1)
+    assert m.homed and not rig.board.on["D"] and rig.world.pulled[1] == 4 and not rig.world.crashes
+    rig.board.sticky = 99
+    with pytest.raises(MachineError, match="by hand"):
+        m.try_tape(1)
+    assert not m.homed and rig.board.on["D"]
+    with pytest.raises(MachineError):                                       # it must not drag the tape along
+        m.jog("x", 1)
+
+
 def test_the_tape_test_needs_setup_arming_and_a_tape(make_rig):
     rig = make_rig()
     with pytest.raises(MachineError):

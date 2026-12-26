@@ -95,6 +95,7 @@ class SimBoard(Link):
         self.caps = tuple(caps)
         self.pos = dict.fromkeys("XYZIJ", 0.0)
         self.on = dict.fromkeys(ACTUATORS, False)
+        self.pressed, self.sticky = 0, 0        # needle against the edge of a hole; how often it refuses to lift
         self.homed = False
         self.holder, self.stuck = None, False
         self._stop = threading.Event()
@@ -320,6 +321,13 @@ class SimBoard(Link):
         self._contact()
 
     def _drag(self, start, target):
+        way = target.get("X", self.pos["X"]) - start.get("X", self.pos["X"])
+        if abs(way) > 1:
+            self.pressed = math.copysign(1, way)            # the needle is against the edge of the hole
+        else:                                               # less than the play in the hole: the tape stays put
+            if way * self.pressed < 0:
+                self.pressed = 0
+            return
         nx, ny = self.world.cfg.needle_offset
         for slot, f in self.world.cfg.feeders.items():
             if f.kind != "tape":
@@ -341,6 +349,9 @@ class SimBoard(Link):
             if letter not in args:
                 continue
             value = bool(args[letter])
+            if letter == "D" and not value and self.on["D"] and (self.pressed or self.sticky > 0):
+                self.sticky -= 1
+                raise LinkError("needle is stuck down")
             if letter == "D" and value == self.on["D"]:
                 raise LinkError("needle already " + ("set" if value else "cleared"))
             self.on[letter] = value
