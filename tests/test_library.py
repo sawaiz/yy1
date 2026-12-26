@@ -133,3 +133,56 @@ def test_a_wrong_start_shows_and_can_be_set_right(make_rig):
         rig.machine.feed(2)
     with pytest.raises(MachineError, match="2 mm apart"):
         loading.set_needle(2, True)
+
+
+def test_every_owned_part_can_be_drawn(tmp_path):
+    """Only known outlines may claim to be exact, and a drawing never decides anything."""
+    from yy1.shapes import look_of
+    parts = {("KT-0603R", "LED 0603 red, 615 nm", "0603"): "1.6 × 0.8 mm", ("XL-1005UGC", "LED 0402 emerald green, 516 nm", "0402"): "1 × 0.5 mm",
+             ("0402WGF1002TCE", "10 kΩ thick film resistor, 0402", "0402"): "1 × 0.5 mm", ("CL05A105KA5NQNC", "1 µF 0402 ceramic capacitor", "0402"): "1 × 0.5 mm",
+             ("STM8L151G4U6", "MCU", "UFQFPN-28"): "4 × 4 mm", ("STM8S003F3P6TR", "MCU", "TSSOP-20"): "6.5 × 4.4 mm",
+             ("LSM6DS3TR-C", "IMU", "LGA-14"): "3 × 2.5 mm", ("TM1640", "display driver", "SOP-28"): "17.9 × 7.5 mm"}
+    rough = [("LMA2718B381-OAT03", "Microphone, SMD-4P, 2.8×1.7 mm", "SMD-4P"), ("KXT331LHS", "Tactile switch SPST, SMD 3×2 mm", ""),
+             ("MY-2032-08", "CR2032 SMD battery clip", ""), ("472861001", "SMD P=2 mm blade power connector", ""),
+             ("A", "2.54 mm 2×6P IDC connector, 3-piece", ""), ("B", "2.54 mm 2×6P IDC header, right angle, THT", ""),
+             ("C", "2.54 mm 2×6P IDC header, straight, THT", ""), ("D", "Magnetic spring pogo pin receptacle, 4P", ""), ("E", "Magnetic pogo pin male connector, 4P", "")]
+    look = lambda m, d, f: look_of({"mpn": m, "description": d, "footprint": f})
+    drawn = [look(*p) for p in [*parts, *rough]]
+    assert [d["size"] for d in drawn[:len(parts)]] == list(parts.values()) and [d["exact"] for d in drawn] == [True] * len(parts) + [False] * len(rough)
+    for d in drawn:
+        for kind, *v in d["solids"]:
+            assert len(v) == {"box": 7, "oval": 5, "rod": 6}[kind] and (v[-1] == "glass" or len(v[-1]) == 7)
+            assert kind != "box" or v[0] < v[1] and v[2] <= v[3] and v[4] <= v[5]
+    assert any("#4fe07f" in s for s in drawn[1]["solids"]) and any("#ff5a4d" in s for s in drawn[0]["solids"])
+    assert look("X1", "something else", "") is None
+
+
+def test_counting_a_slot_counts_the_library_too(make_rig, tmp_path):
+    rig = make_rig()
+    loading = Loading(rig.cfg, tmp_path / "loaded.json")
+    loading.stock.put([{"id": "C2286", "mpn": "KT-0603R", "description": "LED 0603 red", "footprint": "0603", "qty": 5000}])
+    have = lambda: loading.stock.items["C2286"]["qty"]
+    loading.set(13, "KT-0603R", "0603", stock="C2286")
+    loading.count(13, 4990)                                  # never counted before, so this is the only reel
+    assert (loading.left(13), have()) == (4990, 4990)
+    loading.count(13, 4980)
+    assert (loading.left(13), have()) == (4980, 4980)
+    loading.stock.put([{"id": "C2286", "mpn": "KT-0603R", "description": "LED 0603 red", "footprint": "0603", "qty": 1000}], add=True)
+    loading.count(13, 4000)                                  # the second reel stays on the shelf
+    assert have() == 5000
+    loading.count(13, None)
+    assert loading.left(13) is None and have() == 5000
+    with pytest.raises(MachineError, match="no tape to count"):
+        loading.count(12, 5)
+
+
+def test_needle_and_count_over_the_web(make_rig):
+    """The needle button once answered with an error after saving."""
+    from fastapi.testclient import TestClient
+    from yy1.api import create_app
+    rig = make_rig()
+    http = TestClient(create_app(rig.machine, "test-token-0123456789"), headers={"Authorization": "Bearer test-token-0123456789"}, base_url="http://127.0.0.1")
+    assert http.post("/api/loading/1", json={"part": "10k", "footprint": "0402"}).status_code == 200
+    assert http.post("/api/loading/1/needle", json={"shifted": True}).json()["shifted"] == [1]
+    assert http.post("/api/loading/1/count", json={"left": 900}).json()["loaded"]["1"]["left"] == 900
+    assert http.post("/api/loading/1/count", json={"left": -1}).status_code == 422

@@ -72,3 +72,12 @@ needle positions.
 
 The steps follow [NeoDen USA's guide](https://support.neodenusa.com/article/29-loading-tapes-and-reels) and
 [NeoDen's manual](https://www.neodensmt.com/Content/upload/PDF/2019436761/User-Manual-NeoDen-YY1-PNP-machine.pdf), in our own words.
+
+## Parts you have: drawings and counts
+
+- Every part in the library has a drawing, made in `yy1/shapes.py`. Resistors, capacitors, LEDs and the common chip packages have their usual
+  outline, with the size below. Connectors, the switch, the microphone and the battery clip are only a **rough shape** and say so.
+- **A loaded reel and its library entry are one row.** It comes first, with the slot number and the tape. *Left in slot* is the only count to keep:
+  changing it changes the total too, and anything beyond it is shown as "more on the shelf". The first count of a slot that was never counted takes
+  it that everything you own was on that reel.
+- Loaded parts that aren't in the library stay under *Loaded*.

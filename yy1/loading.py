@@ -104,6 +104,22 @@ class Loading:
                 self.loaded[slot]["stock"] = stock
             self._save()
 
+    def count(self, slot, left):
+        """A person counted what is left in a slot. The library follows, so a part has one number and not two."""
+        with self._lock:
+            entry = self.loaded.get(slot)
+            if not entry or self.cfg.feeders[slot].kind != "tape":
+                raise MachineError("slot %d has no tape to count" % slot)
+            old, entry["left"] = entry["left"], left
+            item = self.stock.items.get(entry.get("stock"))
+            if item and left is not None:
+                if old is None:                   # never counted: take it that everything owned was on this reel
+                    elsewhere = sum(v["left"] or 0 for s, v in self.loaded.items() if s != slot and v.get("stock") == item["id"])
+                else:
+                    elsewhere = max(0, item["qty"] - old)
+                self.stock.set_count(item["id"], left + elsewhere)
+            self._save()
+
     def known_tape(self, part, footprint, stock=None):
         """What is known about the reel. With a library part, that part's own tape, whatever a job calls it."""
         item = self.stock.items.get(stock)

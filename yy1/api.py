@@ -20,6 +20,7 @@ from .kicad import Library
 from .loading import Loading
 from .machine import MachineError, NotArmed
 from .records import COLUMNS, Records
+from .shapes import look_of
 from .stock import read_order
 
 PAGE = Path(__file__).with_name("page.html")
@@ -68,7 +69,7 @@ class Tape(BaseModel):
 class Loaded(BaseModel):
     part: str = Field(max_length=200)
     footprint: str = Field(default="", max_length=200)
-    left: int | None = Field(default=None, ge=0, le=100000)
+    left: int | None = Field(default=None, ge=0, le=1000000)
     note: str | None = Field(default=None, max_length=200)
     tape: Tape | None = None
     stock: str | None = Field(default=None, max_length=40)
@@ -102,6 +103,10 @@ class Shapes(BaseModel):
     y: float
     wide: bool = True
     threshold: int = Field(default=120, ge=1, le=255)
+
+
+class Left(BaseModel):
+    left: int | None = Field(ge=0, le=1000000)
 
 
 class Needle(BaseModel):
@@ -500,7 +505,7 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
 
     @app.get("/api/stock")
     def stock(q: str = ""):
-        return loading.stock.find(q, loading.loaded)
+        return [{**item, "look": look_of(item)} for item in loading.stock.find(q, loading.loaded)]
 
     @app.post("/api/stock")
     def stock_put(b: StockItem):
@@ -534,12 +539,19 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
             loading.set(slot, b.part, b.footprint, b.left, b.note, b.tape and b.tape.model_dump(exclude_none=True), b.stock)
         return loading.as_dict(jobs.current())
 
+    @app.post("/api/loading/{slot}/count")
+    def loading_count(slot: int, b: Left):
+        with jobs._lock:
+            machine.manual_allowed()
+            loading.count(slot, b.left)
+        return loading.as_dict(jobs.current())
+
     @app.post("/api/loading/{slot}/needle")
     def loading_needle(slot: int, b: Needle):
         with jobs._lock:
             machine.manual_allowed()
             loading.set_needle(slot, b.shifted)
-        return loading.as_dict(jobs.current)
+        return loading.as_dict(jobs.current())
 
     @app.delete("/api/loading/{slot}")
     def clear_loaded(slot: int):
