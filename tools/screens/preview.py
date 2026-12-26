@@ -41,4 +41,5 @@ if __name__ == "__main__":
     values = touchscreen.example()
     for p in d.pages:
         (out / ("own-%s.svg" % next(k for k, v in touchscreen.MAP["pages"].items() if v == p.number))).write_bytes(
-            draw(d, p, {**values, **{"problem": {"state": 4}, "stopped": {"state": 5, "arm": 0}, "empty": {"state": 1, "banner": ""}}.get(p.title, {})}))
+            draw(d, p, {**values, **{"problem": {"state": 4}, "stopped": {"state": 5, "arm": 0}, "empty": {"state": 1, "banner": ""},
+                                          "ready": {"state": 0, "arm": 0, "main": 3, "banner": "", "map_pick": [], "map_lines": [(touchscreen.WAITING if c == touchscreen.WHITE else c, *r) for c, *r in values["map_lines"]]}}.get(p.title, {})}))

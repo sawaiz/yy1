@@ -5,7 +5,7 @@ from pathlib import Path
 from .store import read_json, write_json
 from .tapes import HOLE_TO_PART
 
-RELEASE = "0.9"
+RELEASE = "0.10"
 HOLE_OFF = .7                              # mm a real sprocket hole may be from where the tape standard puts it; it is 1.5 mm wide
 # Values are measured from the machine origin, or from the bed for heights.
 BASE = [

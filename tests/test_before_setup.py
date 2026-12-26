@@ -62,7 +62,7 @@ def test_everything_else_stays_locked(rig):
 
 def test_wrong_versions_still_block_arming(rig):
     rig.machine.screen_version = "0.8"
-    with pytest.raises(MachineError, match="need 0.9"):
+    with pytest.raises(MachineError, match="need 0.10"):
         rig.machine.arm_by_person("test")
     assert not rig.machine.armed
 

@@ -1,6 +1,6 @@
 #ifndef PROTO_H
 #define PROTO_H
-#define FW_VERSION "0.9"
+#define FW_VERSION "0.10"
 #include <stdbool.h>
 #include <stdint.h>
 extern uint32_t proto_host_timeout_ms;

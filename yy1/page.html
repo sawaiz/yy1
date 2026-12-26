@@ -2,135 +2,172 @@
 <html lang="en"><head><meta charset="utf-8"><title>YY1</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{color-scheme:dark;--bg:#000;--raised:#1a201d;--line:#2c3530;--ink:#f4f7f5;--dim:#a3aea8;--green:#17653a;--bright:#58c486;--amber:#f0a630;--red:#9c1f1f;--redt:#ff8a80}
+/* Flight plan: one path from choosing a job to placing it. Type, grid and stripe after the 1976 NASA Graphics Standards Manual; no NASA logo.
+   Black is the next step, red is only Stop, the step you are at, and what needs a person. */
+:root{color-scheme:light;--bg:#efede8;--paper:#fff;--ink:#111;--dim:#625e55;--line:#cbc7bd;--quiet:#dedbd3;--warm:#8b867a;--red:#d3222d;--redt:#b81622}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
-nav{position:fixed;z-index:2;background:var(--bg);display:flex}
-nav button{background:none;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;font-weight:500;min-height:60px;padding:6px 4px}
-nav button[aria-current]{color:var(--ink);background:var(--green)}
-svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:square;flex:none}
-main{max-width:1000px;margin:0 auto;padding:0 16px 110px}
-header{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;align-items:center;gap:12px;margin-bottom:16px;border-bottom:2px solid var(--line);min-height:64px}
-h1{font-size:26px;font-weight:500;margin:0}h2,.cap{font-size:14px;color:var(--dim);margin:0 0 8px;font-weight:500;text-transform:uppercase;letter-spacing:.08em}
-button,.file{font:inherit;font-weight:500;border:0;border-radius:0;background:var(--raised);color:var(--ink);min-height:52px;padding:10px 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
-button:active,.file:active{filter:brightness(1.5)}button:disabled{opacity:.45;cursor:default}
-:focus-visible,.file:focus-within{outline:3px solid var(--bright);outline-offset:2px}
-.main{background:var(--green);font-size:20px;min-height:64px}#stop{background:var(--red);font-weight:700;min-width:96px;min-height:60px}
-#arm{background:var(--green);min-width:112px;min-height:60px}#arm.on{background:var(--bg);color:var(--bright);box-shadow:inset 0 0 0 2px var(--bright)}
-.card{border-bottom:2px solid var(--line);padding:0 0 18px;margin-bottom:18px}
-.grid{display:grid;gap:0 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.row>.main{flex:1;min-width:200px}
-#state{flex:1;font-size:15px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;color:var(--dim)}#state:before{content:"";display:inline-block;width:12px;height:12px;background:currentColor;margin-right:10px}
-.good{color:var(--bright)!important}.warn{color:var(--amber)!important}.bad{color:var(--redt)!important}
-.figures{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.figures b{display:block;font-size:clamp(26px,7vw,60px);line-height:1.1;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dim{color:var(--dim)}.name{font-size:22px;font-weight:500;overflow-wrap:anywhere;margin:0}
-#bar{display:flex;gap:2px;height:30px;margin:14px 0 0}#bar i{flex:1;background:var(--raised)}#bar i.on{background:var(--green)}
-ul{list-style:none;margin:0;padding:0}li{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}li:first-child{border-top:0}li>.grow{flex:1;min-width:0;overflow-wrap:anywhere}
-.slot{font-size:30px;font-weight:700;min-width:48px;font-variant-numeric:tabular-nums}
-#alert{border:2px solid var(--redt);color:var(--redt);padding:12px 16px;margin-bottom:16px}
-input[type=password]{font:inherit;width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--dim);border-radius:0;margin:6px 0 12px;background:var(--raised);color:var(--ink)}
-.pad{display:grid;grid-template-columns:repeat(3,88px);gap:8px;justify-content:center;margin:12px 0}.pad button{height:88px;padding:0}.pad .home{background:var(--green)}
-.seg{display:flex;gap:8px}.seg button{flex:1}.seg button[aria-pressed=true],#camview button[aria-pressed=true],.toggle[aria-pressed=true],.switch[aria-checked=true]{background:var(--green)}
-.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.four button{padding:0;min-height:64px}
-dl{display:grid;grid-template-columns:auto 1fr;margin:0;gap:12px 20px}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}dt{color:var(--dim)}
-dialog{border:2px solid var(--line);background:#0d110f;color:var(--ink);padding:24px;max-width:440px;width:calc(100% - 32px)}dialog::backdrop{background:#000c}dialog h1{margin-bottom:8px}dialog li{border:0;padding:8px 0}dialog button{width:100%;margin-top:10px}
-@media(min-width:760px){nav{left:0;top:0;bottom:0;width:112px;flex-direction:column;border-right:2px solid var(--line)}nav button{min-height:104px;font-size:17px}main{padding:0 24px 32px 136px;max-width:1136px}#stop{position:fixed;left:0;bottom:0;width:112px;height:112px;font-size:22px}}
-.racks{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:14px 0}.racks select{width:100%;min-height:52px;font:inherit;color:inherit;background:var(--card,#000);border:2px solid var(--line);border-radius:4px;padding:0 10px}
-.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:10px}.pick label,.count{font-size:14px;color:var(--dim)}.pick select,.pick input,.count input{display:block;width:100%;min-height:48px;font:inherit;font-size:17px;color:var(--ink);background:#000;border:2px solid var(--line);border-radius:0;padding:0 10px}.count{width:86px}
-@media(max-width:759px){nav{left:0;right:0;bottom:0;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;min-width:0}header{gap:8px}#arm,#stop{min-width:84px;padding:10px}#title{display:none}#state{font-size:13px;letter-spacing:.03em}}
-summary{cursor:pointer;padding:12px 0;font-weight:600}
-#boardmap{width:100%;height:min(46vh,460px);display:block;margin:10px auto}
-#boardmap{cursor:pointer;touch-action:manipulation}#boardmap *{vector-effect:non-scaling-stroke}.reading{padding:12px;background:var(--raised);font-size:15px}.reading svg{display:block;width:100%}
-#outlines{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-#searchpart,#matches,#attempts{font:inherit;background:var(--raised);color:var(--ink);border:1px solid var(--line);min-height:48px;min-width:0;max-width:100%;padding:8px;flex:1}
-#mapinfo,#outlineInfo{overflow-wrap:anywhere}
-.art{display:flex;align-items:center;gap:8px;flex:none}.art div{width:150px}.art svg{display:block;width:100%}.art.big div{width:min(340px,100%)}.art.big{flex:0 1 340px}.art.part div{width:104px;text-align:center;font-size:13px}.edge{stroke:#1c2321;stroke-width:.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}.form label{display:grid;gap:4px}.form input,.form select,.guide select,.guide input{font:inherit;width:100%;min-width:0;min-height:48px;padding:8px;background:var(--raised);color:var(--ink);border:1px solid var(--line)}
-.form .wide{grid-column:1/-1}.form textarea,#libq{font:inherit;width:100%;min-height:48px;padding:8px;background:var(--raised);color:var(--ink);border:1px solid var(--line)}#library>label{display:grid;gap:4px;width:100%;max-width:440px}#library>label input{width:100%}
-.guide{border-top:0}.where,.row2{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:16px}.where{align-items:start}.guide ol{padding-left:24px;margin:16px 0}.guide ol li{display:list-item;border:0;padding:6px 0}.guide dl{margin-bottom:12px}
-@media(max-width:759px){#also>li,#slots>li,#lib>li{flex-wrap:wrap}#also>li>.grow,#slots>li>.grow,#lib>li>.grow{min-width:100%}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,b,strong,.name{font-weight:500}
+svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:square;flex:none}
+header{position:sticky;top:0;z-index:3;background:var(--bg)}
+.top{display:flex;align-items:stretch;background:var(--paper);min-height:72px;padding-left:max(32px,calc(50vw - 588px))}
+#job{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding-right:16px}#jobname{font-size:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#state{font-size:15px;color:var(--dim);white-space:nowrap}#state:before{content:"";display:inline-block;width:10px;height:10px;background:currentColor;margin-right:8px}#state.idle:before{background:none;box-shadow:inset 0 0 0 2px currentColor}
+button,.file{font:inherit;font-weight:500;border:0;border-radius:0;background:var(--quiet);color:var(--ink);min-height:52px;padding:10px 20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-align:left}
+button:active,.file:active{filter:brightness(.85)}button:disabled{opacity:.4;cursor:default}
+:focus-visible,.file:focus-within{outline:3px solid var(--ink);outline-offset:3px}
+.main{background:var(--ink);color:#fff;font-size:20px;min-height:68px;justify-content:space-between}.main:active{filter:none;background:#444}.main.go:after{content:"→";font-size:26px;line-height:1}
+.top button{min-height:72px;background:none;padding:0 18px}.top button[aria-current]{box-shadow:inset 0 -5px 0 var(--ink)}#arm.on{background:var(--ink);color:#fff}
+#stop{background:var(--red);color:#fff;font-size:24px;font-weight:700;min-width:150px}
+.stripe{height:26px;background:linear-gradient(var(--red) 0 8px,var(--warm) 8px)}
+#tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:1176px;margin:0 auto;padding:16px 0 10px}
+#tabs button{background:var(--paper);color:var(--dim);min-height:56px;padding:8px 14px;justify-content:flex-start;font-size:19px;gap:12px}#tabs i{font-style:normal;font-weight:300;min-width:.6em}
+#tabs .done{background:var(--ink);color:#fff}#tabs .now{background:var(--red);color:#fff}#tabs [aria-current]{box-shadow:inset 0 -6px 0 var(--warm)}#tabs .done[aria-current],#tabs .now[aria-current]{box-shadow:inset 0 -6px 0 #fff}
+main{max-width:1176px;margin:0 auto;padding:14px 0 80px}
+h1{font-size:clamp(34px,5vw,56px);line-height:1.08;letter-spacing:-.03em;margin:10px 0 6px;overflow-wrap:anywhere}h2,.cap{font-size:17px;margin:0 0 12px}.cap{font-weight:500;margin:0}
+.lead{font-size:20px;color:var(--dim);margin:0 0 24px;max-width:38em}
+.good{color:var(--ink)!important}.warn{color:var(--redt)!important}.bad{color:var(--redt)!important;font-weight:500}.dim{color:var(--dim)}
+.card{scroll-margin-top:190px;background:var(--paper);padding:20px 24px;margin-bottom:16px}
+.grid{display:grid;gap:0 16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.row>.main{flex:1;min-width:220px}
+.name{font-size:22px;overflow-wrap:anywhere;margin:0}.step{display:flex;gap:12px;margin:8px 0 16px}.step>.main{flex:1;min-height:84px;font-size:26px;padding:0 28px}.step>:not(.main){min-height:84px;background:var(--paper)}
+.big{font-size:clamp(96px,14vw,168px);line-height:.86;font-weight:300;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.figures{display:flex;gap:14px 34px;align-items:flex-end;flex-wrap:wrap;margin:10px 0 18px}
+#bar{display:flex;gap:2px;height:26px}#bar i{flex:1;background:var(--quiet)}#bar i.on{background:var(--ink)}#bar i.on+i:not(.on),#bar.some>i:first-child:not(.on){background:var(--red)}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}li:first-child{border-top:0}li>.grow,.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.checks li{font-size:21px;padding:16px 0}.checks li:before{content:"";flex:none;width:14px;height:14px;background:var(--red)}.checks .ok:before{width:9px;height:17px;background:none;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(40deg);margin:0 4px 4px 1px}
+.slot{font-size:44px;font-weight:300;min-width:58px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#gate:not(:empty),#alert{border-left:8px solid var(--red);background:var(--paper);padding:14px 18px;margin-bottom:16px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--warm);border-radius:0;min-height:52px;min-width:0;max-width:100%;padding:8px 12px}input[type=password]{width:100%;margin:6px 0 14px}
+.pad{display:grid;grid-template-columns:repeat(3,88px);gap:8px;justify-content:center;margin:12px 0}.pad button{height:88px;padding:0}.pad .home{background:var(--ink);color:#fff}#mappad{grid-template-columns:repeat(3,72px)}#mappad button{height:72px}
+.seg{display:flex;gap:8px}.seg button{flex:1;justify-content:center}.seg button[aria-pressed=true],#camview button[aria-pressed=true],.toggle[aria-pressed=true],.switch[aria-checked=true]{background:var(--ink);color:#fff}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.four button{padding:0;min-height:72px}
+dl{display:grid;grid-template-columns:auto 1fr;margin:0;gap:10px 20px}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}dt{color:var(--dim)}
+dialog{border:0;border-top:10px solid var(--red);background:var(--paper);color:var(--ink);padding:26px;max-width:480px;width:calc(100% - 32px)}dialog::backdrop{background:#0009}dialog h1{font-size:36px}dialog button{width:100%;margin-top:10px}
+.racks{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:14px 0}.racks select{width:100%}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:10px}.pick label,.count{font-size:15px;color:var(--dim)}.pick select,.pick input,.count input{display:block;width:100%;color:var(--ink);font-size:17px}.count{width:96px}
+summary{cursor:pointer;padding:12px 0;font-weight:500}details.card>summary{padding:0;font-size:19px}details.card[open]>summary{margin-bottom:14px}
+#boardmap{width:100%;height:min(62vh,560px);display:block;margin:0 auto;cursor:pointer;touch-action:manipulation}#boardmap *{vector-effect:non-scaling-stroke}.reading{padding:12px;background:var(--bg);font-size:15px}.reading svg{display:block;width:100%}
+#outlines{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}#searchpart,#matches,#attempts{flex:1}#mapinfo,#outlineInfo{overflow-wrap:anywhere}
+.art{display:flex;align-items:center;gap:8px;flex:none}.art div{width:150px}.art svg{display:block;width:100%}.art.big{font-size:inherit;letter-spacing:0;line-height:inherit;flex:0 1 340px}.art.big div{width:min(340px,100%)}.art.part div{width:104px;text-align:center;font-size:14px}.edge{stroke:#1c2321;stroke-width:.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;align-items:end}.form label{display:grid;gap:4px}.form input,.form select,.form textarea,.guide select,.guide input,#libq{width:100%}.form .wide{grid-column:1/-1}#library>label{display:grid;gap:4px;width:100%;max-width:440px}
+li.guide{border-top:0;display:block}.where,.row2{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:16px}.where{align-items:start}.guide ol{padding-left:28px;margin:16px 0}.guide ol li{display:list-item;border:0;padding:6px 0}.guide dl{margin-bottom:12px}
+.how{display:block;width:100%;height:auto;margin:8px 0 18px}
+@media(max-width:1230px){#tabs,main{padding-left:24px;padding-right:24px}.top{padding-left:24px}}
+@media(max-width:759px){
+ .wide{display:none} .top{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;padding:0;min-height:0}#job{grid-column:1/4;padding:8px 14px}#jobname{font-size:17px}#stop{min-width:0;min-height:64px;padding:0;justify-content:center;grid-column:4;grid-row:1}
+ .top>button:not(#stop){min-height:52px;justify-content:center;border-top:1px solid var(--line);padding:0 6px;font-size:16px;grid-row:2}#arm{grid-column:3/5}.stripe{height:14px;background:linear-gradient(var(--red) 0 5px,var(--warm) 5px)}
+ #tabs{grid-template-columns:repeat(6,1fr);gap:2px;padding:8px 8px 6px}#tabs button{flex-direction:column;gap:0;font-size:13px;line-height:1.25;min-height:54px;padding:4px 2px;justify-content:center;align-items:center}#tabs i{font-size:18px}
+ main{padding:6px 14px 60px}.card{padding:16px}.lead{font-size:18px}.step>.main{font-size:22px;padding:0 20px}.step>:not(.main){padding:0 14px}
+ #also>li,#slots>li,#lib>li,#kgroups>li{flex-wrap:wrap}#also>li>.grow,#slots>li>.grow,#lib>li>.grow{min-width:100%}#boardmap{height:88vw}}
 </style></head><body>
 <svg hidden><symbol id="i-job" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/></symbol><symbol id="i-load" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/><path d="M12 21h9"/></symbol>
 <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
 <symbol id="i-machine" viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></symbol>
 <symbol id="i-ccw" viewBox="0 0 24 24"><path d="M5 5v5h5M5.500 10a7.500 7.500 0 1 1-.5 5"/></symbol><symbol id="i-cw" viewBox="0 0 24 24"><path d="M19 5v5h-5M18.500 10a7.500 7.500 0 1 0 .5 5"/></symbol></svg>
-<nav id="tabs" aria-label="Pages" hidden></nav>
+<header><div class="top"><div id="job"><span id="jobname">YY1</span><span id="state" role="status" hidden></span></div>
+<button data-to="move" class="side" hidden><span>Move<span class="wide"> by hand</span></span></button><button data-to="machine" class="side" hidden>Machine</button><button id="arm" hidden>Arm</button><button id="stop" hidden>Stop</button></div>
+<div class="stripe"></div><nav id="tabs" aria-label="Steps" hidden></nav></header>
 <main>
-<header><h1 id="title">YY1</h1><span id="state" role="status" hidden></span><button id="arm" hidden>Arm</button><button id="stop" hidden>Stop</button></header>
-<div id="gate" class="warn" role="status"></div><div id="alert" role="alert" hidden></div>
-<section id="login" class="card"><h2>Connect</h2><label for="token">Access token</label><input id="token" type="password" autocomplete="off"><button id="save" class="main">Connect</button></section>
-<section data-tab="job" hidden>
- <a href="/guide" class="card" style="display:block;color:var(--bright);font-weight:600">First board: step by step in 3D</a>
- <div id="problem" class="card" hidden><p class="name warn" id="why" style="font-size:28px"></p><p id="detail"></p><div id="sizes" class="row" style="gap:12px 40px;margin-bottom:16px"><div><span class="cap">Expected</span><div class="name" id="expected"></div></div><div><span class="cap">Measured</span><div class="name warn" id="measured"></div></div><div><span class="cap">Nozzle</span><div class="name" id="holding"></div></div></div>
+<div id="gate" role="status"></div><div id="alert" role="alert" class="bad" hidden></div>
+<section id="login" class="card" style="max-width:560px"><h1>Connect</h1><label for="token">Access token</label><input id="token" type="password" autocomplete="off"><button id="save" class="main go">Connect</button></section>
+<div id="problem" class="card" hidden><h1 class="warn" id="why"></h1><p id="detail"></p><div id="sizes" class="row" style="gap:12px 40px;margin-bottom:16px"><div><span class="cap">Expected</span><div class="name" id="expected"></div></div><div><span class="cap">Measured</span><div class="name warn" id="measured"></div></div><div><span class="cap">Nozzle</span><div class="name" id="holding"></div></div></div>
   <div class="row"><button class="main" id="retry"></button><button id="putback">Put in tray</button><button id="discard">Throw away</button><button id="skip2">Skip part</button><button id="end">End job</button></div></div>
- <div id="nojob" class="card"><p class="name">No job selected</p><p class="dim">Select a saved one below, or add a placement file from KiCad (CSV or .pos), or in the YY1's own CSV format.</p></div>
- <div id="hasjob"><div class="card"><div class="dim" id="jobname" style="margin-bottom:10px"></div><div class="figures"><div><span class="cap">Time left</span><b id="left"></b></div><div><span class="cap">Placed</span><b id="placed"></b></div><div><span class="cap">Done at</span><b id="doneat"></b></div></div><div id="bar" role="progressbar" aria-label="Job progress" aria-valuemin="0"></div></div>
- <div class="grid"><div class="card"><h2>Now</h2><p class="name" id="part"></p><div class="dim" id="where"></div><div id="doing" class="good"></div><div id="check" class="dim"></div><div id="rejects" class="warn"></div><div id="stock" class="warn"></div></div><div class="card"><h2>Next</h2><ul id="next"></ul></div></div>
- <div class="row" style="margin-bottom:18px"><button id="go" class="main"></button><button id="skip" style="min-height:64px">Skip part</button></div></div>
- <div id="queue" class="card"><h2>Jobs</h2><p id="nosaved" class="dim">Nothing saved yet. Every file you add stays here.</p><ul id="waiting"></ul><div class="dim">Also on the touchscreen: Job, then Jobs. Selecting one moves nothing; you start it yourself.</div></div>
- <details class="card" id="preview"><summary>PCB map</summary>
- <div class="row"><input id="searchpart" type="search" aria-label="Find a part" placeholder="Find U1 or a value"><select id="matches" aria-label="Matching parts"></select></div>
- <svg id="boardmap" aria-label="Placement map"></svg>
- <div class="row"><button id="mapprev" aria-label="Previous part"></button><button id="mapmarks" class="toggle" aria-pressed="false">Marks</button><button id="mapnext" aria-label="Next part"></button><button id="mapgo" class="main">Camera here</button></div>
- <p id="mapinfo"></p><p id="mapsay" class="dim"></p><div class="pad" id="mappad"></div>
- <div class="dim">Grey still to place · Green placed · Crossed skipped · Red dot pin 1 when known. Unknown packages use square markers.</div></details>
- <details class="card" id="cameraReview"><summary>Camera checks</summary><select id="attempts" aria-label="Inspection attempt"></select><p id="outlineInfo"></p>
- <p><span class="good">Green expected</span> · <span class="warn">Amber measured</span> · Axes aligned to compare outlines</p><div id="outlines"></div></details>
- <details id="marks" class="card"><summary style="min-height:44px;line-height:44px">Board marks</summary><p class="dim" id="board"></p><p class="dim">Where they are on the board, in mm. Two or three far apart correct shift and turn, one only the shift. Leave empty for none.</p><div id="spots"></div><button id="savemarks">Save marks</button></details>
+<section data-tab="choose" hidden><h1>Choose a job</h1><p class="lead" id="nojob">Pick a saved one, or add a placement file from KiCad (CSV or .pos) or in the YY1's own format.</p>
  <div id="kicad" class="card" hidden><h2>From KiCad</h2><p class="name" id="kname"></p><p id="knotes" class="warn" style="white-space:pre-line"></p><p id="kmarks" class="dim"></p><p class="warn">Not added yet. Check the slots, then press Make job.</p><p class="dim">Choose where each part is loaded. The height is the part's own, so the nozzle doesn't press too hard.</p><ul id="kgroups"></ul><div class="row"><button id="kmake" class="main">Make job</button><button id="kinch">Read as inches</button><button id="kcancel">Cancel</button></div></div>
- <label class="file">Add a placement file<input id="file" type="file" accept=".csv,.pos,.txt" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+ <div id="queue" class="card"><p id="nosaved" class="dim">Nothing saved yet. Every file you add stays here.</p><ul id="waiting"></ul><div class="dim">The YY1's own screen shows the same list. Choosing moves nothing.</div></div>
+ <div class="step" id="addfile"><label class="file main go">Add a placement file<input id="file" type="file" accept=".csv,.pos,.txt" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+ <div class="card row"><div class="grow"><div class="name">Board drawing</div><div class="dim" id="drawing"></div></div><label class="file">Add .kicad_pcb<input id="pcbfile" type="file" accept=".kicad_pcb" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+ <details id="marks" class="card"><summary>Board marks</summary><p class="dim" id="board"></p><p class="dim">Where they are on the board, in mm. Two or three far apart correct shift and turn, one only the shift. Leave empty for none.</p><div id="spots"></div><button id="savemarks">Save marks</button></details>
+ <a href="/guide" class="card" style="display:block;color:var(--ink);font-weight:500">First board: step by step in 3D</a>
 </section>
-<section data-tab="load" hidden><div class="card"><h2 id="loadcount"></h2><ul id="slots"></ul>
+<section data-tab="load" hidden><h1 id="loadcount"></h1><p class="lead">Put each tape in, then say it is there. The YY1 can't see what is in a slot, so this list is what someone has confirmed.</p>
+<div class="step" id="loadnext"><button class="main go" id="nextstep"></button></div>
+<details class="card"><summary>How a tape goes in</summary><img class="how" src="/tape-path.svg" alt="The tape goes under the reel holder into the slot. The film comes up at the second window and back under the rail to the peeler." loading="lazy"><img class="how" src="/tape-lock.svg" alt="Pull the curved top of the arm out to open it, lay the film over the spool, push the arm back until it clicks." loading="lazy"><img class="how" src="/tape-extender.svg" alt="Adding a film extender to the cover film before loading." loading="lazy"></details>
+<div class="card"><ul id="slots"></ul>
 <details><summary>Add a part to this list</summary><form id="wantform" class="form"><label>Part<input id="wpart" required maxlength="60"></label><label>Package<input id="wfoot" maxlength="60" placeholder="0402"></label><label>How many<input id="wcount" type="number" min="0" step="1"></label><label>Note<input id="wnote" maxlength="80"></label><button id="wantsave" class="main">Add</button></form></details></div>
 <div class="card" id="alsocard" hidden><h2>Loaded</h2><ul id="also"></ul></div>
 <div class="card" id="library"><h2 id="libcount">Parts you have</h2><label class="count">Search<input id="libq" type="search" maxlength="80" placeholder="0402 red, C25744, shelf" autocomplete="off"></label><ul id="lib"></ul>
 <details><summary>Add an order</summary><form id="orderform" class="form"><label class="wide">Paste the lines from LCSC, with the heading<textarea id="ordertext" rows="6" required></textarea></label><button class="main">Add to my parts</button></form><p class="dim">Counts are added to parts you already have. Nothing is ordered.</p></details></div>
 <details class="card"><summary>Say what is in a slot</summary><form id="loadform" class="form"><label>Slot<select id="lslot" required></select></label><label>Part<input id="lpart" required maxlength="60" placeholder="KT-0603R red LED"></label><label>Package<input id="lfoot" maxlength="60" placeholder="0603"></label><label>Note<input id="lnote" maxlength="80" placeholder="LCSC C2286"></label><label>Parts left, if known<input id="lleft" type="number" min="0" step="1"></label>
-<label>Tape colour<input id="lcolour" maxlength="20" list="colours" placeholder="black"><datalist id="colours"><option>black<option>white<option>clear<option>blue<option>brown</datalist></label><label>Tape material<input id="lmaterial" maxlength="40" placeholder="embossed plastic"></label><label>Tape width, mm<input id="lwidth" type="number" min="4" max="56" step="any"></label><label>Part to part, mm<input id="lpitch" type="number" min="1" max="50" step="any"></label><label>LED cathode<select id="lcathode"><option value="">Not known<option value="holes">At the sprocket holes<option value="away">Away from them</select></label><label>Datasheet<input id="lsource" maxlength="100"></label><button id="loadsave" class="main">Save</button></form><p class="dim">Leave tape details empty if you don't know them. They are remembered for the next reel of the same part.</p></details><div class="card" id="rack" hidden><h2>Nozzles</h2><p id="rackstate"></p><div class="racks" id="racks"></div><div class="row"><button id="rackok" class="main">This is right</button><button id="rackfree">Motors off</button></div></div>
-<p class="dim">The YY1 can't tell what is in a slot. This list is what someone has confirmed.</p></section>
-<section data-tab="move" hidden><div class="grid"><div class="card"><h2 id="pos"></h2><div class="pad" id="pad"></div><div class="seg" id="steps" role="group" aria-label="Step size"></div></div><div><div id="nozzles"></div><div class="card row" style="justify-content:space-between"><b>Air pump</b><button class="switch" role="switch" data-switch="pump"></button></div></div></div>
- <div class="card" id="slotcheck" hidden><h2>Check a slot</h2><p class="dim">The camera goes to where the slot should be. Nothing is lowered.</p>
+<label>Tape colour<input id="lcolour" maxlength="20" list="colours" placeholder="black"><datalist id="colours"><option>black<option>white<option>clear<option>blue<option>brown</datalist></label><label>Tape material<input id="lmaterial" maxlength="40" placeholder="embossed plastic"></label><label>Tape width, mm<input id="lwidth" type="number" min="4" max="56" step="any"></label><label>Part to part, mm<input id="lpitch" type="number" min="1" max="50" step="any"></label><label>LED cathode<select id="lcathode"><option value="">Not known<option value="holes">At the sprocket holes<option value="away">Away from them</select></label><label>Datasheet<input id="lsource" maxlength="100"></label><button id="loadsave" class="main">Save</button></form><p class="dim">Leave tape details empty if you don't know them. They are remembered for the next reel of the same part.</p></details><div class="card" id="rack" hidden><h2>Nozzles</h2><p id="rackstate"></p><div class="racks" id="racks"></div><div class="row"><button id="rackok" class="main">This is right</button><button id="rackfree">Motors off</button></div></div></section>
+<section data-tab="check" hidden><h1>Check the slots</h1><p class="warn" id="checkfirst" hidden>The camera has to move for this. Arm and home the YY1 first.</p><p class="lead">The camera goes to where a slot should be, and you say if it is right. Nothing is lowered. The needle only goes down in a hole you have seen.</p>
+<ul class="card checks" id="checklist"></ul>
+ <div class="card" id="slotcheck" hidden>
  <div class="row"><label>Slot <select id="slotseen" style="min-height:48px;min-width:80px;font-size:18px"></select></label><button id="slotgo" data-look="pickup" class="main">Go to slot</button><button data-look="hole" id="holego">Check hole</button></div>
  <div id="slotadjust" hidden><p class="name" id="slotask" style="margin-top:16px"></p><p class="dim">Look at the camera's own screen. If it is off, move it with the arrows. The middle button changes the step.</p><div class="pad" id="slotpad"></div>
  <div class="row"><button id="slotok" class="main" disabled>Save</button></div></div><p id="slotnear"></p>
  <div class="row" id="camview"><span>Camera view</span><button data-zoom="0" aria-pressed="false">Close</button><button data-zoom="1" aria-pressed="false">Wide</button><button id="lamp" aria-pressed="true">Lamp on</button></div>
  <div id="tapetest" style="margin-top:22px"><h2>Test the tape</h2><p class="dim" id="tapesay"></p><div class="row"><button data-tape="back">Back one part</button><button data-tape="on">Forward one part</button></div></div>
- <details><summary>Other checks</summary><div class="row"><button data-look="needle">Needle over hole</button><button data-look="nozzle1">Nozzle 1 over pickup</button><button data-look="nozzle2">Nozzle 2 over pickup</button></div></details></div></section>
-<section data-tab="machine" hidden><div class="card"><dl id="info"></dl></div><div class="card"><h2>Setup</h2><p id="setupstatus"></p><p class="dim">Enter measurements on the touchscreen under Machine / Setup. Distances are in mm.</p><p id="slothint" class="dim" hidden>These positions come from NeoDen's calibration. Check the pickup points of two slots, one on each side, under Move.</p><details><summary>All values</summary><dl id="geometry"></dl></details></div><div class="card row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Agent control</b><div class="dim">An agent can work only while the machine is armed. It can never arm it.</div></div><button class="switch" role="switch" id="agent"></button></div>
- <div class="row" style="margin-bottom:14px"><button id="homeb" class="main">Home machine</button></div><div class="card"><h2>Movement calibration</h2><p class="dim">Hard strokes in 8 directions, about 2 minutes, to film in slow motion so the vibration can be measured. Film a sharp mark on the head, close up, with the phone off the YY1 and its table. Someone has to be at the machine.</p><p id="shaketext"></p><div class="row"><button id="shake" class="main">Start movement calibration</button><button id="shakeend">End calibration</button></div></div><div class="card"><h2>Nozzles and feeders</h2><ul id="trends"></ul><p class="dim" id="measured2"></p><div class="row"><button id="download">Download measurements</button></div></div><div class="card"><h2>Recent events</h2><ul id="events"></ul></div></section>
+ <details><summary>Other checks</summary><div class="row"><button data-look="needle">Needle over hole</button><button data-look="nozzle1">Nozzle 1 over pickup</button><button data-look="nozzle2">Nozzle 2 over pickup</button></div></details></div><div class="step" id="checknext"><button class="main go" data-to="place">Next: place</button></div></section>
+<section data-tab="arm" hidden><h1 id="armtitle">Arm the YY1</h1><p class="lead">It can start moving at any time once armed. The only sure way to cut the motors is its power switch.</p>
+<ul class="card checks"><li>Hands and tools are off the bed.</li><li>The lid is closed.</li><li>Someone at the YY1 can reach the power switch.</li></ul><div class="step"><button data-to="load">Back</button><button class="main go" id="armhere">Arm</button></div></section>
+<section data-tab="home" hidden><h1 id="hometitle">Home it</h1><p class="lead">The head finds its end switches, so the YY1 knows where it is. It has to be done after every start and every stop.</p><div class="step"><button data-to="arm">Back</button><button class="main go" id="homeb">Home the YY1</button></div></section>
+<section data-tab="place" hidden><h1 id="part"></h1><p class="lead"><span id="where"></span> <span id="doing"></span> <span id="check"></span></p>
+<div class="grid"><div><div id="hasjob"><div class="card"><div class="figures"><div id="timeleft"><span class="cap">Time left</span><div><span id="left" class="big"></span> <span id="unit" style="font-size:26px;font-weight:300"></span></div></div><div style="font-size:20px"><b id="placed"></b><div class="dim" id="doneat"></div><div id="rejects" class="warn"></div><div id="stock" class="warn"></div></div></div><div id="bar" role="progressbar" aria-label="Job progress" aria-valuemin="0"></div></div>
+ <div class="step" id="nojobgo"><button class="main go" id="another" data-to="choose">Choose a job</button></div>
+ <div class="step" id="gorow"><button id="go" class="main"></button><button id="skip">Skip part</button></div><div class="card" id="after"><h2>After this</h2><ul id="next"></ul></div></div></div>
+<div class="card" id="preview"><svg id="boardmap" aria-label="The board. Tap a part to bring the camera there."></svg><p id="mapinfo" style="margin:14px 0 4px"></p><p id="mapsay" class="dim" style="margin:0 0 14px"></p>
+ <div class="row"><button id="mapprev" aria-label="Part before"></button><button id="mapnext" aria-label="Next part"></button><button id="mapmarks" class="toggle" aria-pressed="false">Marks</button><button id="mapgo">Camera here</button></div>
+ <details><summary>Find a part, or move the camera a little</summary><div class="row"><input id="searchpart" type="search" aria-label="Find a part" placeholder="U1 or a value"><select id="matches" aria-label="Matching parts"></select></div><div class="pad" id="mappad"></div></details>
+ <div class="dim">Outline still to place. Solid placed. Crossed out skipped. Red comes next or is selected.</div></div></div>
+ <details class="card" id="cameraReview"><summary>Camera checks</summary><select id="attempts" aria-label="Inspection attempt"></select><p id="outlineInfo"></p>
+ <p>Black expected · <span class="warn">Red measured</span> · Axes aligned to compare outlines</p><div id="outlines"></div></details>
+</section>
+<section data-tab="move" hidden><h1>Move by hand</h1><p class="lead">Arm and home first. Nozzles move down only from here.</p><div class="grid"><div class="card"><h2 id="pos"></h2><div class="pad" id="pad"></div><div class="seg" id="steps" role="group" aria-label="Step size"></div></div><div><div id="nozzles"></div><div class="card row" style="justify-content:space-between"><b>Air pump</b><button class="switch" role="switch" data-switch="pump"></button></div></div></div>
+</section>
+<section data-tab="machine" hidden><h1>Machine</h1><div class="card"><dl id="info"></dl></div><div class="card"><h2>Setup</h2><p id="setupstatus"></p><p class="dim">Enter measurements on the touchscreen under Machine / Setup. Distances are in mm.</p><p id="slothint" class="dim" hidden>These positions come from NeoDen's calibration. Check the pickup points of two slots, one on each side, in step 5, Check.</p><details><summary>All values</summary><dl id="geometry"></dl></details></div><div class="card row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Agent control</b><div class="dim">An agent can work only while the machine is armed. It can never arm it.</div></div><button class="switch" role="switch" id="agent"></button></div>
+ <div class="card"><h2>Movement calibration</h2><p class="dim">Hard strokes in 8 directions, about 2 minutes, to film in slow motion so the vibration can be measured. Film a sharp mark on the head, close up, with the phone off the YY1 and its table. Someone has to be at the machine.</p><p id="shaketext"></p><div class="row"><button id="shake" class="main">Start movement calibration</button><button id="shakeend">End calibration</button></div></div><div class="card"><h2>Nozzles and feeders</h2><ul id="trends"></ul><p class="dim" id="measured2"></p><div class="row"><button id="download">Download measurements</button></div></div><div class="card"><h2>Recent events</h2><ul id="events"></ul></div></section>
 </main>
-<dialog id="sheet" aria-labelledby="ask"><h1 id="ask">Ready to move?</h1><p>You may not be able to see the machine. It can start at any time once armed, and the only sure way to cut the motors is its power switch.</p><ul><li>Hands and tools are off the bed</li><li>The lid is closed</li><li>Someone can reach the power switch</li></ul><button id="armyes" class="main">Arm machine</button><button id="armno">Cancel</button></dialog>
+<dialog id="sheet" aria-labelledby="ask"><h1 id="ask">Ready to move?</h1><p>You may not be able to see the machine. It can start at any time once armed, and the only sure way to cut the motors is its power switch.</p><ul class="checks"><li>Hands and tools are off the bed</li><li>The lid is closed</li><li>Someone can reach the power switch</li></ul><button id="armyes" class="main go">Arm</button><button id="armno">Cancel</button></dialog>
 <script>
 const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const icon=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('class','i');s.setAttribute('aria-hidden','true');const u=document.createElementNS(s.namespaceURI,'use');u.setAttribute('href','#i-'+n);s.append(u);return s};
-const TABS={job:'Job',load:'Load',move:'Move',machine:'Machine'},TITLES={load:'Load parts'};
-let token=sessionStorage.getItem('yy1')||'',tab='job',step=1,last=0,S=null,L=null,job=null,errorUntil=0,slotsShown='';
+const STEPS={choose:'Choose',load:'Load',arm:'Arm',home:'Home',check:'Check',place:'Place'},OLD={job:'place'};
+let token=sessionStorage.getItem('yy1')||'',tab='',step=1,last=0,S=null,L=null,job=null,errorUntil=0,slotsShown='';
 async function call(path,body,method){const r=await fetch('/api/'+path,{method:method||(body===undefined?'GET':'POST'),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
  const j=await r.json();if(!r.ok){const e=Error(j.error||JSON.stringify(j.detail));e.status=r.status;throw e}return j}
 function fail(text){$('alert').textContent=text;$('alert').hidden=!text;errorUntil=text?Date.now()+8000:0}
 const on=(id,f)=>$(id).onclick=async()=>{fail('');try{await f()}catch(x){fail(x.message)}refresh()};
-function show(t){tab=t;for(const s of document.querySelectorAll('[data-tab]'))s.hidden=s.dataset.tab!=t;for(const b of $('tabs').children)b.dataset.to==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$('title').textContent=TITLES[t]||TABS[t];scrollTo(0,0);refresh()}
-for(const[k,v]of Object.entries(TABS)){const b=el('button');b.dataset.to=k;b.append(icon(k),v);b.onclick=()=>show(k);$('tabs').append(b)}
+// The steps: which are done, and which one comes next. The page opens at the next one and moves on by itself when a step is finished here.
+const live=()=>S.jobs.some(j=>['running','pausing'].includes(j.state));
+function plan(){const used=S.slots_used,started=job&&job.state!='ready',off=Object.keys(S.slots_unchecked).length;
+ const done={choose:!!job,load:!!job&&!S.slots_missing.length,check:!!job&&!off,arm:S.armed,home:S.armed&&S.homed,place:job?.state=='done'};
+ return{done,now:live()||started&&S.armed&&S.homed||done.place?'place':Object.keys(STEPS).find(k=>!done[k])||'place'}}
+function show(t){t=OLD[t]||t;const moved=t!=tab;tab=t;for(const s of document.querySelectorAll('[data-tab]'))s.hidden=s.dataset.tab!=t;for(const b of document.querySelectorAll('#tabs button,.side'))b.dataset.to==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(moved){scrollTo(0,0);refresh()}}
+Object.entries(STEPS).forEach(([k,v],i)=>{const b=el('button');b.dataset.to=k;b.append(el('i','',i+1),v);$('tabs').append(b)});
+for(const b of document.querySelectorAll('[data-to]'))b.onclick=()=>show(b.dataset.to);
+function drawPlan(){const p=plan();for(const b of $('tabs').children){const k=b.dataset.to;b.className=k==p.now?'now':p.done[k]?'done':'';b.setAttribute('aria-label',`${STEPS[k]}, ${k==p.now?'next':p.done[k]?'done':'later'}`)}
+ $('checknext').hidden=!p.done.check;$('checkfirst').hidden=p.done.check||p.done.home;$('loadnext').hidden=!p.done.load;$('nextstep').textContent='Next: '+STEPS[p.now].toLowerCase();$('nextstep').onclick=()=>show(plan().now);$('armtitle').textContent=S.armed?'Armed':'Arm the YY1';$('armhere').textContent=S.armed?'Next: home':'Arm';$('hometitle').textContent=p.done.home?'Homed':'Home it';$('homeb').textContent=!S.armed?'Arm first':S.busy?'Homing':p.done.home?'Home again':'Home the YY1';
+ $('checklist').replaceChildren(...(S.slots_used.length?S.slots_used.map(n=>{const why=S.slots_unchecked[n],li=el('li',why?'':'ok'),g=el('div','grow');g.append(el('div','','Slot '+n),el('div','dim',why?/hole/.test(why)?'The hole is not checked yet':why[0].toUpperCase()+why.slice(1):'Checked'));g.lastChild.style.fontSize='17px';li.append(g);if(why&&setupData?.slots_visible?.includes(n)){const b=el('button','','Check slot '+n);b.onclick=()=>{$('slotseen').value=n;near();$('slotcheck').scrollIntoView({behavior:'smooth'})};li.append(b)}return li}):[el('li','','Choose a job first, or check any slot below.')]));
+ return p}
 $('save').onclick=()=>{token=$('token').value.trim();sessionStorage.setItem('yy1',token);last=0;$('events').replaceChildren();fail('');refresh()};
 $('token').onkeydown=e=>{if(e.key=='Enter')$('save').click()};
-on('stop',()=>call('stop',{}));on('homeb',()=>call('home',{}));on('shake',()=>call('shake',{}));on('shakeend',()=>call('shake/end',{}));on('agent',()=>call('agent',{on:!S.agent_allowed}));
+on('stop',()=>call('stop',{}));on('homeb',async()=>{if(!S.armed)return show('arm');await call('home',{});if(tab=='home')show(plan().now=='check'?'check':'place')});on('shake',()=>call('shake',{}));on('shakeend',()=>call('shake/end',{}));on('agent',()=>call('agent',{on:!S.agent_allowed}));
 on('arm',()=>$('arm').className=='on'?call('disarm',{}):$('sheet').showModal());on('armno',()=>$('sheet').close());on('armyes',async()=>{$('sheet').close();await call('arm',{confirmed:true})});
+// The Arm step is the same warning as the sheet, so its button needs no second one.
+on('armhere',async()=>{if(!S.armed)await call('arm',{confirmed:true});show('home')});
 const held=()=>{const h=[1,2].filter(n=>S.held[n]);return h.find(n=>S.held[n].for)||h[0]};
 on('discard',()=>call('discard/'+held(),{}));on('putback',()=>call('put_back/'+held(),{}));
 const act=a=>()=>call(`jobs/${job.id}/${a}`,{});const start=()=>!S.armed?$('sheet').showModal():!S.homed?call('home',{}):act('start')();const checked=async()=>{if(job.save_pending)return act('retry_save')();if(job.problem=='nozzle'&&S.rack&&S.rack.check&&S.rack.check==job.reason&&S.armed&&S.homed)await call('nozzles/checked',{});await start()};on('retry',checked);on('skip',act('skip'));on('skip2',act('skip'));on('end',act('cancel'));
 on('go',()=>job.state=='running'?act('pause')():start());
-$('file').onchange=async e=>{fail('');const f=e.target.files[0];try{if(f){const x=await f.text();if(/^\ufeff?NEODEN/.test(x))await call('jobs',{name:f.name,csv:x});else await kicad(f.name,x,false)}}catch(x){fail(x.message)}e.target.value='';refresh()};
+$('file').onchange=async e=>{fail('');const f=e.target.files[0];try{if(f){const x=await f.text();if(/^\ufeff?NEODEN/.test(x)){await call('jobs',{name:f.name,csv:x});show('load')}else await kicad(f.name,x,false)}}catch(x){fail(x.message)}e.target.value='';refresh()};
+// A board file can be many megabytes. Only its edge and where the parts sit are sent.
+function boardEdges(text){if(!/^\s*\(kicad_pcb/.test(text))throw Error('That is not a KiCad board file (.kicad_pcb)');const kids=(from,to)=>{const out=[];let depth=0,start=0,quoted=false;for(let i=from;i<to;i++){const c=text[i];if(quoted){if(c=='\\')i++;else if(c=='"')quoted=false}else if(c=='"')quoted=true;else if(c=='('){if(!depth++)start=i}else if(c==')'&&!--depth)out.push([start,i+1])}return out},
+ word=([a])=>/^\(\s*([\w.]+)/.exec(text.slice(a,a+40))?.[1],top=kids(text.indexOf('(')+1,text.lastIndexOf(')')),out=[];
+ for(const n of top){const w=word(n);if(w?.startsWith('gr_')&&text.slice(...n).includes('Edge.Cuts'))out.push(text.slice(...n));if(w=='footprint'){const in_=kids(n[0]+1,n[1]-1).filter(k=>['layer','at'].includes(word(k))||/^\(\s*property\s+"Reference"/.test(text.slice(k[0],k[0]+40)));out.push('(footprint "" '+in_.map(k=>text.slice(...k)).join(' ')+')')}}return'(kicad_pcb '+out.join('\n')+')'}
+$('pcbfile').onchange=async e=>{fail('');const f=e.target.files[0];try{if(f){const d=await call('boards',{text:boardEdges(await f.text())});previewKey='';drawingSaid=d.fits_job?'Added. It fits this job.':job?'Added, but its parts are not where this job puts them, so it is not used here.':'Added. Jobs with the same parts in the same places will use it.'}}catch(x){fail(x.message)}e.target.value='';refresh()};
+let drawingSaid='';
 let K=null;const CHECKS=[[3,'Camera and vacuum'],[4,'Big chip'],[2,'Vacuum only'],[1,'Camera only'],[0,'No check']];
-async function kicad(name,text,inches){const d=await call('kicad',{text,inches});K={name,text,inches,d};$('kicad').hidden=false;$('kname').textContent=name;$('knotes').textContent=d.notes.map(n=>n+'.').join('\n');$('knotes').hidden=!d.notes.length;$('kinch').hidden=inches||name.endsWith('.pos');
+async function kicad(name,text,inches){const d=await call('kicad',{text,inches});K={name,text,inches,d};$('kicad').hidden=false;$('addfile').hidden=true;$('kname').textContent=name;$('knotes').textContent=d.notes.map(n=>n+'.').join('\n');$('knotes').hidden=!d.notes.length;$('kinch').hidden=inches||name.endsWith('.pos');
  $('kmarks').textContent=d.marks.length?'Board marks: '+d.marks.map(m=>`${m.name} at ${m.x}, ${m.y}`).join('; ')+'.':'';
  const field=(l,e)=>{const x=el('label','',l);x.append(e);return x},choose=(rows,v)=>{const s=el('select');for(const[k,t]of rows)s.append(new Option(t,k));s.value=v??'';return s},num=(v,step)=>{const i=el('input');i.type='number';i.min=0;i.step=step;i.value=v??'';return i};
  $('kgroups').replaceChildren(...d.groups.map(g=>{const li=el('li'),b=el('div','grow'),p=el('div','pick'),r=g.designators;b.append(el('div','name',g.value||g.footprint),el('div','dim',`${g.footprint}, ${r.length} needed: ${r.slice(0,6).join(' ')}${r.length>6?' ...':''}`));
   g.in={slot:choose([['','Leave out'],...d.slots.map(s=>[s,s])],g.slot),nozzle:choose([[1,1],[2,2]],g.nozzle),mode:choose(CHECKS,g.mode),height:num(g.height,.1)};p.append(field('Slot',g.in.slot),field('Nozzle',g.in.nozzle),field('Check',g.in.mode),field('Thickness, mm',g.in.height));
   if(!g.size_known){g.in.w=num(g.size&&g.size[0],.01);g.in.h=num(g.size&&g.size[1],.01);p.append(field('Width, mm',g.in.w),field('Depth, mm',g.in.h))}
-  b.append(p);li.append(b);return li}));$('kicad').scrollIntoView()}
-on('kinch',()=>kicad(K.name,K.text,true));on('kcancel',()=>{$('kicad').hidden=true;K=null});
-on('kmake',async()=>{const groups=K.d.groups.map(g=>{const i=g.in,w=i.w&&+i.w.value,h=i.h&&+i.h.value;return{value:g.value,package:g.package,slot:i.slot.value?+i.slot.value:null,nozzle:+i.nozzle.value,mode:+i.mode.value,height:+i.height.value||0,size:w&&h?[w,h]:null}});if(!groups.some(g=>g.slot))throw Error('Every part is set to Leave out. Choose a slot for at least one.');await call('kicad/job',{name:K.name,text:K.text,inches:K.inches,groups});$('kicad').hidden=true;K=null;scrollTo(0,0)});
+  b.append(p);li.append(b);return li}));show('choose');$('kicad').scrollIntoView()}
+on('kinch',()=>kicad(K.name,K.text,true));on('kcancel',()=>{$('kicad').hidden=true;$('addfile').hidden=false;K=null});
+on('kmake',async()=>{const groups=K.d.groups.map(g=>{const i=g.in,w=i.w&&+i.w.value,h=i.h&&+i.h.value;return{value:g.value,package:g.package,slot:i.slot.value?+i.slot.value:null,nozzle:+i.nozzle.value,mode:+i.mode.value,height:+i.height.value||0,size:w&&h?[w,h]:null}});if(!groups.some(g=>g.slot))throw Error('Every part is set to Leave out. Choose a slot for at least one.');await call('kicad/job',{name:K.name,text:K.text,inches:K.inches,groups});$('kicad').hidden=true;$('addfile').hidden=false;K=null;show('load')});
 on('download',async()=>{const r=await fetch('/api/measurements.csv',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error('The measurements could not be read');const a=el('a');a.href=URL.createObjectURL(await r.blob());a.download='yy1-measurements.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
 let seen='';async function trends(){const m=await call('measurements?count=1'),k=JSON.stringify(m);if(k==seen)return;seen=k;$('trends').replaceChildren(...m.trends.map(t=>el('li','warn',t.text+'.')));$('trends').hidden=!m.trends.length;$('measured2').textContent=m.trends.length?'':m.rows.length?'Nothing looks worn or out of place. It takes 20 parts from a slot to tell.':'No parts measured yet.'}
 function jogger(name,sym,axis,sign,cls,by=()=>step){const b=el('button',cls);b.setAttribute('aria-label',name);b.append(icon(sym));b.onclick=async()=>{fail('');try{await call('jog',{axis,distance:sign*(axis.startsWith('down')?Math.min(by(),5):by())})}catch(x){fail(x.message)}refresh()};return b}
@@ -165,9 +202,9 @@ function jobQueue(){
  if(key===queueKey)return;
  queueKey=key;$('nosaved').hidden=!!rows.length;
  $('waiting').replaceChildren(...rows.map(j=>{
-  const li=el('li'),b=el('button',j.chosen?'':'main',j.chosen?'Selected':'Select'),what=el('div','grow');
+  const li=el('li'),b=el('button',j.chosen?'':'main',j.chosen?'Chosen':'Choose'),what=el('div','grow');
   what.append(el('div','name',j.name),el('div','dim',j.info));b.disabled=j.chosen;
-  b.onclick=async()=>{fail('');b.disabled=true;try{await call('choose',{key:j.key});await refresh();scrollTo({top:0})}catch(x){fail(x.message);b.disabled=false}};
+  b.onclick=async()=>{fail('');b.disabled=true;try{await call('choose',{key:j.key});await refresh();show(plan().now)}catch(x){fail(x.message);b.disabled=false}};
   li.append(what);
   if(j.key.startsWith('saved-')){const d=el('button','','Delete');d.onclick=async()=>{if(!confirm(`Delete the saved job "${j.name}"? This can't be undone.`))return;try{await call(`saved/${j.key.slice(6)}/delete`,{});refresh()}catch(x){fail(x.message)}};li.append(d)}
   li.append(b);return li
@@ -187,22 +224,23 @@ function mapBoard(){
  const xs=[],ys=[];for(const p of parts){const r=Math.hypot(...p.size)/2;xs.push(p.x-r,p.x+r);ys.push(p.y-r,p.y+r)}for(const l of preview.edge)for(const[x,y]of l){xs.push(x);ys.push(y)}
  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),unit=Math.max(x1-x0,y1-y0)/200;
  map.setAttribute('viewBox',[x0-6*unit,-y1-6*unit,x1-x0+12*unit,y1-y0+12*unit].join(' '));
- map.replaceChildren(...preview.edge.map(l=>svgNode('path',{d:'M'+l.map(([x,y])=>x+' '+-y).join('L'),fill:'none',stroke:'#17653a','stroke-width':1.5})));
+ const arm=Math.max(x1-x0,y1-y0)*.08,edge=preview.edge.length?preview.edge:[[x0,1],[x1,-1]].flatMap(([x,dx])=>[[y0,1],[y1,-1]].map(([y,dy])=>[[x+dx*arm,y],[x,y],[x,y+dy*arm]]));
+ map.replaceChildren(...edge.map(l=>svgNode('path',{d:'M'+l.map(([x,y])=>x+' '+-y).join('L'),fill:'none',stroke:'#111','stroke-width':1.5})));
  const placed=new Set(preview.placed_designators),skipped=new Set(preview.skipped_designators);
  for(const p of parts){
-  const skip=p.skip||skipped.has(p.designator),[a,b]=p.size,ink=p===focus?'#f4f7f5':p.mark?'#f0a630':skip?'#5a655f':placed.has(p.designator)?'#58c486':'#a3aea8';
+  const skip=p.skip||skipped.has(p.designator),[a,b]=p.size,on=placed.has(p.designator),next=p.designator===job?.current&&job.state!='ready'&&job.state!='done',ink=p===focus||next?'#d3222d':p.mark?'#625e55':skip?'#cbc7bd':on?'#111':'#8b867a';
   const g=svgNode('g',{transform:'translate('+p.x+' '+-p.y+') rotate('+(-p.rotation)+')',opacity:query&&!found.includes(p)?.25:1,fill:'none',stroke:ink,'stroke-width':p===focus?2.5:1.2});
   if(p===focus)g.append(svgNode('circle',{r:Math.max(3*unit,Math.hypot(a,b)/2+unit)}));
   const title=svgNode('title',{});title.textContent=p.designator+' '+p.comment;
-  g.append(title,p.mark?svgNode('path',{d:'M-1 0H1M0-1V1'}):svgNode('rect',{x:-a/2,y:-b/2,width:a,height:b}));
+  g.append(title,p.mark?svgNode('path',{d:'M-1 0H1M0-1V1'}):svgNode('rect',{x:-a/2,y:-b/2,width:a,height:b,fill:on||next?ink:'none'}));
   if(skip)g.append(svgNode('path',{d:'M'+(-a/2)+' '+(-b/2)+'L'+a/2+' '+b/2}));
-  if(p.pin1)g.append(svgNode('circle',{cx:p.pin1[0],cy:-p.pin1[1],r:Math.max(.1,unit*.4),fill:'#ff8a80',stroke:'none'}));
+  if(p.pin1)g.append(svgNode('circle',{cx:p.pin1[0],cy:-p.pin1[1],r:Math.max(.1,unit*.4),fill:on?'#fff':'#d3222d',stroke:'none'}));
   map.append(g);
  }
  $('matches').replaceChildren(...found.slice(0,100).map(p=>new Option(p.designator+'  '+p.comment,p.designator)));
  const p=focus;$('matches').value=p?p.designator:'';
  $('mapinfo').textContent=!parts.length?'No parts':!p?query?'No matches':'Tap a part':p.mark?p.designator+'  ·  X '+p.x.toFixed(2)+'  Y '+p.y.toFixed(2)+' mm':[p.designator,p.comment,p.footprint,p.rotation+'°','X '+p.x.toFixed(2)+'  Y '+p.y.toFixed(2)+' mm',
-    p.skip||skipped.has(p.designator)?'Skipped':placed.has(p.designator)?'Placed':'Slot '+p.feeder,p.pin1?'Pin 1 marked in red':'Pin 1 unknown',
+    p.skip||skipped.has(p.designator)?'Skipped':placed.has(p.designator)?'Placed':'Slot '+p.feeder,p.pin1?'Pin 1 marked':'Pin 1 unknown',
     'Pick '+p.pick_height+' mm · Place '+p.place_height+' mm'].join('  ·  ');
  mapState();
 }
@@ -228,11 +266,11 @@ function compare(){
    if(!d)return;
    plot.append(svgNode('rect',{x:-d[0]/2,y:-d[1]/2,width:d[0],height:d[1],fill:'none',stroke:color,'stroke-width':span/85,transform:'translate('+x+' '+(-y)+') rotate('+(-angle)+')'}))
   }
-  box(look.expected,0,0,0,'#58c486');
+  box(look.expected,0,0,0,'#111');
   if(s.size){
    const d=s.size.slice(),e=look.expected;
    if(e&&(d[0]-d[1])*(e[0]-e[1])<0)d.reverse();
-   box(d,s.x,s.y,s.turn,'#f0a630');
+   box(d,s.x,s.y,s.turn,'#d3222d');
   }
   card.append(plot,el('div','warn',s.error||(s.size?size(s.size):'No outline')));
   if(s.size)card.append(el('div','dim',s.turn.toFixed(2)+'° · Δ '+s.x.toFixed(2)+', '+s.y.toFixed(2)+' mm'));
@@ -242,7 +280,7 @@ function compare(){
 }
 $('attempts').onchange=compare;
 async function details(){
- if(!job||tab!='job'||!($('preview').open||$('cameraReview').open))return;
+ if(!job||tab!='place'&&tab!='choose')return;
  const key=[job.id,job.through,job.state,job.attempt,job.look_count].join('/');
  if(previewKey===key)return;
  const data=await call('jobs/'+job.id);
@@ -252,7 +290,6 @@ async function details(){
  $('attempts').replaceChildren(...data.looks.map((l,i)=>new Option(l.designator+' · Attempt '+l.attempt+' · '+l.verdict,i)).reverse());
  $('attempts').hidden=!data.looks.length;$('outlineInfo').textContent='No camera checks yet';compare()
 }
-for(const id of ['preview','cameraReview'])$(id).ontoggle=()=>details().catch(x=>fail(x.message));
 let setupData=null;
 // Checking a slot by eye: which slot the camera was brought to, and what for.
 let looked=null,shownTab='',slotDone='',slotNo='';
@@ -273,7 +310,7 @@ $('slotseen').onchange=()=>{$('slotseen').blur();near()};
 for(const b of document.querySelectorAll('[data-look]'))b.onclick=async()=>{const slot=+$('slotseen').value,what=b.dataset.look;fail('');looked=null;slotNo='';b.disabled=true;try{await call('look_at_slot',{slot,what});looked={slot,what};if(['pickup','hole'].includes(what)){cam={wide:false,lamp:true};camShown()}}catch(x){fail(x.message)}await refresh();near()};
 // Moving a tape by one part. The needle really goes down here, so ask once for each slot.
 let tapeOk=0;
-function tapeState(){const slot=+$('slotseen').value,d=setupData,n=L&&[...L.needs,...L.others].find(x=>x.slot==slot&&(x.loaded??true)),pitch=n?.tape?.pitch,tape=!!d?.fields.some(f=>f.label==`Slot ${slot}  Sprocket hole X`),why=!tape?'This slot is a tray.':!d.ready?'Locked until setup is finished: '+d.error+'.':!n?`Say on the Load page what is in slot ${slot} first, so the needle moves it by the right amount.`:!d.holes?.[slot]?.seen?`Press Check hole above first. The needle only goes down in a hole you have seen.`:!S.armed?'Arm the YY1 first.':!S.homed?'Home the YY1 first.':'';
+function tapeState(){const slot=+$('slotseen').value,d=setupData,n=L&&[...L.needs,...L.others].find(x=>x.slot==slot&&(x.loaded??true)),pitch=n?.tape?.pitch,tape=!!d?.fields.some(f=>f.label==`Slot ${slot}  Sprocket hole X`),why=!tape?'This slot is a tray.':!d.ready?'Locked until setup is finished: '+d.error+'.':!n?`Say in step 2, Load, what is in slot ${slot} first, so the needle moves it by the right amount.`:!d.holes?.[slot]?.seen?`Press Check hole above first. The needle only goes down in a hole you have seen.`:!S.armed?'Arm the YY1 first.':!S.homed?'Home the YY1 first.':'';
  $('tapesay').textContent=why||`The needle goes down into a sprocket hole of slot ${slot} and moves the tape ${pitch} mm. The camera then shows the next part. Check "Needle over hole" below before the first time. Moving back leaves the cover film loose, so go back only as far as you came.`;
  for(const b of document.querySelectorAll('[data-tape]'))b.disabled=!!why||tapeBusy}
 let tapeBusy=false;
@@ -295,19 +332,19 @@ const size=v=>v?`${v[0].toFixed(1)} x ${v[1].toFixed(1)} mm`:'-',time=s=>{const 
 function bar(done,total){const n=Math.min(total,50),f=total?Math.floor(done*n/total):0,b=$('bar');if(b.children.length!=n)b.replaceChildren(...Array.from({length:n},()=>el('i')));[...b.children].forEach((x,i)=>x.className=i<f?'on':'');b.setAttribute('aria-valuemax',total);b.setAttribute('aria-valuenow',done)}
 function draw(){const p=job&&job.state=='paused'&&job.problem,busy=S.busy||job&&['running','pausing'].includes(job.state),n=held(),h=n&&S.held[n],last=S.last_look,l=last&&job&&last.job===job.id&&last.attempt===job.attempt&&last.designator===job.current?last:null;
  const[text,c]=S.stopped?['Stopped','bad']:p?['Needs you','warn']:job&&job.state=='paused'?['Paused','warn']:busy?['Working','good']:S.armed?['Ready','good']:['Not armed',''];
- $('state').textContent=text;$('state').className=c;$('arm').textContent=S.armed?'Disarm':'Arm';$('arm').className=S.armed?'on':'';
+ $('state').textContent=text;$('state').className=c||'idle';$('arm').textContent=S.armed?'Disarm':'Arm';$('arm').className=S.armed?'on':'';
  const next=!S.armed?'Arm first':!S.homed?'Home first':'';
  $('problem').hidden=!(p||S.stopped);for(const i of['retry','skip2','end'])$(i).hidden=!p||!!S.stopped;$('discard').hidden=!h||!!S.stopped;$('putback').hidden=!h||!h.tray||!!S.stopped;$('sizes').hidden=p!='vision'||!!S.stopped;
  $('retry').textContent=p=='save'?'Retry save':next||(p=='nozzle'?'Continue':p=='vision'&&h?'Look again':'Try again');$('skip2').textContent=p=='unsure'?"It's on the board":'Skip part';$('expected').textContent=size(l&&l.expected);$('measured').textContent=size(l&&l.size);$('holding').textContent=h?n+', has a part':'Empty';
  $('why').className='name '+(S.stopped?'bad':'warn');$('why').textContent=S.stopped?'The YY1 has stopped':PROBLEM[p]||'';$('detail').textContent=S.stopped?S.stopped[0].toUpperCase()+S.stopped.slice(1)+'. Clear the bed, arm the machine, then home it. The motors may still be powered.':job&&job.reason?job.reason[0].toUpperCase()+job.reason.slice(1):'';
  spots();$('skip2').hidden=$('skip2').hidden||p=='mark'||p=='save';$('end').hidden=$('end').hidden||p=='save';
- $('nojob').hidden=!!job;$('hasjob').hidden=!job;
- if(job){const w=job.coming[0],run=busy&&job.state!='paused'&&job.state!='ready',s=job.seconds_left;$('jobname').textContent=job.name;$('placed').textContent=job.placed+'/'+(job.total-job.left_out);bar(job.through,job.total);
-  $('left').textContent=job.state=='done'?'0 min':s==null?'-':time(s);$('doneat').textContent=run&&s!=null?new Date(Date.now()+s*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}):'-';
-  $('stock').textContent=S.stock.length?S.stock.join('. ')+'.':'';$('rejects').textContent=job.rejects?job.rejects+' thrown away':'';$('part').textContent=w?`${w.designator}  ${w.comment}`:job.state=='done'?'Finished':'';$('where').textContent=w?`Slot ${w.feeder}, nozzle ${w.nozzle}`:'';$('doing').textContent=job.state=='pausing'?'Pausing after this part':S.doing;
+ $('jobname').textContent=job?job.name.replace(/\.(csv|pos|txt)$/i,''):'YY1';$('hasjob').hidden=$('gorow').hidden=!job;$('nojobgo').hidden=job&&job.state!='done';$('another').textContent=job?'Next board':'Choose a job';if(!job)$('after').hidden=true;$('drawing').textContent=drawingSaid||(preview?.edge.length?'This board has one, so the map shows its real edge.':'Add your KiCad board file and the map shows its real edge, here and on the YY1.');if(!job){$('part').textContent=S.stopped?'No job is running':'Choose a job first';for(const i of['where','doing','check'])$(i).textContent=''}
+ if(job){const w=job.coming[0],run=busy&&job.state!='paused'&&job.state!='ready',s=job.seconds_left;$('placed').textContent=`${job.placed} of ${job.total-job.left_out} placed`;bar(job.through,job.total);
+  const mins=job.state=='done'?0:s==null?null:Math.ceil(s/60);$('left').textContent=mins==null?'–':mins<100?mins:Math.floor(mins/60)+':'+String(mins%60).padStart(2,'0');$('timeleft').hidden=mins==null;$('unit').textContent=mins==null?'':mins<100?'min':'hours';$('doneat').textContent=run&&s!=null?'Done at '+new Date(Date.now()+s*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}):'';
+  $('stock').textContent=S.stock.length?S.stock.join('. ')+'.':'';$('rejects').textContent=job.rejects?job.rejects+' thrown away':'';$('part').textContent=job.state=='ready'?'Ready to place':w?`${run?'Placing':'Next'} ${w.designator}`:job.state=='done'?'Finished':'';$('where').textContent=w?`${job.state=='ready'?'First '+w.designator+', ':''}${w.comment} from slot ${w.feeder}, nozzle ${w.nozzle}.`:'';$('doing').textContent=job.state=='pausing'?'Pausing after this part.':S.doing?S.doing+'.':'';$('after').hidden=job.coming.length<2;
   $('check').textContent=l&&w&&l.job===job.id&&l.designator===w.designator&&l.verdict!='looking'?{good:'Camera check is good',unsure:"Camera isn't sure",bad:'Camera rejected it'}[l.verdict]+(l.size?', '+size(l.size):''):'';
   $('next').replaceChildren(...job.coming.slice(1).map(x=>{const li=el('li');li.append(el('span','grow',`${x.designator}  ${x.comment}`),el('span','dim','Slot '+x.feeder));return li}));
-  $('go').hidden=job.state=='done'||job.state=='pausing'||!!p;$('go').textContent=job.state=='running'?'Pause':!S.armed?'Arm to start':!S.homed?'Home first':job.state=='paused'?'Continue':'Start';$('skip').hidden=job.state!='paused'||!!p}
+  $('go').hidden=job.state=='done'||job.state=='pausing'||!!p;$('go').textContent=job.state=='running'?'Pause':!S.armed?'Arm to start':!S.homed?'Home first':job.state=='paused'?'Continue':'Start placing';$('skip').hidden=job.state!='paused'||!!p}
  $('shaketext').textContent=S.shake.text;$('shake').hidden=S.shake.running;$('shakeend').hidden=!S.shake.running;$('shake').disabled=!S.armed;
  const P=S.position;$('pos').textContent=`X ${P.X.toFixed(2)}   Y ${P.Y.toFixed(2)}   Z ${P.Z.toFixed(2)}`;
  for(const b of document.querySelectorAll('[data-switch]'))flip(b,S.actuators[b.dataset.switch],b.dataset.switch=='pump'?'Pump':'Vacuum');flip($('agent'),S.agent_allowed,'Agent');
@@ -316,8 +353,8 @@ function draw(){const p=job&&job.state=='paused'&&job.problem,busy=S.busy||job&&
  $('retry').disabled=blocked&&p!='save';
  $('arm').disabled=!!S.readiness.arming.length&&!S.armed;
  const locked=S.jobs.some(j=>['running','pausing'].includes(j.state));
- for(const b of document.querySelectorAll('[data-tab="move"] button:not(#slotok),#homeb,#shake,#rackok,#rackfree'))b.disabled=locked||b.id=='shake'&&!S.armed||S.readiness.basic_only&&b.dataset.switch in S.actuators&&!S.actuators[b.dataset.switch];
- $('preview').hidden=$('cameraReview').hidden=!job;if(preview)mapState();
+ for(const b of document.querySelectorAll('[data-tab="move"] button,#slotcheck button:not(#slotok),#homeb,#shake,#rackok,#rackfree'))b.disabled=locked||b.id=='shake'&&!S.armed||S.readiness.basic_only&&b.dataset.switch in S.actuators&&!S.actuators[b.dataset.switch];
+ $('preview').hidden=!job;$('cameraReview').hidden=!preview?.looks.length;if(preview)mapState();$('armhere').disabled=$('arm').disabled;
  $('gate').textContent=S.readiness.errors.join(' · ')+(S.readiness.basic_only&&!S.readiness.arming.length?' · Homing, moving and the movement calibration work':'');
  pairs('info',[...Object.entries(S.readiness.versions).map(([k,v])=>[k,v||'Unreadable']),['Machine',S.simulated?'Simulated':'YY1'],['Armed',S.armed?'Yes':'No'],['Homed',S.homed?'Yes':'No'],['Main board can',S.capabilities.join(', ')||'nothing extra']])}
 // A part in its tape, drawn to scale from the stored tape details. `big` zooms in on two pockets.
@@ -358,13 +395,13 @@ function guide(n,locked){const first=(n.reels||[]).find(x=>x.sure&&!x.loaded),re
  if(n.reels?.length){const lab=el('label','count','Reel from your parts'),s=el('select');s.append(...[...n.reels,{id:''}].map(x=>{const o=el('option','',x.id?`${x.mpn}, ${x.qty.toLocaleString()}${x.loaded?', already loaded':''}`:'Another reel');o.value=x.id;return o}));s.value=reel?.id??'';s.onchange=()=>{pickReel=s.value;s.blur();slots()};s.disabled=locked;lab.append(s);side.append(lab);if(!reel)side.append(el('p','warn','Choose the reel you are loading.'));else side.append(el('p','dim',reel.description))}
  g.append(row,facts(t));if(t.guessed.length)g.append(el('p','warn','No datasheet for: '+t.guessed.join(', ')+'. The usual values for this size are shown, so compare them with your tape.'));if(t.notes)g.append(el('p','dim',t.notes));
  if(n.kind=='tape'&&ok){if(t.pitch)g.append(el('p','dim',`Parts are ${t.pitch} mm apart, so the needle pulls ${t.pitch} mm for each one.`));
-  const o=el('ol');for(const x of[`Disarm. NeoDen also says to switch the YY1 off. If you do, shut the Pi down first and keep this page open.`,`Take off the ${where.side} cover and open the peeler of slot ${at}.`,`Peel back some cover film by hand. Parts face up.`,`Slide the bare end under the white reel holders and into slot ${at}. The sprocket holes go towards the ${holes} of the machine.`+(t.kind=='led'&&t.cathode?` The cathodes then point to the ${(t.cathode=='holes')==(holes=='back')?'back':'front'}.`:''),`Push it on until the film shows in the second opening, then pull the film up through it.`,...(t.pitch==2?[`The sprocket holes are 4 mm apart but the parts only 2 mm. Pull the tape until a hole is at this slot's needle point, which the camera shows on the Move page.`]:[]),`Pull the tape back under the rail until it lies flat. Pass the film under the peeler and press the peeler down until it clicks.`,`Put the reel on the bar under that side. The tape must not be twisted.`,`Put the cover back. After homing, check the first part with the camera on the Move page.`])o.append(el('li','',x));g.append(o);
+  const o=el('ol');for(const x of[`Disarm. NeoDen also says to switch the YY1 off. If you do, shut the Pi down first and keep this page open.`,`Take off the ${where.side} cover and open the peeler of slot ${at}.`,`Peel back some cover film by hand. Parts face up.`,`Slide the bare end under the white reel holders and into slot ${at}. The sprocket holes go towards the ${holes} of the machine.`+(t.kind=='led'&&t.cathode?` The cathodes then point to the ${(t.cathode=='holes')==(holes=='back')?'back':'front'}.`:''),`Push it on until the film shows in the second opening, then pull the film up through it.`,...(t.pitch==2?[`The sprocket holes are 4 mm apart but the parts only 2 mm. Pull the tape until a hole is at this slot's needle point, which the camera shows in step 5, Check.`]:[]),`Pull the tape back under the rail until it lies flat. Pass the film under the peeler and press the peeler down until it clicks.`,`Put the reel on the bar under that side. The tape must not be twisted.`,`Put the cover back. After homing, check the first part with the camera in step 5, Check.`])o.append(el('li','',x));g.append(o);
   if(t.material&&/plastic/.test(t.material))g.append(el('p','dim','Plastic tape slides more easily than paper. If it moves too far, add friction.'))}
  const c=el('div','row2');if(ok){const lab=el('label','count','Parts on the reel, if known'),i=el('input'),b=el('button','main',`It is in slot ${at}`);i.type='number';i.min=0;i.step=1;i.value=reel?.qty??'';if(n.kind=='tape'){lab.append(i);c.append(lab)}b.disabled=locked||n.conflict;
   b.onclick=async()=>{const left=i.value===''?null:Math.round(+i.value);b.disabled=true;if(n.job&&at!=n.slot&&!await change(`jobs/${L.job}/slot`,{old:n.slot,new:+at})){b.disabled=false;return}if(await change('loading/'+at,{part:n.part,footprint:n.footprint,note:reel?`LCSC ${reel.id}`:n.note||null,left,stock:reel?.id})){picked=pickSlot=pickReel=null;slots();library(true)}else b.disabled=false};c.append(b)}
  if(!n.job){const r=el('button','','Remove from list');r.disabled=locked;r.onclick=()=>{picked=pickSlot=pickReel=null;change('loading/wanted',{parts:L.wanted.filter(w=>keyOf(w)!=keyOf(n))})};c.append(r)}g.append(c);return li}
 function slots(){const at=document.activeElement;if(at?.closest('[data-tab="load"]')&&['INPUT','SELECT'].includes(at.tagName))return;const locked=S.jobs.some(j=>['running','pausing'].includes(j.state)),now=JSON.stringify([L,locked,picked,pickSlot,pickReel]);if(now==slotsShown)return;slotsShown=now;
- const loaded=[...L.needs.filter(n=>n.loaded).map(n=>({...n,used:1})),...L.others].sort((a,b)=>a.slot-b.slot);$('loadcount').textContent=L.to_load.length?`To load: ${L.to_load.length}`:L.needs.length?'Everything for this job is loaded':'Nothing left to load';
+ const loaded=[...L.needs.filter(n=>n.loaded).map(n=>({...n,used:1})),...L.others].sort((a,b)=>a.slot-b.slot);$('loadcount').textContent=L.to_load.length?`${L.to_load.length} to load`:L.needs.length?'Everything for this job is loaded':'Nothing left to load';
  $('slots').replaceChildren(...L.to_load.flatMap(n=>{const li=el('li'),g=el('div','grow'),on=picked==keyOf(n),b=el('button',on?'':'main',on?'Close':'Load this');g.append(el('div','name',n.part),el('div','dim',has(n.footprint,n.note,n.count&&n.count+' needed')),el('div','dim',tapeText(n.tape)));
   if(n.conflict)g.append(el('div','warn','Two different parts use this slot'));if(n.problem)g.append(el('div','warn',(n.job?`Slot ${n.slot}: `:'')+n.problem));b.setAttribute('aria-expanded',on);b.setAttribute('aria-label',`${b.textContent}: ${n.part}`);b.onclick=()=>{picked=on?null:keyOf(n);pickSlot=pickReel=null;slots()};li.append(art(n),g,b);return on?[li,guide(n,locked)]:[li]}));
  const own=loaded.filter(n=>!L.loaded[n.slot]?.stock);$('also').replaceChildren(...own.map(n=>{const li=el('li'),g=el('div','grow');g.append(el('div','name',n.part),el('div','dim',has(n.footprint,n.note)),el('div','dim',tapeText(n.tape)));li.append(art(n),g);loadedRow(li,g,n,locked);return li}));$('alsocard').hidden=!own.length;
@@ -391,11 +428,11 @@ $('wantform').onsubmit=async e=>{e.preventDefault();if(await change('loading/wan
 let busyRefresh=null,nextRefresh=null;
 function refresh(){if(busyRefresh)return nextRefresh??=busyRefresh.then(()=>{nextRefresh=null;return refresh()});return busyRefresh=refreshOnce().finally(()=>{busyRefresh=null})}
 async function refreshOnce(){if(!token)return;try{S=await call('status');job=S.jobs.find(j=>j.id===S.current_job);
- if(preview&&preview.id!==job?.id){preview=null;previewKey='';selectedPart='';$('searchpart').value='';for(const id of ['boardmap','matches','mapinfo','attempts','outlines','outlineInfo'])$(id).replaceChildren()}for(const i of['tabs','stop','state','arm'])$(i).hidden=false;if(!$('login').hidden){$('login').hidden=true;show(tab)}
- draw();rack();jobQueue();await details();if(tab=='load'){L=await call('loading');slots();await library()}if(tab=='move'){if(shownTab!='move'){L=await call('loading');setupShown(await call('setup'))}else near()}shownTab=tab;if(tab=='machine'){await measurements();await trends()}
+ if(preview&&preview.id!==job?.id){preview=null;previewKey='';selectedPart='';$('searchpart').value='';for(const id of ['boardmap','matches','mapinfo','attempts','outlines','outlineInfo'])$(id).replaceChildren()}for(const b of document.querySelectorAll('#tabs,#stop,#state,#arm,.side'))b.hidden=false;if(!$('login').hidden){$('login').hidden=true;show(tab||plan().now)}
+ draw();drawPlan();rack();jobQueue();await details();if(tab=='load'){L=await call('loading');slots();await library()}if(tab=='check'){if(shownTab!='check'){L=await call('loading');setupShown(await call('setup'))}else near()}shownTab=tab;if(tab=='machine'){await measurements();await trends()}
  for(const e of await call('events?after='+last)){if(e.id<=last)continue;last=e.id;const li=el('li');li.append(el('span','dim',new Date(e.time*1000).toLocaleTimeString()),el('span','grow',e.message));$('events').prepend(li)}while($('events').children.length>50)$('events').lastChild.remove();
  if(errorUntil&&Date.now()>errorUntil)fail('')}
- catch(x){if(x.status==401){$('login').hidden=false;$('tabs').hidden=$('state').hidden=$('arm').hidden=true;for(const s of document.querySelectorAll('[data-tab]'))s.hidden=true;fail('That token was not accepted.');token=''}
+ catch(x){if(x.status==401){$('login').hidden=false;for(const b of document.querySelectorAll('#tabs,#state,#arm,.side,[data-tab]'))b.hidden=true;fail('That token was not accepted.');token=''}
   else{$('state').textContent='No connection';$('state').className='bad';fail('No connection to the YY1. If something is wrong, use its power switch.')}}}
 (async function poll(){if(!document.hidden)await refresh();setTimeout(poll,1000)})();document.onvisibilitychange=()=>{if(!document.hidden)refresh()};
 </script></body></html>

@@ -15,7 +15,8 @@ from .saved import title
 
 STEPS = (0.1, 1, 10)
 PROBLEMS = ("pick", "vision", "empty", "nozzle", "other", "mark", "unsure")
-JOB_FAMILY = ("job", "empty", "problem", "stopped")
+JOB_FAMILY = ("job", "ready", "empty", "problem", "stopped")
+BOARD_PAGES = ("pcb", "job", "ready")
 NOTE_SECONDS = 5
 LIST_ROWS = 5                   # as on the Jobs page
 
@@ -26,11 +27,19 @@ def sentence(text):
 
 
 def duration(seconds):
-    """Rounded up to whole minutes. The large figures have only the letters m, i, n and h."""
+    """Rounded up to whole minutes."""
     if seconds is None:
         return "-"
     minutes = max(1, math.ceil(seconds / 60))
     return "%d min" % minutes if minutes < 100 else "%dh %02d" % divmod(minutes, 60)
+
+
+def figure(seconds):
+    """The same for the large figures, and whether they count minutes (0) or hours (1)."""
+    if seconds is None:
+        return "-", 0
+    minutes = math.ceil(seconds / 60)
+    return ("%d" % minutes, 0) if minutes < 100 else ("%d:%02d" % divmod(minutes, 60), 1)
 
 
 def size(mm):
@@ -181,8 +190,10 @@ class Panel:
         self.map_at = name
 
     def _map_values(self, job):
-        if self.screen.page != "pcb":
+        if self.screen.page not in BOARD_PAGES:
             return {}                         # hundreds of lines: only sent while they can be seen
+        if self.screen.page != "pcb":
+            return self._board_values(job)
         out = {"map_lines": [], "map_pick": [], "map_part": "", "map_value": "", "map_where": "", "map_marks": self.map_marks, "map_step": self.map_step}
         if not job:
             return {**out, "map_part": "No job yet", "map_value": "Send a placement file."}
@@ -191,7 +202,31 @@ class Panel:
         spot = next((s for s in items if s.name == self.map_at and (self.map_marks or s.state != "mark")), None)
         if not spot:
             return {**out, "map_part": "Tap a part", "map_value": "The camera goes there.", "map_where": "Nothing is lowered."}
-        return {**out, "map_pick": boardmap.picked(at, spot, t.WHITE, t.MAP_AREA), "map_part": spot.name, "map_value": spot.value, "map_where": spot.where}
+        return {**out, "map_pick": boardmap.picked(at, spot, t.ALERT, t.MAP_AREA), "map_part": spot.name, "map_value": spot.value, "map_where": spot.where}
+
+    def _board_values(self, job):
+        """The board as the picture on the Job page, with the part that comes next in red."""
+        if not job:
+            return {"map_lines": [], "map_pick": []}
+        self.map_marks = False
+        items, edge, at = self._spots(job)
+        now = next(iter(job.coming()), None)
+        spot = next((s for s in items if now and s.name == now.designator), None)
+        return {"map_lines": boardmap.lines(items, edge, at, t.MAP_COLOURS, t.LIVE["map_lines"]["most"], False),
+                "map_pick": boardmap.picked(at, spot, t.ALERT, t.MAP_AREA) if spot and job.state != "ready" else []}
+
+    def _ready_values(self, job, left):
+        """The checklist before a start. The first thing still to do is marked."""
+        m, needs = self.machine, self.loading.needs(job)
+        loaded, seen = sum(bool(n["loaded"]) for n in needs), sum(not m.slot_problem(n["slot"]) for n in needs)
+        rows = (("load", loaded == len(needs), "%d of %d slots" % (loaded, len(needs))),
+                ("arm", m.armed, "Armed" if m.armed else "Hands clear, lid closed"),
+                ("home", m.armed and m.homed, "Homed" if m.armed and m.homed else "Lid closed" if m.armed else "After arming"),
+                ("check", seen == len(needs), "%d of %d slots seen" % (seen, len(needs)) if seen == len(needs) else "%d of %d, on web page" % (seen, len(needs))))
+        first = next((name for name, ok, _ in rows if not ok), None)
+        parts = sum(not p.skip for p in job.file.placements)
+        return {"job_title": title(job.name), "job_about": "%d part%s" % (parts, "" if parts == 1 else "s") + (", about %s" % duration(left) if left is not None else ""),
+                **{"mark_" + n: 2 if ok else 1 if n == first else 0 for n, ok, _ in rows}, **{"ready_" + n: words for n, _, words in rows}}
 
     def _act(self, key):
         if isinstance(key, tuple):
@@ -279,7 +314,7 @@ class Panel:
             return "stopped"
         if job is None:
             return "empty"
-        return "problem" if job.state == "paused" and job.problem else "job"
+        return "problem" if job.state == "paused" and job.problem else "ready" if job.state == "ready" and not job.unsaved else "job"
 
     def _state(self, job):
         m = self.machine
@@ -310,7 +345,7 @@ class Panel:
         note = self.note[1] if self.screen.clock() < self.note[0] else ""
         held = self._holding()
         out = {**self.fixed, **({} if m.connected else {"mainboard": "Not answering"}), "state": self._state(job), "arm": m.armed, "step_size": self.step, "shake_text": m.shake_text, "agent": m.agent_allowed,
-               "banner": sentence(note) or next(iter(self.loading.warnings(job)), None) or (job.name if job else ""), "reason": sentence(m.stopped),
+               "banner": sentence(note) or next(iter(self.loading.warnings(job)), None) or (title(job.name) if job and self.screen.page != "ready" else ""), "reason": sentence(m.stopped),
                "position": "X %.2f  Y %.2f  Z %.2f" % (p["X"], p["Y"], p["Z"]),
                "discard": 0 if not held else 2 if m.held[held]["tray"] else 1, "holding": "%d, has a part" % held if held else "Empty",
                **{n: m.actuators[n] for n in ("vacuum1", "vacuum2", "pump")}}
@@ -337,27 +372,25 @@ class Panel:
 
     def _job_values(self, job):
         if not job:
-            return {"main": None, "progress": []}
+            return {"main": None}
         d, look = job.as_dict(), self.machine.last_look
-        left, coming = d["seconds_left"], d["coming"]
-        now = coming[0] if coming else None
+        left = d["seconds_left"]
+        now = next(iter(d["coming"]), None)
         if not (look and now and look.get("job") == job.id and look.get("attempt") == job.attempt
                 and look.get("designator") == now["designator"]):
             look = None
         total = d["total"] - sum(p.skip for p in job.file.placements)
         done = job.state == "done"
         running = job.state in ("running", "pausing")
-        out = {"time_left": "0 min" if done else duration(left), "count": "%d/%d" % (d["placed"], total),
-               "done_at": time.strftime("%H:%M", time.localtime(time.time() + left)) if running and left is not None else "-",
-               "main": self._main(job), "progress": t.progress(job.index, d["total"]),
+        big, unit = figure(0 if done else left)
+        doing = "Pausing after this part" if job.state == "pausing" else self.machine.doing
+        out = {"time_left": big, "time_unit": unit, "count": "%d of %d placed" % (d["placed"], total),
+               "done_at": "Done at " + time.strftime("%H:%M", time.localtime(time.time() + left)) if running and left is not None else "",
+               "main": self._main(job), **self._ready_values(job, left),
                "rejects": "%d thrown away" % d["rejects"] if d["rejects"] else "",
                "part": named(now) if now else "Finished" if done else "",
                "where": "Slot %d, nozzle %d" % (now["feeder"], now["nozzle"]) if now else "",
-               "step": "Pausing after this part" if job.state == "pausing" else self.machine.doing,
-               "check": checked(look) if look else ""}
-        for i in range(1, 4):
-            row = coming[i] if i < len(coming) else None
-            out["next%d" % i], out["next%d_slot" % i] = (named(row), row["feeder"]) if row else ("", "")
+               "step": look and checked(look) or doing}
         if job.problem:
             vision = look if job.problem == "vision" else None
             out["problem"] = PROBLEMS.index("other" if job.unsaved else job.problem)
@@ -380,7 +413,7 @@ class Panel:
         n = needs[self._slot_index(needs)]
         done = {x["slot"] for x in needs if x["loaded"]}
         tape = n["kind"] == "tape"
-        tip = 1 if len(done) == len(needs) else 0 if tape else 2
+        tip = 1 if len(done) == len(needs) else 2 if not tape else 0 if n["slot"] <= 26 else 3
         return {"slot": n["slot"], "load_count": "%d of %d loaded" % (len(done), len(needs)),
                 "tape": round(n["angle"] / 90) % 4 if tape else None, "load_part": n["part"], "load_value": "%s, %d needed" % (n["footprint"], n["count"]) + (", %d left" % n["left"] if n["left"] is not None else ""),
                 "load_kind": "Tape, %g mm for each part" % (n["tape"]["pitch"] or 4) if tape else "Tray", "load_turn": "Turned %g degrees" % n["angle"], "load_tip": tip,

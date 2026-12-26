@@ -1,7 +1,7 @@
 """The board as thin lines, for the touchscreen, and what a finger on it means.
 
-Everything comes from the loaded job, so any board works. If yy1/boards has the outline of a board with the same parts in the same places
-(tools/setup/board_outline.py makes one from a KiCad file), that is drawn too, wherever the job puts the board.
+Everything comes from the loaded job, so any board works. If the outline of a board with the same parts in the same places is known, that is
+drawn too, wherever the job puts the board. Outlines come from yy1/boards and from KiCad board files that someone added (outline.py).
 """
 import json
 import math
@@ -10,6 +10,7 @@ from collections import namedtuple
 from pathlib import Path
 
 from .marks import fit_board, on_board
+from .store import read_json, write_json
 
 BOARDS = [json.loads(p.read_text()) for p in sorted(Path(__file__).with_name("boards").glob("*.json"))]
 SAME_PLACE = .1                 # mm; parts of a known board have to fit this well
@@ -18,6 +19,22 @@ UNKNOWN_SIZE = (1.0, 1.0)
 FINGER = 40                     # px; a tap further from every part than this means none
 # state: "todo", "placed", "skipped" or "mark"
 Spot = namedtuple("Spot", "name value where x y turn size state")
+
+
+def remember(folder):
+    """Add the outlines someone sent, kept in this folder."""
+    for path in sorted(Path(folder).glob("*.json")):
+        board = read_json(path, None)
+        if isinstance(board, dict) and board.get("parts") and board.get("lines"):
+            add(board)
+
+
+def add(board, folder=None):
+    """The newest outline of a board comes first, so sending it again replaces it."""
+    BOARDS[:] = [board] + [b for b in BOARDS if b["parts"] != board["parts"]]
+    if folder:
+        numbers = [int(p.stem) for p in Path(folder).glob("*.json") if p.stem.isdigit()]
+        write_json(Path(folder) / ("%d.json" % (max(numbers, default=0) + 1)), board)
 
 
 def natural(name):
@@ -82,20 +99,42 @@ def nearest(items, at, x, y, whole):
 
 
 def lines(items, edge, at, colours, most, whole):
-    """[(colour, x0, y0, x1, y1)] in pixels. A job with more parts than the display can outline gets one stroke for each."""
-    out = [(colours["edge"], *at(*a), *at(*b)) for line in edge for a, b in zip(line, line[1:])]
+    """[(colour, x0, y0, x1, y1)] in pixels. Placed parts are filled with strokes, as many as the display has room for. Every part takes the same
+    number of lines, so placing one changes only its own. A job with more parts than the display can outline gets one stroke for each."""
     shown = [s for s in items if whole or s.state != "mark"]
-    boxes = len(out) + 4 * len(shown) <= most
+    out = [(colours["edge"], *at(*a), *at(*b)) for line in edge or brackets(shown) for a, b in zip(line, line[1:])]
+    room = (most - len(out)) // max(len(shown), 1)
+    boxes, fill = room >= 4, min(room - 4, 12)
     for s in shown:
         if s.state == "mark":
             out += cross(at, s, colours["mark"])
         elif boxes:
-            out += frame(at, corners(s), colours[s.state])
+            out += frame(at, corners(s), colours[s.state]) + (strokes(at, s, colours[s.state], fill) if fill > 0 else [])
         else:
             a, b, c, d = corners(s)
             ends = ((a, d), (b, c)) if s.size[0] >= s.size[1] else ((a, b), (d, c))
             out.append((colours[s.state], *(v for p, q in ends for v in at((p[0] + q[0]) / 2, (p[1] + q[1]) / 2))))
     return out[:most]
+
+
+def brackets(items):
+    """Four corners around the parts, for a board whose edge isn't known. Open, because the real edge is somewhere further out."""
+    points = [p for s in items for p in corners(s)]
+    if not points:
+        return []
+    (x0, x1), (y0, y1) = ((min(v), max(v)) for v in zip(*points))
+    arm = max(x1 - x0, y1 - y0) * .08
+    return [[(x + dx * arm, y), (x, y), (x, y + dy * arm)] for x, dx in ((x0, 1), (x1, -1)) for y, dy in ((y0, 1), (y1, -1))]
+
+
+def strokes(at, s, colour, count):
+    """Lines along a placed part that fill it. Any other part repeats its first side instead."""
+    a, b, c, d = corners(s)
+    if s.state != "placed":
+        return [(colour, *at(*a), *at(*b))] * count
+    ends = (a, b, d, c) if s.size[0] >= s.size[1] else (a, d, b, c)
+    mix = lambda p, q, t: at(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+    return [(colour, *mix(ends[0], ends[2], t), *mix(ends[1], ends[3], t)) for t in ((i + 1) / (count + 1) for i in range(count))]
 
 
 def frame(at, points, colour):

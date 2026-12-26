@@ -129,7 +129,7 @@ def test_start_page_comes_up_by_itself(fw):
     assert f.screen.fast                                      # it also raised the display's speed
     for name, text in (("boot_headline", "Starting the controller"), ("boot_board", "Ready"), ("boot_needle", "Up"), ("boot_part", "None held"),
                        ("boot_camera", "Not heard yet"), ("boot_controller", "Waiting for the Pi"),
-                       ("boot_version", "Firmware 0.9, last start: host"),
+                       ("boot_version", "Firmware 0.10, last start: host"),
                        ("boot_advice", "This usually takes a minute or two. Nothing moves until it's ready.")):
         assert says(f, name, text), name
     assert (lamp(f, "headline"), lamp(f, "board"), lamp(f, "controller")) == (0, 1, 0)

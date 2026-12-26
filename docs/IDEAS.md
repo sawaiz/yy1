@@ -53,7 +53,11 @@ after the current stroke. Stop and Disarm work as always.
 
 Nothing else can move meanwhile, it won't start with a part held or a job running, and agents can't start it. Home the machine
 afterwards, because hard strokes can lose steps. Without the Pi, [`tools/bench/shake.py`](../tools/bench/shake.py) runs the same strokes
-through the Debug Probe. Tried in simulation only.
+through the Debug Probe.
+
+**First film, 26 December 2026: no usable result.** 38 strokes were tracked. Most answers sat at the lowest frequency searched (6 Hz), the rest were
+scattered up to 24 Hz, and the tracking lost much of its detail. **Don't set input shaping from it.** Next time put the phone on a stand,
+fill the picture with the place where the head *stops*, and use longer and faster strokes once the speed limits are known.
 
 - **Film at 240 pictures a second**, close up, on a sharp black and white mark on the head. The view has to cover about 60 mm. Mark
   something fixed in the same view, to subtract the phone's own shake. The phone must not touch the YY1 or its table.

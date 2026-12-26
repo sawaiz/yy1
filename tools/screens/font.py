@@ -3,12 +3,12 @@
 Needs Pillow and a font file; Helvetica Neue on a Mac by default. Only pictures of the letters and their widths end up in the files.
 """
 FILE = "/System/Library/Fonts/HelveticaNeue.ttc"
-REGULAR, BOLD, MEDIUM = 0, 1, 10                       # which face in that file
+REGULAR, ULTRALIGHT, LIGHT, THIN = 0, 5, 7, 12                       # which face in that file
 ALL = "".join(map(chr, range(0x21, 0x7F))) + "\u2026\u00b0\u00b1\u00b5\u03a9\u00d7\u2013"
-FACES = {24: (23, REGULAR), 36: (36, MEDIUM), 64: (66, MEDIUM), 132: (134, BOLD)}      # field size: letter size and weight
-BIG = {64: "0123456789:/-minh", 132: "0123456789"}      # large figures need only these
+FACES = {24: (23, REGULAR), 36: (36, LIGHT), 132: (150, THIN), 260: (264, ULTRALIGHT)}      # field size: letter size and weight
+BIG = {132: "0123456789:-", 260: "0123456789"}      # large figures need only these
 CHARS = {size: BIG.get(size, ALL) for size in FACES}
-WEIGHT = {REGULAR: 400, MEDIUM: 500, BOLD: 700}
+WEIGHT = {REGULAR: 400, LIGHT: 300, THIN: 200, ULTRALIGHT: 100}
 
 
 def cell_height(size):
@@ -22,7 +22,7 @@ def baseline(size):
 def face(size, scale=1):
     from PIL import ImageFont
     if __import__("sys").platform == "win32":
-        return ImageFont.truetype("arialbd.ttf" if FACES[size][1] == BOLD else "arial.ttf", FACES[size][0] * scale)
+        return ImageFont.truetype("arial.ttf", FACES[size][0] * scale)
     return ImageFont.truetype(FILE, FACES[size][0] * scale, index=FACES[size][1])
 
 

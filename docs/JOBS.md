@@ -66,10 +66,10 @@ The job is saved before a part goes down and again after it, so at most one part
 
 ## Parts left
 
-Enter the number of parts on the Load page once a tape is marked as loaded. Every pick counts, and so do missed ones, because
+Enter the number of parts in step 2, Load, once a tape is marked as loaded. Every pick counts, and so do missed ones, because
 the tape moves on each time. Trays are counted from their rows and columns.
 
-The Job page and the touchscreen warn when a slot will run out before the job ends, or has fewer than `reel_spare` (5) parts to spare.
+The Place step and the touchscreen warn when a slot will run out before the job ends, or has fewer than `reel_spare` (5) parts to spare.
 An empty count means unknown and gives no warning. Loading a different part clears the count.
 
 ## Measurements

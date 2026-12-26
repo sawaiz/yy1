@@ -1,6 +1,6 @@
 # Loading parts
 
-The **Load** page of the YY1's web page:
+Step 2, **Load**, of the YY1's web page, and **Parts** on the touchscreen:
 
 - **To load:** parts the current job needs, then parts you added to the list yourself. *Load this* names a free slot that takes the tape,
   draws the part in its tape, and gives the steps. If the job's own slot is taken, choose another: the job then uses that one.
@@ -84,7 +84,7 @@ between two holes. If nobody has said what is in a slot, its usual advance from 
 
 ### Testing a tape
 
-On the web's **Move** page, under **Check a slot**, choose the slot and press **Forward one part** or **Back one part**. The needle moves the tape by its
+In step 5 of the web page, **Check**, choose the slot and press **Forward one part** or **Back one part**. The needle moves the tape by its
 own spacing, then the camera goes to the pickup point: the next part should be under the crosshair.
 
 - It is locked until setup is finished and **the hole of that slot was checked**, because the needle has to hit a 1.5 mm hole.

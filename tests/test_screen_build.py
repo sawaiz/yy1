@@ -44,7 +44,7 @@ def test_nothing_of_neodens_changes():
     screens = design.design().pages
     before, _ = build.touch_records(touch)
     after, _ = build.touch_records(build.add_touch(touch, screens))
-    assert [r for r in after if r[1] not in range(40, 52)] == before
+    assert [r for r in after if r[1] not in range(40, 53)] == before
     assert len(after) == len(before) + sum(len(s.touch) for s in screens)
     new = build.add_fields(fields, screens)
     assert new[:16 + 4 * 40] == fields[:16 + 4 * 40]
@@ -81,7 +81,7 @@ def test_every_page_has_stop_arm_and_the_menu_in_the_same_place():
     start = [p for p in pages if "arm" not in p]             # the main board's own page: Stop and one button, nothing that needs the Pi
     assert [set(p) for p in start] == [{"stop", "all_off"}]
     pages = [p for p in pages if p not in start]
-    for key in ("arm", "tab_job", "tab_load", "tab_move", "tab_machine"):
+    for key in ("arm", "tab_job", "tab_load", "tab_machine"):
         assert len({p[key] for p in pages}) == 1, key
 
 

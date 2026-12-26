@@ -63,7 +63,7 @@ Automatic updates cover Raspbian's packages and never restart the Pi. Raspberry 
 ## 4. Install the control service
 
 `setup.sh` has already run this part, [`install.sh`](../tools/pi/install.sh). It installs OpenOCD and two services: `yy1-link` talks to the main board, `yy1` runs the web page, the jobs and the touchscreen.
-The 0.9 service checks the firmware response to `M115` and the [screen page version](DISPLAY.md#how-it-works) before arming or starting a job. Open **Machine** on the web to check all three versions. The Pi uses `--probe` to access the display. A serial-only connection cannot verify the pages, so jobs stay disabled.
+The service checks the firmware response to `M115` and the [screen page version](DISPLAY.md#how-it-works) before arming or starting a job. Open **Machine** on the web to check all three versions. The Pi uses `--probe` to access the display. A serial-only connection cannot verify the pages, so jobs stay disabled.
 
 Use `/etc/yy1.toml` for the feeder layout and machine options. Defining feeder tables replaces the default 53-slot layout. Include only the slots you use, with the correct tape bank or tray dimensions. Each table needs `kind`, `x` and `y`. The touchscreen asks for the measured coordinates even if the table has values. The old `calibrated = true` flag is ignored.
 
@@ -72,7 +72,7 @@ Use `/etc/yy1.toml` for the feeder layout and machine options. Defining feeder t
 **You don't have to measure the slots.** Most values come from [NeoDen's stored calibration](STOCK_SETTINGS.md). After the import:
 
 1. Enter the board size on the touchscreen under **Machine → Setup**, disarmed.
-2. Arm and home. On the web's **Move** page, under **Check a slot**, choose a loaded slot, for example 13, and press **Go to slot 13**.
+2. Arm and home. In step 5 of the web page, **Check**, choose a loaded slot, for example 13, and press **Go to slot 13**.
    The camera goes to its best guess at full speed, with everything raised.
 3. Compare the crosshair on the down-camera's own screen with the middle of the part. Jog with the small arrows until the crosshair is on the middle of the part, then press **Save**.
 4. Do the same on the other side, for example slot 34. Its best guess already includes what you corrected at the first. If both are off by the same amount, all positions are corrected and jobs unlock.

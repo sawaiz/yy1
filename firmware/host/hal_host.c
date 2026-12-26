@@ -237,7 +237,7 @@ display_take(uint8_t byte)
     if (dframe[3] == 0x82) {
         memcpy(display + where, dframe + 6, n - 3);
         if (where == 0x154 && n == 15 && dframe[7] == 1 && dframe[8] == 59) {
-            memcpy(display + 0x18000, "YY1:0.9", 8);
+            memcpy(display + 0x18000, "YY1:0.10", 8);
             display[where] = 0;
         }
         if (where == 0x18)                         /* register 0C: speed */

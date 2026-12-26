@@ -24,10 +24,12 @@ People run it from a browser or its touchscreen. AI agents can use it too, once 
 | Homing, jogging, sideways moves | ✅ | ✅ |
 | Down-camera: board marks and pads, close and wide view | ✅ | ✅ |
 | Web page and access rules | ✅ | ✅ |
-| Our own touchscreen pages | Loaded and verified; this set not yet tried by touch | ✅ |
+| Our own touchscreen pages | An earlier set works. The night poster pages (0.10) are not loaded yet | ✅ |
+| Flight plan web page | Not installed on the Pi yet | ✅ |
 | Tap a part on the PCB map to send the camera there | Installed, not tried yet | ✅ |
 | Up-camera: answers our firmware; size, agreement and vacuum checks | Answers only | ✅ |
-| Tape feeding, picking, placing, whole jobs | ❌ | ✅ |
+| Tape feeding with the needle | Slot 13 only | ✅ |
+| Picking, placing, whole jobs | ❌ | ✅ |
 | Automatic nozzle change | ❌ | ✅ |
 | Input shaping and the movement calibration | ❌ | ✅ |
 | Pausing safely when the Pi goes quiet | ❌ | ✅ |
@@ -96,33 +98,43 @@ Never connect the Pi and a Debug Probe together. Read the [bring-up guide](docs/
 
 ## Using it
 
-The web page and the touchscreen have the same four sections: **Job, Load, Move, Machine**. Stop is always in the corner.
+Your board, drawn in lines, is the main picture on both screens. White or black means done, red means "look here", and Stop is always red in the top right corner.
 
-| Running a job | Loading tapes |
+### On a phone or computer: a numbered path
+
+**Choose, Load, Arm, Home, Check, Place.** The page opens at the next step and has one large button for it. A finished step turns black.
+
+![Placing a part: time left, the board, and what comes next](docs/images/web-job.jpg)
+
+| Loading | Checking a slot with the camera |
 |---|---|
-| ![Job page](docs/images/web-job.jpg) | ![Load page](docs/images/web-load.jpg) |
-| **Tap a part and the camera goes there** | **First board, step by step in 3D** |
-| ![PCB map](docs/images/web-map.jpg) | ![3D guide](docs/images/guide-3d.jpg) |
+| ![Load step](docs/images/web-load.jpg) | ![Check step](docs/images/web-check.jpg) |
+| **On a phone** | **First board, step by step in 3D** |
+| <img src="docs/images/web-phone.jpg" width="260" alt="The same page on a phone"> | ![3D guide](docs/images/guide-3d.jpg) |
 
 *Screenshots of the web page with a simulated machine.*
 
 - **[Jobs](docs/JOBS.md):** add a KiCad position file or a YY1 file. Every job is saved, so you can pick it again on the touchscreen or the web page.
+- **Board drawing:** add the `.kicad_pcb` file too, and both screens show the board's real edge. Without it, four corners mark the area.
+- **Tap a part** in the drawing and the camera goes there, if the YY1 is armed and homed and no job is running.
 - **[Loading](docs/LOADING.md):** it names a free slot that fits the tape, draws the part in it, and counts what is left. The needle pulls each tape by its own spacing. [How to put a tape in, with pictures](docs/LOADING.md#putting-a-tape-in), and a [3D model of the feeder](hardware/reference/tape-feeder/README.md).
-- **PCB map:** green is placed, grey still to do. A stored outline is used when the board is known.
 - **3D guide:** 14 steps for the first board, at `/guide`. Nothing on the machine moves.
 
-### On the touchscreen
+### On the touchscreen: a night poster
 
-| Job | PCB map |
+Three menus: **Job, Parts, Machine**.
+
+| Before a job | While placing |
 |---|---|
-| ![Job page on the touchscreen](docs/images/own-job.svg) | ![PCB map on the touchscreen](docs/images/own-pcb.svg) |
-| **Load** | **When it needs you** |
-| ![Load page on the touchscreen](docs/images/own-load.svg) | ![Page asking for help](docs/images/own-problem.svg) |
-| **Move** | **Before the Pi is ready** |
-| ![Move page on the touchscreen](docs/images/own-move.svg) | ![Start page](docs/images/own-start.svg) |
+| ![Checklist before a job](docs/images/own-ready.svg) | ![Job page on the touchscreen](docs/images/own-job.svg) |
+| **Parts** | **When it needs you** |
+| ![Parts page on the touchscreen](docs/images/own-load.svg) | ![Page asking for help](docs/images/own-problem.svg) |
+| **Moving to a part** | **Before the Pi is ready** |
+| ![Board page on the touchscreen](docs/images/own-pcb.svg) | ![Start page](docs/images/own-start.svg) |
 
 *Drawn from the files that go onto the display, with example values.* The start page comes from the main board itself, so it works
 [without the Pi](docs/STARTUP.md). How the pages are built and loaded, and how to go back: [DISPLAY.md](docs/DISPLAY.md).
+The type, grid and stripe follow NASA's 1976 [graphics manual](https://www.nasa.gov/wp-content/uploads/2015/01/nasa_graphics_manual_nhb_1430-2_jan_1976.pdf). This project has nothing to do with NASA. [The four designs these came from](docs/DISPLAY.md#the-design).
 NeoDen's own 37 pages are pictured in [SCREENS.md](docs/SCREENS.md).
 
 ### With an AI agent

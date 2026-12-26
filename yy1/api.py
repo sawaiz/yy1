@@ -20,12 +20,15 @@ from .jobs import JobRunner
 from .kicad import Library
 from .loading import Loading
 from .machine import MachineError, NotArmed
+from .outline import read as read_outline
 from .records import COLUMNS, Records
 from .shapes import look_of
 from .stock import read_order
 
 PAGE = Path(__file__).with_name("page.html")
 MAX_BODY = 2_000_000
+PICTURES = ("tape-path.svg", "tape-lock.svg", "tape-extender.svg")          # copies of docs/images, for the Load step
+OPEN = ("/", "/guide", *("/" + name for name in PICTURES))
 
 
 class Arm(BaseModel):
@@ -224,6 +227,10 @@ class Group(BaseModel):
 class KiCad(BaseModel):
     text: str
     inches: bool = False
+
+
+class Board(BaseModel):
+    text: str = Field(max_length=MAX_BODY)
 
 
 class KiCadJob(KiCad):
@@ -454,7 +461,7 @@ class Guard:
         self.agent = b"Bearer " + agent_token.encode() if agent_token else None
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope["path"] not in ("/", "/guide"):    # static pages, no data
+        if scope["type"] == "http" and scope["path"] not in OPEN:    # static pages, no data
             headers = dict(scope["headers"])
             given = headers.get(b"authorization", b"")
             agent = bool(self.agent) and hmac.compare_digest(given, self.agent)
@@ -485,6 +492,9 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     records = Records(folder and Path(folder) / "measurements.jsonl")
     library = Library(machine.cfg, folder and Path(folder) / "parts.json")      # before the jobs: they need its sizes
     jobs = JobRunner(machine, folder and Path(folder) / "jobs", records, loading)
+    boards = folder and Path(folder) / "boards"
+    if boards:
+        boardmap.remember(boards)
     mcp = build_mcp(machine, jobs, loading, library, records)
     # The token already blocks cross-site requests, and the Pi is reached by
     # whatever name the network gives it, so skip the Host header allowlist.
@@ -517,6 +527,11 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     def guide():
         return FileResponse(PAGE.with_name("guide.html"), media_type="text/html")
 
+    def picture(name):
+        return lambda: FileResponse(PAGE.with_name("pictures") / name, media_type="image/svg+xml", headers={"Cache-Control": "max-age=86400"})
+    for name in PICTURES:
+        app.get("/" + name)(picture(name))
+
     @app.get("/api/setup")
     def setup_summary():
         return machine.setup.summary() if machine.setup else {"ready": True, "fields": []}
@@ -540,7 +555,11 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.get("/api/status")
     def status():
         current = jobs.current()
+        needs = loading.needs(current)
+        slots = [n["slot"] for n in needs]
         return {**machine.status(), "current_job": current.id if current else None, "next_job": jobs.next_id,
+                "slots_used": slots, "slots_missing": [n["slot"] for n in needs if n["to_go"] and not n["loaded"]],
+                "slots_unchecked": {n: why for n in slots if (why := machine.slot_problem(n))},
                 "stock": loading.warnings(jobs.current()), "choices": jobs.choices(), "jobs": [j.as_dict() for j in list(jobs.jobs.values())]}
 
     @app.get("/api/events")
@@ -751,6 +770,18 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/jobs/{job_id}/look")
     def look_at_part(job_id: int, b: LookAt):
         return jobs.look_at(job_id, b.part)
+
+    @app.post("/api/boards")
+    def add_board(b: Board):
+        """The outline from a KiCad board file, so that the board map can draw it."""
+        try:
+            board = read_outline(b.text)
+        except (ValueError, TypeError, IndexError) as error:
+            raise MachineError("That board file can't be drawn: %s" % error) from error
+        boardmap.add(board, boards)
+        job = jobs.current()
+        fits = bool(job and boardmap.outline(boardmap.spots(job, machine.cfg.footprints)))
+        return {"parts": len(board["parts"]), "fits_job": fits}
 
     @app.post("/api/kicad")
     def read_kicad(b: KiCad):

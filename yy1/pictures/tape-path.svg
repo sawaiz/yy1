@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1050" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Side and top view of a left slot: the tape goes in from outside, the film turns back over the slot to the peeler"><defs><marker id="a1f7a45" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a45"/></marker><marker id="ab3261e" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="a1a1a1a" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/></marker></defs><rect width="1100" height="1050" fill="#fff"/><text x="40.0" y="44.0" font-size="26" fill="#1a1a1a" text-anchor="start" font-weight="700">The path of a tape: left side, slots 1 to 26</text>
+<text x="40.0" y="74.0" font-size="17" fill="#555" text-anchor="start" font-weight="400">Cut open and seen from the front of the YY1. The right side is the mirror image.</text>
+<g transform="translate(0,40)">
+<clipPath id="c"><rect x="0" y="90" width="1100" height="525"/></clipPath><g clip-path="url(#c)">
+<circle cx="767.5" cy="923.9" r="364.9" fill="#eef3f7" stroke="#9aa7b2" stroke-width="3"/>
+<circle cx="767.5" cy="923.9" r="328.0" fill="#e3d3ae" stroke="#b59f6d" stroke-width="2"/>
+</g>
+<path d="M394.4,395.0 V308.9 H435.4 V337.6 H601.4499999999999 V308.9 H775.6999999999999 V337.6 H906.9 V308.9 H939.6999999999999 L968.3999999999999,337.6 V395.0 Z" fill="#2b2d2f" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="393.4" y="331.4" width="550.4" height="24.6" rx="0" fill="#fff" stroke="none" stroke-width="0"/>
+<path d="M451.79999999999995,374.5 L562.5,370.4 L665.0,354.0 L878.1999999999999,352.77" fill="none" stroke="#8d99a3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="451.8" cy="374.5" r="5" fill="#b9bec3" stroke="#1a1a1a" stroke-width="1.5"/>
+<path d="M308.29999999999995,616.4 C279.59999999999997,477.0 271.4,343.75 394.4,343.75 H927.4" fill="none" stroke="#8a7240" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M308.29999999999995,616.4 C279.59999999999997,477.0 271.4,343.75 394.4,343.75 H927.4" fill="none" stroke="#d9c49a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="792.1" y="331.9" width="10.2" height="7.4" rx="0" fill="#1a1a1a" stroke="none" stroke-width="0"/>
+<rect x="816.7" y="331.9" width="10.2" height="7.4" rx="0" fill="#1a1a1a" stroke="none" stroke-width="0"/>
+<rect x="841.3" y="331.9" width="10.2" height="7.4" rx="0" fill="#1a1a1a" stroke="none" stroke-width="0"/>
+<rect x="865.9" y="331.9" width="10.2" height="7.4" rx="0" fill="#1a1a1a" stroke="none" stroke-width="0"/>
+<rect x="890.5" y="331.9" width="10.2" height="7.4" rx="0" fill="#1a1a1a" stroke="none" stroke-width="0"/>
+<rect x="915.1" y="331.9" width="10.2" height="7.4" rx="0" fill="#1a1a1a" stroke="none" stroke-width="0"/>
+<rect x="396.0" y="112.1" width="61.5" height="45.1" rx="0" fill="#b9bec3" stroke="#1a1a1a" stroke-width="2"/>
+<rect x="464.1" y="124.4" width="12.3" height="65.6" rx="0" fill="#a4552a" stroke="none" stroke-width="0"/>
+<circle cx="205.1" cy="339.2" r="43.459999999999994" fill="#e6e2d6" stroke="#1a1a1a" stroke-width="1.5"/>
+<polygon points="234.3,339.2 238.2,342.1 233.9,344.3 237.2,347.8 232.5,349.2 235.2,353.3 230.4,353.8 232.3,358.3 227.5,358.0 228.6,362.7 223.9,361.6 224.1,366.4 219.7,364.5 219.1,369.3 215.1,366.7 213.7,371.3 210.1,368.0 208.0,372.3 205.1,368.4 202.2,372.3 200.0,368.0 196.5,371.3 195.1,366.7 191.0,369.3 190.5,364.5 186.0,366.4 186.3,361.6 181.6,362.7 182.7,358.0 177.9,358.3 179.8,353.8 175.0,353.3 177.6,349.2 173.0,347.8 176.3,344.3 172.0,342.1 175.9,339.2 172.0,336.3 176.3,334.1 173.0,330.6 177.6,329.2 175.0,325.2 179.8,324.6 177.9,320.2 182.7,320.4 181.6,315.7 186.3,316.8 186.0,312.0 190.5,313.9 191.0,309.1 195.1,311.8 196.5,307.1 200.0,310.4 202.2,306.1 205.1,310.0 208.0,306.1 210.1,310.4 213.7,307.1 215.1,311.8 219.1,309.1 219.7,313.9 224.1,312.0 223.9,316.8 228.6,315.7 227.5,320.4 232.3,320.2 230.4,324.6 235.2,325.2 232.5,329.2 237.2,330.6 233.9,334.1 238.2,336.3" fill="#d3cec0" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="205.1" cy="339.2" r="6.6419999999999995" fill="#b9bec3" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="205.1" cy="339.2" r="14.76" fill="#b9bec3" stroke="#1a1a1a" stroke-width="1.5"/>
+<path d="M787.9999999999999,335.14 C824.9,329.4 820.8,300.7 771.5999999999999,303.98 L199.7,305.8 Q173.0,308.9 107.39999999999999,354.0" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M787.9999999999999,335.14 C824.9,329.4 820.8,300.7 771.5999999999999,303.98 L199.7,305.8 Q173.0,308.9 107.39999999999999,354.0" fill="none" stroke="#2f8fd0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(129.5,178.1) rotate(0)">
+<polygon points="98.3,95.7 102.0,98.1 98.0,99.9 101.3,102.9 97.0,104.0 99.9,107.4 95.5,107.9 97.8,111.7 93.4,111.6 95.2,115.7 90.8,114.9 91.9,119.2 87.7,117.7 88.2,122.2 84.2,120.1 84.0,124.5 80.4,121.9 79.6,126.3 76.4,123.2 74.9,127.4 72.3,123.8 70.2,127.7 68.0,123.8 65.4,127.4 63.9,123.2 60.7,126.3 59.9,121.9 56.3,124.5 56.1,120.1 52.1,122.2 52.6,117.7 48.4,119.2 49.5,114.9 45.1,115.7 46.9,111.6 42.5,111.7 44.8,107.9 40.4,107.4 43.3,104.0 39.0,102.9 42.3,99.9 38.3,98.1 42.0,95.7 38.3,93.3 42.3,91.5 39.0,88.6 43.3,87.4 40.4,84.1 44.8,83.5 42.5,79.7 46.9,79.9 45.1,75.8 49.5,76.6 48.4,72.3 52.6,73.7 52.1,69.3 56.1,71.4 56.3,66.9 59.9,69.5 60.7,65.2 63.9,68.3 65.4,64.1 68.0,67.7 70.2,63.8 72.3,67.7 74.9,64.1 76.4,68.3 79.6,65.2 80.4,69.5 84.0,66.9 84.2,71.4 88.2,69.3 87.7,73.7 91.9,72.3 90.8,76.6 95.2,75.8 93.4,79.9 97.8,79.7 95.5,83.5 99.9,84.1 97.0,87.4 101.3,88.6 98.0,91.5 102.0,93.3" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="70.2" cy="95.7" r="6.396" fill="#b9bec3" stroke="#1a1a1a" stroke-width="1.5"/>
+<path d="M-41.6,78.6 L-42.7,75.5 L-33.0,48.5 L-32.4,38.0 L-31.7,6.3 L-31.0,-25.5 L-30.8,-46.7 L-31.8,-73.7 L-31.6,-81.6 L-35.8,-93.8 L-39.4,-105.7 L-39.6,-120.2 L-36.8,-123.4 L-30.0,-124.7 L-25.1,-121.9 L-21.4,-111.5 L-17.2,-103.6 L-10.4,-97.5 L-1.3,-93.2 L6.0,-91.1 L14.8,-90.1 L18.2,-89.4 L20.2,-86.1 L19.5,-82.6 L10.3,-46.5 L14.9,-41.6 L17.3,-34.8 L17.0,-28.0 L13.7,-20.2 L11.3,16.3 L17.4,18.5 L19.2,24.0 L15.3,27.4 L3.5,27.4 L-9.8,27.4 L-13.0,30.1 L-11.8,34.2 L-5.0,36.1 L13.9,36.0 L53.7,36.9 L71.1,36.2 L77.2,37.3 L81.8,42.1 L82.4,48.2 L51.0,44.4 L26.9,44.4 L8.1,44.6 L-2.1,46.2 L-11.8,50.8 L-18.7,57.9 L-23.4,68.0 L-28.0,80.8 L-31.2,82.3 Z" fill="#f3efe4" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M51.0,44.4 L56.9,46.0 L58.7,51.5 L58.0,89.2 L59.4,100.4 L66.4,106.1 L75.7,105.7 L81.5,98.7 L83.0,92.8 L82.4,48.2 L81.8,42.1 L77.2,37.3 L71.1,36.2 L53.7,36.9 Z" fill="#f3efe4" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="70.2" cy="95.7" r="6.1499999999999995" fill="#b9bec3" stroke="#1a1a1a" stroke-width="1.5"/>
+<path d="M18.9,-16.0 H0 A16.4,16.4 0 0 0 0,16.0 H18.9" fill="#f7f8f8" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M18.9,-79.9 H0 A16.4,16.4 0 0 0 0,-48.0 H18.9" fill="#f7f8f8" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<circle cx="129.5" cy="178.1" r="15.989999999999998" fill="#b9bec3" stroke="#1a1a1a" stroke-width="2"/>
+<circle cx="129.5" cy="114.2" r="15.989999999999998" fill="#b9bec3" stroke="#1a1a1a" stroke-width="2"/>
+<path d="M845.4,108.0 V292.5 l-4,0 l4,22 l4,-22 l-4,0" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M882.3,108.0 V263.8" fill="none" stroke="#666" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M882.3,263.8 V296.6" fill="none" stroke="#666" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M353.4,583.6 C349.29999999999995,518.0 345.2,468.8 365.7,419.6" fill="none" stroke="#1f7a45" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1f7a45)"/>
+<path d="M673.1999999999999,259.70000000000005 C624.0,259.70000000000005 562.5,243.3 500.99999999999994,226.9" fill="none" stroke="#1f7a45" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1f7a45)"/>
+<path d="M486.8,130.0 L447.7,124.4" fill="none" stroke="#777" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="447.7" cy="124.4" r="3.5" fill="#777" stroke="none" stroke-width="0"/>
+<text x="492.8" y="135.0" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">Y rail: the film</text>
+<text x="492.8" y="155.8" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">goes under it</text>
+<path d="M200.0,133.0 L160.7,149.0" fill="none" stroke="#777" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="160.7" cy="149.0" r="3.5" fill="#777" stroke="none" stroke-width="0"/>
+<text x="190.0" y="105.0" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">Film peeler, one</text>
+<text x="190.0" y="125.8" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">arm for each slot</text>
+<path d="M839.1,167.0 L843.4,210.5" fill="none" stroke="#777" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="843.4" cy="210.5" r="3.5" fill="#777" stroke="none" stroke-width="0"/>
+<text x="833.1" y="172.0" font-size="16" fill="#1a1a1a" text-anchor="end" font-weight="400">Needle pulls</text>
+<text x="833.1" y="192.8" font-size="16" fill="#1a1a1a" text-anchor="end" font-weight="400">the tape</text>
+<path d="M900.9,167.0 L887.3,190.0" fill="none" stroke="#777" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="887.3" cy="190.0" r="3.5" fill="#777" stroke="none" stroke-width="0"/>
+<text x="906.9" y="172.0" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">Nozzle</text>
+<text x="906.9" y="192.8" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">picks</text>
+<path d="M642.6,473.0 L714.2,354.0" fill="none" stroke="#777" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="714.2" cy="354.0" r="3.5" fill="#777" stroke="none" stroke-width="0"/>
+<text x="648.6" y="478.0" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">Spring strip in the slot. It presses on the tape</text>
+<text x="648.6" y="498.8" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">and holds it by friction: the tape has no latch</text>
+<text x="435.4" y="300.7" font-size="15" fill="#555" text-anchor="start" font-weight="400">1st window</text>
+<text x="615.8" y="325.3" font-size="15" fill="#fff" text-anchor="start" font-weight="400">solid middle</text>
+<text x="927.4" y="419.6" font-size="15" fill="#555" text-anchor="middle" font-weight="400">slot number</text>
+<path d="M145.0,445.0 L297.0,518.0" fill="none" stroke="#777" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="297.0" cy="518.0" r="3.5" fill="#777" stroke="none" stroke-width="0"/>
+<text x="40.0" y="440.0" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">Film side out,</text>
+<text x="40.0" y="460.8" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">no twist</text>
+<text x="767.5" y="590.0" font-size="17" fill="#5b4c22" text-anchor="middle" font-weight="700">Reel, on the bar under this side</text>
+<text x="40.0" y="655.0" font-size="22" fill="#1a1a1a" text-anchor="start" font-weight="700">The same slot from above</text>
+<rect x="394.4" y="700.0" width="574.0" height="150.0" rx="0" fill="#2b2d2f" stroke="#1a1a1a" stroke-width="2"/>
+<rect x="435.4" y="745.0" width="166.0" height="60.0" rx="0" fill="#fff" stroke="none" stroke-width="0"/>
+<rect x="775.7" y="745.0" width="131.2" height="60.0" rx="0" fill="#fff" stroke="none" stroke-width="0"/>
+<rect x="20.0" y="753.0" width="374.4" height="44.0" rx="0" fill="#d9c49a" stroke="#8a7240" stroke-width="1.5"/>
+<rect x="435.4" y="753.0" width="166.0" height="44.0" rx="0" fill="#d9c49a" stroke="#8a7240" stroke-width="1.5"/>
+<rect x="775.7" y="753.0" width="128.2" height="44.0" rx="0" fill="#d9c49a" stroke="#8a7240" stroke-width="1.5"/>
+<circle cx="54.1" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="57.3" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="75.4" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="78.6" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="96.7" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="99.9" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="118.1" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="121.3" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="139.4" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="142.6" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="160.7" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="163.9" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="182.0" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="185.2" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="203.3" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="206.5" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="224.7" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="227.9" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="246.0" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="249.2" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="267.3" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="270.5" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="288.6" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="291.8" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="309.9" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="313.1" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="331.3" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="334.5" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="352.6" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="355.8" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="373.9" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="377.1" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="443.6" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="446.8" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="464.9" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="468.1" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="486.2" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="489.4" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="507.6" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="510.8" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="528.9" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="532.1" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="550.2" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="553.4" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="571.5" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="574.7" y="772.0" width="10.0" height="19.0" rx="1" fill="#8f8260" stroke="none" stroke-width="0"/>
+<circle cx="800.3" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="803.5" y="772.0" width="10.0" height="19.0" rx="1" fill="#1a1a1a" stroke="none" stroke-width="0"/>
+<circle cx="821.6" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="824.8" y="772.0" width="10.0" height="19.0" rx="1" fill="#1a1a1a" stroke="none" stroke-width="0"/>
+<circle cx="842.9" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="846.1" y="772.0" width="10.0" height="19.0" rx="1" fill="#1a1a1a" stroke="none" stroke-width="0"/>
+<circle cx="864.3" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="867.5" y="772.0" width="10.0" height="19.0" rx="1" fill="#1a1a1a" stroke="none" stroke-width="0"/>
+<circle cx="885.6" cy="762.0" r="3.6" fill="#fff" stroke="#8a7240" stroke-width="1"/>
+<rect x="888.8" y="772.0" width="10.0" height="19.0" rx="1" fill="#1a1a1a" stroke="none" stroke-width="0"/>
+<rect x="20.0" y="769.0" width="374.4" height="25.0" rx="0" fill="#2f8fd0" stroke="none" stroke-width="0" opacity=".3"/>
+<rect x="435.4" y="769.0" width="166.0" height="25.0" rx="0" fill="#2f8fd0" stroke="none" stroke-width="0" opacity=".3"/>
+<path d="M783.9,782 C816.6999999999999,782 816.6999999999999,734 767.4999999999999,732 L394.4,724 L20,714" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M783.9,782 C816.6999999999999,782 816.6999999999999,734 767.4999999999999,732 L394.4,724 L20,714" fill="none" stroke="#2f8fd0" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>
+<text x="937.6" y="783.0" font-size="22" fill="#fff" text-anchor="middle" font-weight="700">13</text>
+<path d="M468.2,828 H726.4999999999999" fill="none" stroke="#1f7a45" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1f7a45)"/>
+<text x="747.0" y="834.0" font-size="16" fill="#fff" text-anchor="start" font-weight="400">tape moves</text>
+<text x="24.0" y="745.0" font-size="15" fill="#1b5f8f" text-anchor="start" font-weight="400">film, back to the peeler</text>
+<text x="30.0" y="830.0" font-size="15" fill="#555" text-anchor="start" font-weight="400">from the reel</text>
+<path d="M984.8,795 V730" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1a1a1a)"/>
+<text x="1001.2" y="724.0" font-size="15" fill="#1a1a1a" text-anchor="start" font-weight="400">back of</text>
+<text x="1001.2" y="742.0" font-size="15" fill="#1a1a1a" text-anchor="start" font-weight="400">the YY1</text>
+<text x="40.0" y="895.0" font-size="18" fill="#1a1a1a" text-anchor="start" font-weight="700">Sprocket holes: towards the back on the left side, towards the front on the right side. Parts face up.</text>
+<text x="40.0" y="925.0" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">The film leaves the tape at the edge of the second window and turns back over the solid middle, so the parts there are bare.</text>
+<text x="40.0" y="951.0" font-size="14" fill="#555" text-anchor="start" font-weight="400">Slot, rail and reel are placed as in our 3D model. The peeler is measured from photos of spare parts beside a ruler.</text>
+<text x="40.0" y="973.0" font-size="14" fill="#555" text-anchor="start" font-weight="400">Sources: NeoDen's manual, 4.2 and 5.2; NeoDen USA's loading guide; photos of this machine.</text>
+</g></svg>

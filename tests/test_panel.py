@@ -6,7 +6,7 @@ from test_touchscreen import Display, text_on
 from yy1 import touchscreen as t
 from yy1.jobs import JobRunner
 from yy1.loading import Loading
-from yy1.panel import Panel, duration
+from yy1.panel import Panel, duration, figure
 
 
 @pytest.fixture
@@ -33,7 +33,12 @@ def ui(make_rig):
 def test_job_from_the_screen(ui):
     assert ui.page() == "empty" and ui.shown("address") == "http://yy1.local"
     job = ui.jobs.load("demo.csv", EXAMPLE)
-    assert ui.shown("main") == 3 and ui.page() == "job"
+    assert ui.shown("main") == 3 and ui.page() == "ready"
+    assert ui.shown("job_title") == "demo" and ui.shown("job_about").startswith("4 parts")
+    assert [ui.shown("mark_" + n) for n in ("load", "arm", "home", "check")] == [1, 0, 0, 2]
+    for n in ui.loading.needs(job):
+        ui.loading.set(n["slot"], n["part"], n["footprint"])
+    assert [ui.shown("mark_" + n) for n in ("load", "arm", "home", "check")] == [2, 1, 0, 2]
     ui.press("main")
     assert ui.machine.armed and ui.shown("main") == 4 and ui.shown("arm") == 1
     ui.press("main")
@@ -41,7 +46,8 @@ def test_job_from_the_screen(ui):
     assert ui.shown("main") == 0
     ui.press("main")
     assert wait_for(lambda: job.state == "done")
-    assert ui.shown("count") == "4/4" and ui.shown("part") == "Finished" and ui.shown("time_left") == "0 min"
+    assert ui.shown("count") == "4 of 4 placed" and ui.shown("part") == "Finished" and ui.shown("time_left") == "0"
+    assert ui.page() == "job" and all(line[0] == t.WHITE for line in ui.panel.values()["map_lines"][-4:])
 
 
 def test_stop_shows_why_and_needs_arming(ui):
@@ -164,6 +170,7 @@ def test_held_big_part_goes_back_to_its_tray(ui):
 
 def test_durations():
     assert [duration(s) for s in (None, 1, 61, 5940, 6060, 7500)] == ["-", "1 min", "2 min", "99 min", "1h 41", "2h 05"]
+    assert [figure(s) for s in (None, 0, 61, 5940, 6060, 7500)] == [("-", 0), ("0", 0), ("2", 0), ("99", 0), ("1:41", 1), ("2:05", 1)]
 
 
 def test_continue_after_a_nozzle_change_counts_as_looking(ui, make_rig):
@@ -201,12 +208,12 @@ def test_setup_and_queue_controls(ui, tmp_path):
     ui.press("pick1")
     assert ui.jobs.current() is a and not ui.machine.armed
     ui.machine.last_look = {"job": a.id, "designator": "C1", "attempt": a.attempt, "footprint": "0603", "verdict": "good"}
-    assert ui.shown("check")
+    assert ui.shown("step") == "Camera check is good"
     a.attempt += 1
-    assert not ui.shown("check")
+    assert "good" not in ui.shown("step")
     ui.machine.last_look["attempt"] = a.attempt
     a.index = 1
-    assert not ui.shown("check")
+    assert "good" not in ui.shown("step")
 
 
 def test_retry_save_while_disarmed(ui, tmp_path, monkeypatch):

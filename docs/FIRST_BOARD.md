@@ -20,7 +20,7 @@ The square carrier, its V-cuts and marks are not in the design. About 70 x 70 mm
 ## A. Finish the setup
 
 1. Disarmed, enter the board size on the touchscreen under Machine, Setup. Measure the carrier; expect about 70 x 70.
-2. Arm and home. Check two slots with the camera (13 and 34) under Move, *Check a slot*, as in [PI_SETUP.md](PI_SETUP.md#4-install-the-control-service).
+2. Arm and home. Check two slots with the camera (13 and 34) in step 5 of the web page, Check, as in [PI_SETUP.md](PI_SETUP.md#4-install-the-control-service).
 
 ## B. Prove the basics, no paste
 
@@ -44,7 +44,7 @@ The square carrier, its V-cuts and marks are not in the design. About 70 x 70 mm
 
 ## Loading the tapes
 
-The Load page lists what still has to go in, suggests a free slot that takes the tape, and shows how to fit it.
+Step 2, Load, lists what still has to go in, suggests a free slot that takes the tape, and shows how to fit it.
 
 - **Slot 13 holds KT-0603R red 0603 LEDs. This board needs 0402 LEDs**, so slot 13 is for practice only.
 - **The needle pulls each tape by its own spacing**, so no parts are skipped. The three 0402 LED reels have parts 4 mm apart; the 10k, 100 nF and 1 µF tapes have them 2 mm apart. Load 90 LEDs plus spares.
@@ -52,7 +52,7 @@ The Load page lists what still has to go in, suggests a free slot that takes the
 
 ## C. Three resistors on sticky tape
 
-6. Cover the pads of a spare board with thin double-sided tape, but not the marks. Load 10k 0402 in one slot. Add `test.csv` on the Job page: nozzle 1, camera and vacuum.
+6. Cover the pads of a spare board with thin double-sided tape, but not the marks. Load 10k 0402 in one slot. Add `test.csv` in step 1, Choose: nozzle 1, camera and vacuum.
 7. Start. It finds the marks, then feeds, picks, looks and places R1 to R3. Watch the needle: it must go into the sprocket hole, not onto a part.
 8. All three straight and on their pads within about 0.1 mm? If they are all off the same way, correct that before going on.
 
@@ -73,7 +73,7 @@ The Load page lists what still has to go in, suggests a free slot that takes the
 ## Files
 
 - `examples/halo-90-0v6/design.csv`: part positions from the ring's centre.
-- `examples/halo-90-0v6/first-three.csv`: R1, R2 and R3 only, for the first try **on sticky tape**. Add it on the Job page, check that
+- `examples/halo-90-0v6/first-three.csv`: R1, R2 and R3 only, for the first try **on sticky tape**. Add it in step 1, Choose, check that
   10k is set to slot 1, then press **Make job**: until then the file isn't added.
 - `examples/halo-90-0v6/kicad-positions.csv`: all 98 parts. Both files use the carrier's four outer marks, tied to the board through [191 pads](REAL_TESTS.md#the-boards-own-pads)
   seen on the real board. A job uses three of the marks and finds them again at every start. No part has been placed with them yet, so try the first three on tape.

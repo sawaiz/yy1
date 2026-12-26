@@ -48,7 +48,7 @@ def test_page_marker_read_only():
                 assert at == 0xC000 and data == bytes(8)
 
         def read(self, at, n):
-            return bytes(2) if at == 0xAA else b"YY1:0.9\0"
+            return bytes(2) if at == 0xAA else b"YY1:0.10"
     assert installed_version(Fake()) == RELEASE
 
 
@@ -175,6 +175,6 @@ def test_mixed_versions_block_start_and_resume(make_rig):
     for job.state in ("ready", "paused"):
         for firmware, screen in [("0.5", RELEASE), (RELEASE, "0.8"), (RELEASE, None)]:
             rig.board.firmware, rig.machine.screen_version = firmware, screen
-            with pytest.raises(MachineError, match="need 0.9"):
+            with pytest.raises(MachineError, match="need 0.10"):
                 runner.start(job.id)
     assert not rig.world.placed

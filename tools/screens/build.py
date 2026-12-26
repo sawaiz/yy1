@@ -2,7 +2,7 @@
 
     python tools/screens/build.py BACKUP_FOLDER OUTPUT_FOLDER
 
-Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 51, with their pressed looks at 60 to 71. Pictures go in
+Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 52, with their pressed looks at 60 to 72. Pictures go in
 blank files 57 to 59, icons in blank file 61, letters in blank files 18 to 21, and entries are added after NeoDen's own in files 13 (touch) and 14 (fields). No existing
 entry is changed. Addresses are written to yy1/touchscreen.json, which the display driver reads,
 and for the start page to firmware/src/screen_map.h.
@@ -123,7 +123,7 @@ def build(backup):
     for p in d.pages:
         pictures[p.number], pictures[p.number + design.PRESSED] = jpeg(p.picture()), jpeg(p.picture(True), quality=56)
     lib = library(pictures)
-    icons = library({i: (jpeg(design.svg(body, w, h), w, h, 88), w, h) for i, (w, h, body) in enumerate(d.icons)})
+    icons = library({i: (jpeg(design.svg(body, w, h), w, h, 76), w, h) for i, (w, h, body) in enumerate(d.icons)})
     if len(lib) > LIBRARY_FILES * SIZE or len(icons) > SIZE:
         raise ValueError("pictures don't fit: %d and %d bytes" % (len(lib), len(icons)))
     letters = {}
@@ -138,7 +138,7 @@ def build(backup):
     # The Pi reads the final four words of file 59 via the display flash-read command.
     if len(lib) > LIBRARY_FILES * SIZE - 8:
         raise ValueError("no room for page version")
-    lib = lib.ljust(LIBRARY_FILES * SIZE - 8, b"\xff") + b"YY1:0.9\0"
+    lib = lib.ljust(LIBRARY_FILES * SIZE - 8, b"\xff") + b"YY1:0.10"
     return dict(library=lib, icons=icons, touch=touch, fields=add_fields(read(14), d.pages), **letters), d
 
 

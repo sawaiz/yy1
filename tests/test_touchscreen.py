@@ -59,7 +59,7 @@ def screen():
 def test_example_fills_every_live_item(screen):
     assert set(t.example()) == {n for n, v in t.LIVE.items() if "same_as" not in v}
     assert screen.update(t.example()) > 30
-    assert text_on(screen.link, "banner") == "nrf9151-board.csv"
+    assert text_on(screen.link, "banner") == "halo-90, all parts"
     for name, item in t.LIVE.items():
         if item["kind"] == "text":
             assert text_on(screen.link, name) == t.example()[item.get("same_as", name)]
@@ -115,8 +115,8 @@ def test_what_a_button_said_is_remembered(screen):
     assert screen.showing("arm") == 1
 
 
-def test_progress_and_slots():
-    assert t.progress(0, 0) == [] and t.progress(0, 9) == []
-    assert len(t.progress(4, 9)) == 4 and len(t.progress(200, 200)) == t.BLOCKS and len(t.progress(199, 200)) == t.BLOCKS - 1
-    for x0, y0, x1, y1, _ in t.progress(200, 200) + t.slots({1}, {52}, 3):
-        assert 114 < x0 < x1 <= 1000 and y0 < y1 <= 600
+def test_slots_are_told_apart():
+    rows = t.slots({1}, {1, 3, 52}, 3)
+    for x0, y0, x1, y1, _ in rows:
+        assert 0 < x0 < x1 <= 1000 and y0 < y1 <= 600
+    assert [rows[i][4] for i in (0, 2, 51, 5)] == [t.WHITE, t.ALERT, t.WAITING, t.UNUSED]

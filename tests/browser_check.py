@@ -61,6 +61,8 @@ def check(browser, width):
     page.goto("http://yy1.test/")
     page.fill("#token", "test")
     page.click("#save")
+    page.wait_for_selector("#tabs .now")
+    page.click('#tabs [data-to="place"]')
     page.click("#preview summary")
     page.fill("#searchpart", "U1")
     page.wait_for_selector("#boardmap circle")
@@ -73,7 +75,7 @@ def check(browser, width):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     page.click('[data-to="machine"]')
     page.wait_for_selector("#geometry dt")
-    page.click('[data-to="job"]')
+    page.click('#tabs [data-to="place"]')
     assert not posts
 
     status = data["status"]
@@ -90,7 +92,7 @@ def check(browser, width):
     page.wait_for_selector("#retry:text('Retry save')")
     assert page.locator("#end").is_hidden()
     job.update(problem=None, save_pending=False)
-    status["readiness"]["errors"] = ["screen 0.8 (need 0.9)"]
+    status["readiness"]["errors"] = ["screen 0.8 (need 0.10)"]
     page.wait_for_selector("#go:disabled")
     assert page.locator("#stop").is_enabled()
     assert posts == ["jobs/2/select"]

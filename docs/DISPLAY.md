@@ -75,11 +75,13 @@ parity, 1 stop bit. Our firmware could stop everything and jump to it on command
 
 Done on SN 1645 on 25 December 2026, over the display's own serial line, with NeoDen's main board firmware held still.
 
-| Job | Load parts | Move |
+| Before a job | Job | Parts |
 |---|---|---|
-| ![Job](images/own-job.svg) | ![Load parts](images/own-load.svg) | ![Move](images/own-move.svg) |
-| **Machine** | **Needs you** | **Stopped** |
-| ![Machine](images/own-machine.svg) | ![Needs you](images/own-problem.svg) | ![Stopped](images/own-stopped.svg) |
+| ![Before a job](images/own-ready.svg) | ![Job](images/own-job.svg) | ![Parts](images/own-load.svg) |
+| **Needs you** | **Stopped** | **Saved jobs** |
+| ![Needs you](images/own-problem.svg) | ![Stopped](images/own-stopped.svg) | ![Saved jobs](images/own-queue.svg) |
+| **Machine** | **Move by hand** | **Setup** |
+| ![Machine](images/own-machine.svg) | ![Move by hand](images/own-move.svg) | ![Setup](images/own-setup.svg) |
 
 The Machine page also opens the [movement calibration](IDEAS.md#3-measure-shaking-with-a-phone):
 
@@ -87,19 +89,26 @@ The Machine page also opens the [movement calibration](IDEAS.md#3-measure-shakin
 
 Drawings from the same source as the files, with example values.
 
-An eighth page, for [starting up](STARTUP.md), is drawn by the main board itself. It is built but not loaded yet.
+One more page, for [starting up](STARTUP.md), is drawn by the main board itself.
 
 ### The design
 
-A control console: black, thin lines, dark green for the main action and for progress. Amber means it needs you, and red is only for Stop. The
-[web page](../yy1/page.html) has the same four sections, words and colours.
+Two of [four variations](images/ui-options) were chosen on 26 December 2026: the **night poster** ([C](images/ui-options/c-night-poster.jpg)) for the
+touchscreen, and the **flight plan** ([D](images/ui-options/d-flight-plan.jpg)) for the [web page](../yy1/page.html). Not used:
+[manual page](images/ui-options/a-manual-page.jpg) and [signage](images/ui-options/b-signage.jpg).
 
-- **The side menu, Stop and Arm/Disarm** are in the same place on every page. Every touch area is at least 72 pixels, about 11 mm.
-- **Arming** is one tap on the touchscreen. The web page asks for confirmation, because whoever taps may not see the machine. The button does only what
+Both follow the rules of NASA's 1976 [Graphics Standards Manual](https://www.nasa.gov/wp-content/uploads/2015/01/nasa_graphics_manual_nhb_1430-2_jan_1976.pdf): Helvetica in few sizes, set flush left on fixed
+columns, thin rules, empty space, one strong colour. No NASA logo is used, and none may be added: it would suggest a connection that doesn't exist.
+
+- **The board is the picture.** Each job's own board is drawn live in lines, on the Job page too. An outline is still to place, filled is placed, red comes next.
+- **Red** means Stop, or what needs a person. A state never depends on colour alone: it also has a word, a mark or a filled shape.
+- **Menu, Arm/Disarm and Stop** are in the same place on every page. Every touch area is at least 72 pixels, about 11 mm.
+- **Same order on both screens:** Choose, Load, Arm, Home, Check, Place. The mock-ups had Check before Arm, but the camera can only go to a slot when the YY1 is armed and homed.
+- **Arming** is one tap on the touchscreen. The web page shows its warnings first, because whoever taps may not see the machine. The button does only what
   it said: a tap on "Disarm" never arms, even if the machine changed a moment earlier. Disarming during a job lets the move finish, then pauses.
-- **Job** shows time left, parts placed and the finish time, with one block of progress for each part (or a share, above 50 parts).
+- **Job** shows time left, parts placed and the finish time.
   The time comes from this job's own pace, or the last job's until three parts are done.
-- **Load** goes through the slots one at a time, unloaded ones first. The YY1 can't tell what is in a slot, so it shows what someone confirmed.
+- **Parts** goes through the slots one at a time, unloaded ones first. The YY1 can't tell what is in a slot, so it shows what someone confirmed.
 - **No Camera page.** The size check is on the Job page. If it fails, the job pauses and shows the expected and measured size.
 - **Big parts** (over 5 mm) are kept on the nozzle when the camera rejects them. Look again, or put the part back in its tray. Parts from a tape can only be
   thrown away. A big part has to be put back or thrown away before the part can be skipped.
@@ -111,29 +120,31 @@ A control console: black, thin lines, dark green for the main action and for pro
 | Loading | Each written file matches the checksum the display works out itself |
 | Undo | `--restore` brought all 64 files back to NeoDen's originals, with an earlier set of our pages |
 | The earlier light pages | 47 of 47 buttons and a 12-step job by simulated touch. With a real finger the buttons worked, but **holding to arm did not**, so it is gone |
-| **These pages** | Loaded through the Pi on 26 December 2026, each file verified. Not yet tried by touch |
+| The black and green Console pages | Loaded through the Pi on 26 December 2026, each file verified |
+| **These pages** | Built and simulated. **Not loaded on the display yet** |
 
 ### The PCB map
 
-**Machine → PCB map** (page 51) draws the current job's board. Astra added the page; it now draws live, so one page serves every board. **[simulated only]**
+**Tap the board** on the Job page, or **Machine → See the board**, for page 51. Astra added the page; it draws live, so one page serves every board. **[simulated only]**
 
 ![The PCB map](images/own-pcb.svg)
 
 - **Tap a part** and the camera goes there at once, if the YY1 is armed and homed and no job is running. Nothing is lowered. The first time, it finds the board marks.
 - A tap picks the **nearest** part within 40 pixels. The arrows step to the one before or after, which is how to reach a single LED on the HALO-90.
 - **Marks** steps through the board marks instead. The four small arrows jog by 0.1 or 1 mm.
-- Grey is still to do, green is placed, white is selected.
+- An outline is still to do, filled is placed, red is selected.
 
-The outline comes from [`yy1/boards`](../yy1/boards) when the job's parts match a stored board; otherwise a plain frame is drawn. To add a board:
+The outline comes from [`yy1/boards`](../yy1/boards) when the job's parts match a stored board; otherwise four corners mark the area. To add a board, choose its
+`.kicad_pcb` file in the web page's first step. The browser sends only the edge and where the parts sit, and the Pi keeps that. Or, for the repository:
 
     python tools/setup/board_outline.py board.kicad_pcb yy1/boards/NAME.json
 
 The page uses two display functions not yet tried on the real screen through the Pi: line drawing (DWIN's basic graphics, command `000A`) and the last touch position (register `0016`).
-The web's Job page has the same map.
+The web's Place step has the same drawing.
 
 ### How it works
 
-- **Pages** 40 to 51. Pages 40 to 50 use pictures 60 to 70 for pressed controls. Page 51 uses picture 71. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
+- **Pages** 40 to 52. Pictures 60 to 72 show their pressed controls. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
   `5A00 0039` to register `0xDE` selects our pictures; `5A00 0020` selects NeoDen's. After a power cycle the display uses NeoDen's again.
 - **Page version** lives in the last eight bytes of file 59, after the picture data. The Pi reads this marker each time it takes the display. The marker identifies the page release. It cannot detect damage to an individual font, button or field file.
 - **Fields and buttons** are added to files 14 and 13. All of NeoDen's entries stay as they were. The display reads these two files only when it

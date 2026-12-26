@@ -32,6 +32,16 @@ def server(make_rig):
     thread.join(5)
 
 
+def test_loading_pictures_match_the_guide(server):
+    from pathlib import Path
+    from yy1.api import PICTURES
+    _, client = server
+    for name in PICTURES:
+        answer = client.get("/" + name)
+        assert answer.status_code == 200 and answer.headers["content-type"].startswith("image/svg")
+        assert answer.content == (Path(__file__).parents[1] / "docs/images" / name).read_bytes(), "copy docs/images/%s to yy1/pictures" % name
+
+
 def test_token_is_needed_everywhere(server):
     rig, http = server
     for path in ("/api/status", "/api/stop", "/api/openapi.json", "/mcp", "/nothing"):

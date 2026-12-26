@@ -214,14 +214,22 @@ class Machine:
 
     def slot_measured(self, slot):
         if self.setup and not self.link.simulated and not self.setup.slot_ready(slot):
-            raise MachineError("slot %d isn't measured yet: Machine / Setup" % slot)
+            raise MachineError("slot %d isn't measured yet: on the touchscreen, Machine / Setup" % slot)
         self.needle_allowed(slot)
+
+    def slot_problem(self, slot):
+        """Why a job can't use this slot yet, or nothing."""
+        try:
+            self.slot_measured(slot)
+        except MachineError as error:
+            return str(error)
+        return ""
 
     def needle_allowed(self, slot):
         """The needle only goes down where a person saw a sprocket hole. Beside one it jams or tears the tape."""
         f = self.cfg.feeders.get(slot)
         if f and f.kind == "tape" and self.setup and not self.link.simulated and not self.setup.hole_seen(slot):
-            raise MachineError("check the sprocket hole of slot %d first: on the web page, Move / Check a slot / Check hole" % slot)
+            raise MachineError("check the sprocket hole of slot %d first: on the web page, step 5, Check" % slot)
 
     def check_setup(self, slot):
         """A person sees the down-camera's crosshair on this slot's pick point. Callers must keep agents out."""

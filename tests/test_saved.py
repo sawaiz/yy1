@@ -35,7 +35,7 @@ def test_a_finished_job_can_be_chosen_again(ui):  # noqa: F811
     ui.press("pick0")
     again = ui.jobs.current()
     assert again is not job and again.state == "ready" and again.index == 0
-    assert ui.shown("chosen0") == 1 and ui.shown("count") == "0/4" and ui.page() == "job"
+    assert ui.shown("chosen0") == 1 and ui.shown("count") == "0 of 4 placed" and ui.page() == "ready"
     assert ui.machine.position == before
 
 

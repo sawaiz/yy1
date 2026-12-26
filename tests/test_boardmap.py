@@ -49,7 +49,7 @@ def test_lines_stay_on_the_page_and_within_the_displays_limit():
     spot = boardmap.Spot("R", "", "", 0, 0, 0, (1, .5), "todo")
     many = [spot._replace(name="R%d" % i, x=i % 30, y=i // 30) for i in range(400)]
     at = boardmap.view(many, [], t.MAP_AREA, False)
-    assert len(boardmap.lines(many, [], at, t.MAP_COLOURS, most, False)) == 400       # one stroke each
+    assert len(boardmap.lines(many, [], at, t.MAP_COLOURS, most, False)) == 408       # one stroke each, and the corners
     assert boardmap.nearest(many, at, *at(7, 3), False) == "R97"
     assert boardmap.nearest(many, at, 0, 0, False) is None
 
@@ -80,9 +80,9 @@ def test_a_tap_brings_the_camera_and_next_moves_along(ui):
     ui.press("map_step")
     ui.press("map_x-")
     assert wait_for(lambda: abs(ui.machine.position["X"] - x + .9) < 1e-6)
-    assert boardmap.nearest(items, at, 670, 100, False) is None
+    assert boardmap.nearest(items, at, 990, 100, False) is None
     before = dict(ui.machine.position)
-    tap(ui, 670, 100)
+    tap(ui, 990, 100)
     assert "No part there" in ui.shown("banner") and ui.machine.position == before
 
 
@@ -102,6 +102,7 @@ def test_nothing_moves_unarmed_or_during_a_job(ui):
 
 def test_the_map_is_only_sent_while_it_is_seen(ui):
     ui.jobs.load("demo.csv", EXAMPLE)
+    ui.press("tab_load")
     assert "map_lines" not in ui.panel.values()
     ui.press("tab_pcb")
     assert ui.panel.values()["map_lines"]
@@ -137,6 +138,41 @@ def test_marks_are_found_once_and_again_after_homing(make_rig):
     assert len(looks) == 6
     m.disarm()                                    # someone may have moved the board
     assert m.board_marks is None
+
+
+def test_placed_parts_are_filled_and_only_they_change():
+    todo = boardmap.Spot("R1", "", "", 0, 0, 30, (2, 1), "todo")
+    draw = lambda items: boardmap.lines(items, [], boardmap.view(items, [], t.MAP_AREA, False), t.MAP_COLOURS, 100, False)
+    before, after = draw([todo, todo._replace(name="R2", x=5)]), draw([todo, todo._replace(name="R2", x=5, state="placed")])
+    assert len(before) == len(after) and sum(a != b for a, b in zip(before, after)) == len({*after} - {*before}) == 4 + 12
+    assert before[:8] == after[:8] and all(line[0] == t.MAP_COLOURS["edge"] for line in before[:8])       # open corners: the edge isn't known
+
+
+KICAD = """(kicad_pcb (version 20240108) (general (thickness 1.6))
+ (footprint "R" (layer "F.Cu") (at 105 95) (property "Reference" "R1" (at 0 0)))
+ (footprint "R" (layer "F.Cu") (at 115 95) (property "Reference" "C1" (at 0 0)))
+ (footprint "R" (layer "F.Cu") (at 105 80) (property "Reference" "U1" (at 0 0)))
+ (footprint "R" (layer "B.Cu") (at 1 1) (property "Reference" "J9" (at 0 0)))
+ (gr_rect (start 100 100) (end 120 70) (layer "Edge.Cuts")) (gr_line (start 0 0) (end 9 9) (layer "F.SilkS")))"""
+
+
+def test_a_sent_board_file_draws_the_edge_and_is_kept(tmp_path, monkeypatch):
+    from yy1.outline import read
+    monkeypatch.setattr(boardmap, "BOARDS", [])
+    board = read(KICAD)
+    assert set(board["parts"]) == {"R1", "C1", "U1"} and len(board["lines"]) == 1
+    boardmap.add(board, tmp_path)
+    boardmap.add(board, tmp_path)
+    assert len(boardmap.BOARDS) == 1
+    boardmap.BOARDS.clear()
+    (tmp_path / "bad.json").write_text("{")
+    boardmap.remember(tmp_path)
+    items = [boardmap.Spot(n, "", "", x + 3, y + 4, 0, (1, 1), "todo") for n, x, y in (("R1", 5, 5), ("C1", 15, 5), ("U1", 5, 20))]
+    (edge,) = boardmap.outline(items)
+    assert edge[0] == pytest.approx((3, 4), abs=.01) and edge[2] == pytest.approx((23, 34), abs=.01)
+    for text in ("", "hello", "(kicad_pcb)", "(kicad_pcb (gr_curve (layer Edge.Cuts)))"):
+        with pytest.raises(ValueError):
+            read(text)
 
 
 def test_unknown_part(make_rig):
