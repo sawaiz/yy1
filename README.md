@@ -301,7 +301,7 @@ The simulator needs Python 3.11 or later and no hardware:
 
 **On a real YY1,** start with [BRINGUP.md](docs/BRINGUP.md): make your own backup first. This has only been tried on one machine.
 
-**Tests:** `.venv/bin/python -m pytest` (532 tests). The firmware tests need `make` and a C compiler. Two more run the ARM build if
+**Tests:** `.venv/bin/python -m pytest` (535 tests). The firmware tests need `make` and a C compiler. Two more run the ARM build if
 `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 
 ## Safety
