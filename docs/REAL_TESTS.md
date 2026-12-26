@@ -168,6 +168,22 @@ One pad is not enough for a job file, so none was made. If TX is right, the ring
 -31.17 and +31.13 mm across and -21.00 mm down from it. Being that even suggests TX is right, but it is not proof.
 SWIM should then be at X 113.893, Y 110.022 and GND at X 110.493, Y 105.522.
 
+### The fourth mark, and the first shape searches
+
+Same day, after installing the zoom. The head was jogged to X 76.50, Y 131.30, over the upper left mark, and nothing was lowered.
+
+| Look | Result |
+|---|---|
+| Mark search, twice | X 76.528, Y 131.268 and X 76.507, Y 131.266 (expected 76.55, 131.29) |
+| Shapes, close view, threshold 90 to 190 | The mark at +0.02, -0.02 mm, 0.92 to 1.08 mm across |
+| Shapes, wide view, threshold 90 to 190 | The mark at about +0.04, -0.04 mm, 0.88 to 1.19 mm across |
+
+- **Both views work, and their scales are right:** 2500 counts per mm close and 1250 wide, for sizes as well as positions. That was a guess before.
+- **Repeats agree** to 0.02 mm for the mark search.
+- The mark is round and 1.0 mm. At threshold 120 or 150 it is found every time; at 60 it is lost.
+- Other shapes show up too, mostly specks under 0.2 mm, so filter by size.
+- This mark isn't in the job files, which use the other three.
+
 ### Outer holes of the carrier
 
 Same day, same place. The carrier has four holes of about 2 mm. Their places come from a photo, fitted to the measured marks. The camera looked

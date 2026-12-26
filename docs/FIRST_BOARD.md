@@ -73,7 +73,8 @@ The Load page lists what still has to go in, suggests a free slot that takes the
 ## Files
 
 - `examples/halo-90-0v6/design.csv`: part positions from the ring's centre.
-- `examples/halo-90-0v6/first-three.csv`: R1, R2 and R3 only, for the first try **on sticky tape**. Load this on the Job page.
+- `examples/halo-90-0v6/first-three.csv`: R1, R2 and R3 only, for the first try **on sticky tape**. Add it on the Job page, check that
+  10k is set to slot 1, then press **Make job**: until then the file isn't added.
 - `examples/halo-90-0v6/kicad-positions.csv`: all 98 parts. Both use the three marks read on the real board, but only **one** test pad (TX) ties the board to them. One pad
   can't show a wrong reading, so check where the first parts land before using solder paste. Reading SWIM and GND as well replaces this (`tools/setup/carrier.py`).
 - `examples/halo-90-0v6/practice.csv`: with marks **estimated from photos** to about 0.4 mm. For the simulator only. The real marks are now [measured](REAL_TESTS.md#board-marks-with-the-down-camera), but where the board sits between them is not.

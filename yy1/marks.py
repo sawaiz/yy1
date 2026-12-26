@@ -38,7 +38,7 @@ class StockDownCamera:
 
     def shapes(self, threshold, wide):
         """Every bright shape in view: x, y from the camera's axis, size in mm, angle in degrees. NeoDen looks for loose
-        parts this way, in the wide view only. That the size has the same scale as the position is a guess."""
+        parts this way, in the wide view only. Sizes use the same scale as positions: a 1.0 mm mark read 1.00 close and 1.04 wide."""
         per_mm, out = COUNTS_PER_MM / (2 if wide else 1), []
         for line in self.send("M823 S%d W%d" % (threshold, wide)):
             m = re.match(r"SHAPE X:(\d+) Y:(\d+) W:(\d+) H:(\d+) A:(\d+) B:(\d+)$", line)

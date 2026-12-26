@@ -142,6 +142,8 @@ class Library:
         slot = next((s for s in sorted(loading.loaded) if loading.holds(s, value, name)), None)
         if slot is None and before.get("slot") in cfg.feeders and before["slot"] not in loading.loaded:
             slot = before["slot"]
+        if slot is None:                      # the slot the Load page suggests. A job still waits until the reel is confirmed
+            slot = next((w["slot"] for w in loading.to_load([]) if (w["part"], w["footprint"]) == (value, name)), None)
         size = cfg.footprints.get(name.upper()) or size_of(package)
         big = bool(size) and max(size) > cfg.big_part_mm
         return {"value": value, "package": package, "footprint": name, "designators": refs, "slot": slot,

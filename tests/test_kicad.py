@@ -137,3 +137,14 @@ def test_bad_choices_are_refused(lib):
             lib.build(CSV, decide(d, **slots), loading=lib.loading)
     with pytest.raises(JobFileError, match="nothing was decided"):
         lib.build(CSV, decide(d, **{"100nF50V": 1})[1:], loading=lib.loading)
+
+
+def test_a_part_on_the_list_to_load_gets_its_suggested_slot(make_rig, tmp_path):
+    rig = make_rig(speed=5000).ready()
+    text = "Ref,Val,Package,PosX,PosY,Rot,Side\nR1,10k,0402,30,30,0,top\nC1,100n,0402,33,30,0,top\n"
+    with TestClient(create_app(rig.machine, "t" * 16, folder=tmp_path), headers={"Authorization": "Bearer " + "t" * 16}) as c:
+        slots = lambda: [g["slot"] for g in c.post("/api/kicad", json={"text": text}).json()["groups"]]
+        assert slots() == [None, None]
+        assert c.post("/api/loading/wanted", json={"parts": [{"part": "10k", "footprint": "0402", "count": 3}]}).status_code == 200
+        listed = c.get("/api/loading").json()["to_load"]
+        assert slots() == [listed[0]["slot"], None] and listed[0]["slot"]
