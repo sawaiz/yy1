@@ -129,7 +129,7 @@ def build(backup):
     letters = {}
     for number in (design.BIG_FILE,) + design.FONT_FILES:
         glyphs = [(c, *style) for style, (file, _) in d.styles.items() if file == number for c in font.CHARS[style[0]]]
-        letters["font%d" % number] = library({k: font.letter(*g) for k, g in enumerate(glyphs)}) if glyphs else b""
+        letters["font%d" % number] = library({k: font.letter(*g) for k, g in enumerate(glyphs)}) if glyphs else b"\xff"      # never an empty file
         if len(letters["font%d" % number]) > SIZE:
             raise ValueError("letters don't fit in file %d" % number)
     touch = add_touch(read(13), d.pages)
