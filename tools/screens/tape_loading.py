@@ -1,9 +1,13 @@
 """Draws docs/images/tape-path.svg, tape-lock.svg and tape-extender.svg: how a tape goes into the YY1.
 
-Slot, rail and peeler sit where model/yy1_model.py has them. The peeler arm's shape is simplified from photos.
+Slot and rail sit where model/yy1_model.py has them. The peeler is the one measured in hardware/reference/tape-feeder.
 """
 import math
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parents[2] / "hardware/reference/tape-feeder"))
+from make_steps import AXLE, BODY, CHEEK, CLIPS, DRUM, FLANGE, IDLE, ROD_B, WHEEL  # noqa: E402
 
 OUT = Path(__file__).parents[2] / "docs/images"
 INK, DIM, GREEN, RED = "#1a1a1a", "#555", "#1f7a45", "#b3261e"
@@ -61,20 +65,32 @@ class Page:
         (OUT / self.name).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="{self.label}"><defs>{heads}</defs><rect width="{self.w}" height="{self.h}" fill="#fff"/>' + "\n".join(self.o) + "</svg>\n")
 
 
-def arm(p, x, y, deg=0, s=1.0):
-    """The white arm on its rod at x, y: curved end outside (left), toothed wheel towards the slots (right)."""
-    p.add(f'<g transform="translate({x},{y}) rotate({deg}) scale({s})">')
-    p.path("M-70,-40 Q-62,-6 -24,-8 L44,-20 Q58,-20 58,-6 L58,4 L10,12 Q-60,20 -84,-34 Z", INK, 2, WHITE)
-    p.wheel(56, 8, 24, "#fff")
-    p.circle(0, 0, 9, STEEL, INK, 2)
+def arm(p, x, y, deg=0, s=4.1):
+    """The real arm on its lower rod at x, y; s pixels per mm; deg opens it. Outside of the machine is on the left."""
+    line = lambda pts: "M" + " L".join(f"{-a * s:.1f},{-b * s:.1f}" for a, b in pts) + " Z"
+    p.add(f'<g transform="translate({x:.1f},{y:.1f}) rotate({-deg})">')
+    wx, wy = (ROD_B[0] - IDLE[0]) * s, (ROD_B[1] - IDLE[1]) * s
+    p.wheel(wx, wy, WHEEL * s, "#fff", 42)
+    p.path(line(BODY), INK, 2, WHITE); p.path(line(CHEEK), INK, 2, WHITE); p.circle(wx, wy, 1.5 * s, STEEL, INK, 1.5)
+    for q in (0, -CLIPS * s):                                      # the clips, open towards the slots
+        p.path(f"M{4.6 * s:.1f},{q - 3.9 * s:.1f} H0 A{4 * s},{4 * s} 0 0 0 0,{q + 3.9 * s:.1f} H{4.6 * s:.1f}", INK, 2, "#f7f8f8")
     p.add("</g>")
 
 
+def rods(p, x, y, s=4.1):
+    for q in (0, -CLIPS * s): p.circle(x, y + q, 3.9 * s, STEEL, INK, 2)
+
+
+def spool(p, x, y, s=4.1):
+    p.circle(x, y, FLANGE * s, "#e6e2d6", INK, 1.5); p.wheel(x, y, DRUM * s, "#d3cec0", 36); p.circle(x, y, 3.6 * s, STEEL, INK, 1.5)
+
+
 # ---------------------------------------------------------------- 1: the path of tape and film
-p = Page("tape-path.svg", 1100, 1010, "Side and top view of a left slot: the tape goes in from outside, the film turns back over the slot to the peeler")
+p = Page("tape-path.svg", 1100, 1050, "Side and top view of a left slot: the tape goes in from outside, the film turns back over the slot to the peeler")
 K, X, Z = 4.1, lambda x: 50 + (330 - x) * 4.1, lambda z: 395 - z * 4.1
 p.text(40, 44, "The path of a tape: left side, slots 1 to 26", 26, weight=700)
 p.text(40, 74, "Cut open and seen from the front of the YY1. The right side is the mirror image.", 17, DIM)
+p.add('<g transform="translate(0,40)">')
 # reel, cut off below
 p.add(f'<clipPath id="c"><rect x="0" y="90" width="1100" height="525"/></clipPath><g clip-path="url(#c)">')
 rx, rz = 155, -129
@@ -93,19 +109,17 @@ for i in range(6):
     p.rect(X(149 - i * 6), Z(15.4), X(146.5 - i * 6), Z(13.6), INK)
 # Y rail above
 p.rect(X(245.6), Z(69), X(230.6), Z(58), STEEL, INK, 2); p.rect(X(229), Z(66), X(226), Z(50), "#a4552a")
-# peeler: driven wheel on its rod, arm above it
-wx, wz = 283, 36
-p.wheel(X(wx), Z(wz) + 24, 22, "#8f979e"); p.circle(X(wx), Z(wz) + 24, 7, STEEL, INK, 1.5)
-# film: up at the edge of the second window, back over the middle, under the rail, through the wheels
-film = f"M{X(150)},{Z(14.6)} C{X(141)},{Z(16)} {X(142)},{Z(25)} {X(156)},{Z(24)} C{X(190)},{Z(23)} {X(215)},{Z(30)} {X(240)},{Z(34)} S{X(270)},{Z(36)} {X(wx)},{Z(wz) } S{X(307)},{Z(33)} {X(311)},{Z(12)}"
-p.path(film, "#fff", 9); p.path(film, FILM, 5)
-arm(p, X(wx) - 56, Z(wz) - 33)
+# peeler, with the film pinched between its wheels
+spool(p, X(AXLE[0]), Z(AXLE[1]))
+nip = (X(IDLE[0]), Z(IDLE[1] - WHEEL))
+p.path(f"M{X(150)},{Z(14.6)} C{X(141)},{Z(16)} {X(142)},{Z(23)} {X(154)},{Z(22.2)} L{nip[0]:.1f},{nip[1]:.1f} Q{X(300)},{Z(21)} {X(316)},{Z(10)}", "#fff", 9); p.path(p.o[-1].split('"')[1], FILM, 5)
+arm(p, X(ROD_B[0]), Z(ROD_B[1])); rods(p, X(ROD_B[0]), Z(ROD_B[1]))
 # needle and nozzle
 nx = X(136)
 p.path(f"M{nx},{Z(70)} V{Z(25)} l-4,0 l4,22 l4,-22 l-4,0", INK, 5, INK); p.path(f"M{X(127)},{Z(70)} V{Z(32)}", "#666", 11); p.path(f"M{X(127)},{Z(32)} V{Z(24)}", "#666", 5)
 p.arrow(f"M{X(tx - 14)},{Z(-46)} C{X(tx - 13)},{Z(-30)} {X(tx - 12)},{Z(-18)} {X(tx - 17)},{Z(-6)}"); p.arrow(f"M{X(178)},{Z(33)} C{X(190)},{Z(33)} {X(205)},{Z(37)} {X(220)},{Z(41)}", GREEN, 4)
 p.note(X(222), 135, "Y rail: the film\ngoes under it", (X(233), Z(66)))
-p.note(40, 125, "Film peeler,\none arm for each slot", (X(300), Z(47)), frm=(120, 153))
+p.note(190, 105, "Film peeler, one\narm for each slot", (X(303), Z(60)), frm=(200, 133))
 p.note(X(139), 172, "Needle pulls\nthe tape", (nx - 2, Z(45)), "end"); p.note(X(121), 172, "Nozzle\npicks", (X(127) + 5, Z(50)))
 p.note(X(184), 478, "Spring strip in the slot. It presses on the tape\nand holds it by friction: the tape has no latch", (X(168), Z(10)), "start")
 p.text(X(236), Z(23), "1st window", 15, DIM); p.text(X(192), Z(17) , "solid middle", 15, "#fff"); p.text(X(116), Z(-6), "slot number", 15, DIM, "middle")
@@ -136,41 +150,38 @@ p.path(f"M{X(102)},{T + 95} V{T + 30}", INK, 3, extra='marker-end="url(#a1a1a1a)
 y = T + 195
 p.text(40, y, "Sprocket holes: towards the back on the left side, towards the front on the right side. Parts face up.", 18, weight=700)
 p.text(40, y + 30, "The film leaves the tape at the edge of the second window and turns back over the solid middle, so the parts there are bare.", 16)
-p.text(40, y + 56, "Slot, rail and reel are placed as in our 3D model. The peeler's shape is simplified, and the lower wheel is drawn from the manual's parts picture.", 14, DIM)
+p.text(40, y + 56, "Slot, rail and reel are placed as in our 3D model. The peeler is measured from photos of spare parts beside a ruler.", 14, DIM)
 p.text(40, y + 78, "Sources: NeoDen's manual, 4.2 and 5.2; NeoDen USA's loading guide; photos of this machine.", 14, DIM)
+p.add("</g>")
 p.save()
 
 # ---------------------------------------------------------------- 2: the arm that clicks
-p = Page("tape-lock.svg", 1100, 640, "Three steps: release the peeler arm, pass the film between the wheels, push the arm down until it clicks")
+p = Page("tape-lock.svg", 1100, 685, "Three steps: pull the curved top outwards, lay the film over the spool, push the arm back until it clicks")
 p.text(40, 44, "Locking the film: the peeler arm", 26, weight=700)
 p.text(40, 74, "Seen from the front, left side. Outside of the machine is on the left, the slots are on the right. Switch off first.", 17, DIM)
-for i, (t, deg) in enumerate((("Release the arm", 0), ("Open it, film through", -62), ("Push down: click", 0))):
-    x = 40 + i * 350
-    p.rect(x, 100, x + 330, 470, "#f7f8f8", "#cfd4d8", 1.5, 10); p.step(x + 34, 140, i + 1, t)
-    px, py = x + 150, 290
-    wx, wy = px + 56 * 1.25, py + 8 * 1.25
-    p.wheel(wx, wy + 60, 28, "#8f979e")
-    if i == 1:
-        d = f"M{x + 322},{wy + 14} C{wx + 60},{wy + 20} {wx + 30},{wy + 30} {wx},{wy + 30} S{x + 125},{wy + 62} {x + 90},{wy + 122}"
-        p.path(d, FILM, 6); p.arrow(f"M{x + 318},{wy + 34} L{wx + 48},{wy + 46}", GREEN, 5)
-    if i == 2:
-        d = f"M{x + 322},{wy + 14} C{wx + 60},{wy + 18} {wx + 30},{wy + 31} {wx},{wy + 31} S{x + 110},{wy + 50} {x + 70},{wy + 112}"
-        p.path(d, FILM, 6)
-    arm(p, px, py, deg, 1.25)
+for i, (t, deg) in enumerate((("Pull the top outwards", 0), ("Wheel up, film across", 95), ("Push back: click", 0))):
+    x, k = 40 + i * 350, 4.6
+    p.rect(x, 100, x + 330, 545, "#f7f8f8", "#cfd4d8", 1.5, 10); p.step(x + 34, 140, i + 1, t)
+    rx, ry = x + 128, 300
+    wx, wy = rx + (ROD_B[0] - IDLE[0]) * k, ry + (ROD_B[1] - IDLE[1]) * k
+    sx, sy = rx + (ROD_B[0] - AXLE[0]) * k, ry + (ROD_B[1] - AXLE[1]) * k
+    spool(p, sx, sy, k)
+    if i: p.path(f"M{x + 322},{wy + WHEEL * k + 1} H{wx} Q{wx - 40},{wy + WHEEL * k + 2} {x + 40},{wy + WHEEL * k + 62}", FILM, 6)
+    arm(p, rx, ry, deg, k); rods(p, rx, ry, k)
     if i == 0:
-        p.arrow(f"M{px + 26},{py - 105} V{py - 38}", RED, 8); p.text(px + 42, py - 98, "press here", 17, RED, weight=700)
-        p.note(x + 20, 190, "curved end", (px - 88, py - 48), frm=(x + 52, 197)); p.note(x + 250, 408, "driven\nwheel", (wx + 16, wy + 74), frm=(x + 262, 393)); p.note(x + 256, 226, "toothed\nwheel", (wx + 16, wy - 18), frm=(x + 270, 252))
+        p.arrow(f"M{rx - 30},{ry - 138} Q{rx - 72},{ry - 122} {rx - 92},{ry - 78}", RED, 7); p.note(x + 170, 196, "curved end", (rx - 28, ry - 122))
+        p.note(x + 215, 240, "upper rod:\nclip", (rx + 12, ry - CLIPS * k)); p.note(x + 215, 298, "lower rod:\nhinge", (rx + 12, ry))
+        p.note(x + 262, 390, "toothed\nwheel", (wx + 26, wy)); p.note(x + 20, 440, "spool, turned\nby the motor", (sx - 40, sy), frm=(x + 122, 430))
     if i == 1:
-        p.arrow(f"M{px + 98},{py - 20} Q{px + 104},{py - 74} {px + 74},{py - 104}", RED, 6)
-        p.text(x + 176, 418, "film lies between\nthe two wheels", 16)
+        p.arrow(f"M{rx + 118},{ry + 66} Q{rx + 150},{ry - 10} {rx + 140},{ry - 40}", RED, 7)
+        p.text(x + 20, 178, "film lies on the spool", 16)
     if i == 2:
-        p.arrow(f"M{px + 40},{py - 105} V{py - 38}", RED, 8); p.text(px + 58, py - 84, "until it clicks", 17, RED, weight=700)
-        p.text(x + 176, 418, "a tail of 2 to 3 cm\nhangs out below", 16)
-y = 510
-p.text(40, y, "Good:", 17, GREEN, weight=700); p.text(100, y, "film flat and in line with its slot, no slack over the slot, arm level with its neighbours.", 17)
+        p.arrow(f"M{rx - 98},{ry - 90} Q{rx - 88},{ry - 126} {rx - 52},{ry - 138}", RED, 7); p.text(x + 150, 196, "until the clip snaps\nonto the upper rod", 17, RED, weight=700)
+y = 581
+p.text(40, y, "Good:", 17, GREEN, weight=700); p.text(100, y, "film flat, between the spool's flanges, no slack over the slot, a 2 to 3 cm tail, arm level with its neighbours.", 17)
 p.text(40, y + 28, "Bad:", 17, RED, weight=700); p.text(100, y + 28, "film twisted, folded, or caught beside the wheel; arm standing higher than the row.", 17)
-p.text(40, y + 62, "Not confirmed: where to press is from NeoDen's manual, page 26; the open position is from NeoDen USA's photos. How the catch works inside is", 14, DIM)
-p.text(40, y + 82, "not shown anywhere, so the shape is simplified. If your arm moves differently, trust the machine and don't force it.", 14, DIM)
+p.text(40, y + 62, "Shape measured from spare parts. How it turns was tested in the 3D model, and agrees with NeoDen USA's photo of an open arm.", 14, DIM)
+p.text(40, y + 82, "Not tried on this machine yet: if your arm doesn't want to move this way, don't force it.", 14, DIM)
 p.save()
 
 # ---------------------------------------------------------------- 3: with a film extender

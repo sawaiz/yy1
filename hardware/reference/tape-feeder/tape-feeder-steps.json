@@ -1,0 +1,8627 @@
+{
+"commands": [
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-246,
+-18.0,
+0
+],
+"length": 135,
+"width": 36.0,
+"height": 21.0,
+"operation": "new",
+"name": "Slot block 0",
+"body_name": "Slot block"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Slot block outline 1"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-110,
+-14
+],
+[
+-110,
+-22
+],
+[
+-119,
+-22
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 36.0,
+"start_offset": -18.0,
+"operation": "cut",
+"name": "Slot block 4",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-247,
+-16.2,
+12.6
+],
+"length": 138,
+"width": 8.4,
+"height": 1.4,
+"operation": "cut",
+"name": "Slot block 5",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-236,
+-15.0,
+4.5
+],
+"length": 112,
+"width": 6.0,
+"height": 8.2,
+"operation": "cut",
+"name": "Slot block 6",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-236,
+-16.2,
+13.9
+],
+"length": 40.5,
+"width": 8.4,
+"height": 8.1,
+"operation": "cut",
+"name": "Slot block 7",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-153,
+-16.2,
+13.9
+],
+"length": 32,
+"width": 8.4,
+"height": 8.1,
+"operation": "cut",
+"name": "Slot block 8",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-247,
+-4.2,
+12.6
+],
+"length": 138,
+"width": 8.4,
+"height": 1.4,
+"operation": "cut",
+"name": "Slot block 9",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-236,
+-3.0,
+4.5
+],
+"length": 112,
+"width": 6.0,
+"height": 8.2,
+"operation": "cut",
+"name": "Slot block 10",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-236,
+-4.2,
+13.9
+],
+"length": 40.5,
+"width": 8.4,
+"height": 8.1,
+"operation": "cut",
+"name": "Slot block 11",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-153,
+-4.2,
+13.9
+],
+"length": 32,
+"width": 8.4,
+"height": 8.1,
+"operation": "cut",
+"name": "Slot block 12",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-247,
+7.8,
+12.6
+],
+"length": 138,
+"width": 8.4,
+"height": 1.4,
+"operation": "cut",
+"name": "Slot block 13",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-236,
+9.0,
+4.5
+],
+"length": 112,
+"width": 6.0,
+"height": 8.2,
+"operation": "cut",
+"name": "Slot block 14",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-236,
+7.8,
+13.9
+],
+"length": 40.5,
+"width": 8.4,
+"height": 8.1,
+"operation": "cut",
+"name": "Slot block 15",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-153,
+7.8,
+13.9
+],
+"length": 32,
+"width": 8.4,
+"height": 8.1,
+"operation": "cut",
+"name": "Slot block 16",
+"targets": [
+"Slot block"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Spring strip 1 outline 17"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-128,
+-9.2
+],
+[
+-135,
+-11.4
+],
+[
+-160,
+-11.4
+],
+[
+-196,
+-6.6
+],
+[
+-208,
+-4.6
+],
+[
+-232,
+-4.6
+],
+[
+-232.0,
+-5.1
+],
+[
+-208.0277,
+-5.0992
+],
+[
+-196.0701,
+-7.0951
+],
+[
+-160.0392,
+-11.8985
+],
+[
+-134.9657,
+-11.8988
+],
+[
+-127.8501,
+-9.677
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 5.2,
+"start_offset": -14.6,
+"operation": "new",
+"name": "Spring strip 1 20",
+"body_name": "Spring strip 1"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-159,
+-14.6,
+11.95
+],
+"length": 23,
+"width": 5.2,
+"height": 1.05,
+"operation": "new",
+"name": "Damping pad 1 21",
+"body_name": "Damping pad 1"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-220,
+-12.0,
+5.15
+],
+"axis": [
+0,
+0,
+1
+],
+"diameter": 4.4,
+"height": 1.6,
+"operation": "new",
+"name": "Strip screw 1",
+"body_name": "Strip screw 1"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Spring strip 2 outline 23"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-128,
+-9.2
+],
+[
+-135,
+-11.4
+],
+[
+-160,
+-11.4
+],
+[
+-196,
+-6.6
+],
+[
+-208,
+-4.6
+],
+[
+-232,
+-4.6
+],
+[
+-232.0,
+-5.1
+],
+[
+-208.0277,
+-5.0992
+],
+[
+-196.0701,
+-7.0951
+],
+[
+-160.0392,
+-11.8985
+],
+[
+-134.9657,
+-11.8988
+],
+[
+-127.8501,
+-9.677
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 5.2,
+"start_offset": -2.6,
+"operation": "new",
+"name": "Spring strip 2 26",
+"body_name": "Spring strip 2"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-159,
+-2.6,
+11.95
+],
+"length": 23,
+"width": 5.2,
+"height": 1.05,
+"operation": "new",
+"name": "Damping pad 2 27",
+"body_name": "Damping pad 2"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-220,
+0.0,
+5.15
+],
+"axis": [
+0,
+0,
+1
+],
+"diameter": 4.4,
+"height": 1.6,
+"operation": "new",
+"name": "Strip screw 2",
+"body_name": "Strip screw 2"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Spring strip 3 outline 29"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-128,
+-9.2
+],
+[
+-135,
+-11.4
+],
+[
+-160,
+-11.4
+],
+[
+-196,
+-6.6
+],
+[
+-208,
+-4.6
+],
+[
+-232,
+-4.6
+],
+[
+-232.0,
+-5.1
+],
+[
+-208.0277,
+-5.0992
+],
+[
+-196.0701,
+-7.0951
+],
+[
+-160.0392,
+-11.8985
+],
+[
+-134.9657,
+-11.8988
+],
+[
+-127.8501,
+-9.677
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 5.2,
+"start_offset": 9.4,
+"operation": "new",
+"name": "Spring strip 3 32",
+"body_name": "Spring strip 3"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-159,
+9.4,
+11.95
+],
+"length": 23,
+"width": 5.2,
+"height": 1.05,
+"operation": "new",
+"name": "Damping pad 3 33",
+"body_name": "Damping pad 3"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-220,
+12.0,
+5.15
+],
+"axis": [
+0,
+0,
+1
+],
+"diameter": 4.4,
+"height": 1.6,
+"operation": "new",
+"name": "Strip screw 3",
+"body_name": "Strip screw 3"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XY",
+"offset": 13.1,
+"name": "Tape outline"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-246,
+-4
+],
+[
+-119,
+-4
+],
+[
+-119,
+4
+],
+[
+-246,
+4
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-123.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-127.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-131.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-135.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-139.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-143.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-147.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-151.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-155.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-159.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-163.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-167.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-171.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-175.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-179.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-183.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-187.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-191.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-195.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-199.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-203.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-207.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-211.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-215.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-219.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-223.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-227.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-231.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-235.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-239.0,
+2.25
+],
+"radius": 0.75
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-121.55,
+-2.2
+],
+[
+-120.45,
+-2.2
+],
+[
+-120.45,
+-0.30000000000000004
+],
+[
+-121.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-125.55,
+-2.2
+],
+[
+-124.45,
+-2.2
+],
+[
+-124.45,
+-0.30000000000000004
+],
+[
+-125.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-129.55,
+-2.2
+],
+[
+-128.45,
+-2.2
+],
+[
+-128.45,
+-0.30000000000000004
+],
+[
+-129.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-133.55,
+-2.2
+],
+[
+-132.45,
+-2.2
+],
+[
+-132.45,
+-0.30000000000000004
+],
+[
+-133.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-137.55,
+-2.2
+],
+[
+-136.45,
+-2.2
+],
+[
+-136.45,
+-0.30000000000000004
+],
+[
+-137.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-141.55,
+-2.2
+],
+[
+-140.45,
+-2.2
+],
+[
+-140.45,
+-0.30000000000000004
+],
+[
+-141.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-145.55,
+-2.2
+],
+[
+-144.45,
+-2.2
+],
+[
+-144.45,
+-0.30000000000000004
+],
+[
+-145.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-149.55,
+-2.2
+],
+[
+-148.45,
+-2.2
+],
+[
+-148.45,
+-0.30000000000000004
+],
+[
+-149.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-153.55,
+-2.2
+],
+[
+-152.45,
+-2.2
+],
+[
+-152.45,
+-0.30000000000000004
+],
+[
+-153.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-157.55,
+-2.2
+],
+[
+-156.45,
+-2.2
+],
+[
+-156.45,
+-0.30000000000000004
+],
+[
+-157.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-161.55,
+-2.2
+],
+[
+-160.45,
+-2.2
+],
+[
+-160.45,
+-0.30000000000000004
+],
+[
+-161.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-165.55,
+-2.2
+],
+[
+-164.45,
+-2.2
+],
+[
+-164.45,
+-0.30000000000000004
+],
+[
+-165.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-169.55,
+-2.2
+],
+[
+-168.45,
+-2.2
+],
+[
+-168.45,
+-0.30000000000000004
+],
+[
+-169.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-173.55,
+-2.2
+],
+[
+-172.45,
+-2.2
+],
+[
+-172.45,
+-0.30000000000000004
+],
+[
+-173.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-177.55,
+-2.2
+],
+[
+-176.45,
+-2.2
+],
+[
+-176.45,
+-0.30000000000000004
+],
+[
+-177.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-181.55,
+-2.2
+],
+[
+-180.45,
+-2.2
+],
+[
+-180.45,
+-0.30000000000000004
+],
+[
+-181.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-185.55,
+-2.2
+],
+[
+-184.45,
+-2.2
+],
+[
+-184.45,
+-0.30000000000000004
+],
+[
+-185.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-189.55,
+-2.2
+],
+[
+-188.45,
+-2.2
+],
+[
+-188.45,
+-0.30000000000000004
+],
+[
+-189.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-193.55,
+-2.2
+],
+[
+-192.45,
+-2.2
+],
+[
+-192.45,
+-0.30000000000000004
+],
+[
+-193.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-197.55,
+-2.2
+],
+[
+-196.45,
+-2.2
+],
+[
+-196.45,
+-0.30000000000000004
+],
+[
+-197.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-201.55,
+-2.2
+],
+[
+-200.45,
+-2.2
+],
+[
+-200.45,
+-0.30000000000000004
+],
+[
+-201.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-205.55,
+-2.2
+],
+[
+-204.45,
+-2.2
+],
+[
+-204.45,
+-0.30000000000000004
+],
+[
+-205.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-209.55,
+-2.2
+],
+[
+-208.45,
+-2.2
+],
+[
+-208.45,
+-0.30000000000000004
+],
+[
+-209.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-213.55,
+-2.2
+],
+[
+-212.45,
+-2.2
+],
+[
+-212.45,
+-0.30000000000000004
+],
+[
+-213.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-217.55,
+-2.2
+],
+[
+-216.45,
+-2.2
+],
+[
+-216.45,
+-0.30000000000000004
+],
+[
+-217.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-221.55,
+-2.2
+],
+[
+-220.45,
+-2.2
+],
+[
+-220.45,
+-0.30000000000000004
+],
+[
+-221.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-225.55,
+-2.2
+],
+[
+-224.45,
+-2.2
+],
+[
+-224.45,
+-0.30000000000000004
+],
+[
+-225.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-229.55,
+-2.2
+],
+[
+-228.45,
+-2.2
+],
+[
+-228.45,
+-0.30000000000000004
+],
+[
+-229.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-233.55,
+-2.2
+],
+[
+-232.45,
+-2.2
+],
+[
+-232.45,
+-0.30000000000000004
+],
+[
+-233.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-237.55,
+-2.2
+],
+[
+-236.45,
+-2.2
+],
+[
+-236.45,
+-0.30000000000000004
+],
+[
+-237.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-241.55,
+-2.2
+],
+[
+-240.45,
+-2.2
+],
+[
+-240.45,
+-0.30000000000000004
+],
+[
+-241.55,
+-0.30000000000000004
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 0.8,
+"operation": "new",
+"name": "Tape strip",
+"body_name": "Carrier tape"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-246,
+-4,
+13.0
+],
+"length": 127,
+"width": 5.3,
+"height": 0.15,
+"operation": "join",
+"name": "Carrier tape 100",
+"targets": [
+"Carrier tape"
+]
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-137.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 1 101",
+"body_name": "LED 1"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-141.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 2 102",
+"body_name": "LED 2"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-145.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 3 103",
+"body_name": "LED 3"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-149.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 4 104",
+"body_name": "LED 4"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-153.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 5 105",
+"body_name": "LED 5"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-157.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 6 106",
+"body_name": "LED 6"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-161.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 7 107",
+"body_name": "LED 7"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-165.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 8 108",
+"body_name": "LED 8"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-169.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 9 109",
+"body_name": "LED 9"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-173.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 10 110",
+"body_name": "LED 10"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-177.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 11 111",
+"body_name": "LED 11"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-181.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 12 112",
+"body_name": "LED 12"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-185.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 13 113",
+"body_name": "LED 13"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-189.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 14 114",
+"body_name": "LED 14"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-193.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 15 115",
+"body_name": "LED 15"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-197.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 16 116",
+"body_name": "LED 16"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-201.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 17 117",
+"body_name": "LED 17"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-205.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 18 118",
+"body_name": "LED 18"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-209.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 19 119",
+"body_name": "LED 19"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-213.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 20 120",
+"body_name": "LED 20"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-217.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 21 121",
+"body_name": "LED 21"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-221.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 22 122",
+"body_name": "LED 22"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-225.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 23 123",
+"body_name": "LED 23"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-229.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 24 124",
+"body_name": "LED 24"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-233.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 25 125",
+"body_name": "LED 25"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-237.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 26 126",
+"body_name": "LED 26"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-241.4,
+-2.05,
+13.16
+],
+"length": 0.8,
+"width": 1.6,
+"height": 0.6,
+"operation": "new",
+"name": "LED 27 127",
+"body_name": "LED 27"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Tape from the reel outline 128"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-250.2,
+-13.0
+],
+[
+-252.3992,
+-12.9104
+],
+[
+-254.5435,
+-12.6377
+],
+[
+-256.6281,
+-12.1758
+],
+[
+-258.6481,
+-11.5185
+],
+[
+-260.5987,
+-10.6599
+],
+[
+-262.475,
+-9.5938
+],
+[
+-264.2721,
+-8.3141
+],
+[
+-265.9852,
+-6.8148
+],
+[
+-267.6094,
+-5.0898
+],
+[
+-269.1398,
+-3.1331
+],
+[
+-270.5716,
+-0.9385
+],
+[
+-271.9,
+1.5
+],
+[
+-273.12,
+4.1885
+],
+[
+-274.2269,
+7.1331
+],
+[
+-275.2156,
+10.3398
+],
+[
+-276.0815,
+13.8148
+],
+[
+-276.8196,
+17.5641
+],
+[
+-277.425,
+21.5938
+],
+[
+-277.8929,
+25.9099
+],
+[
+-278.2185,
+30.5185
+],
+[
+-278.3969,
+35.4258
+],
+[
+-278.4231,
+40.6377
+],
+[
+-278.2925,
+46.1604
+],
+[
+-278.0,
+52.0
+],
+[
+-277.1775,
+61.6481
+],
+[
+-275.9618,
+71.081
+],
+[
+-274.3555,
+80.2812
+],
+[
+-272.3611,
+89.2315
+],
+[
+-269.9813,
+97.9144
+],
+[
+-267.2188,
+106.3125
+],
+[
+-264.076,
+114.4086
+],
+[
+-260.5556,
+122.1852
+],
+[
+-256.6602,
+129.625
+],
+[
+-252.3924,
+136.7106
+],
+[
+-247.7548,
+143.4248
+],
+[
+-242.75,
+149.75
+],
+[
+-237.3806,
+155.669
+],
+[
+-231.6493,
+161.1644
+],
+[
+-225.5586,
+166.2188
+],
+[
+-219.1111,
+170.8148
+],
+[
+-212.3095,
+174.9352
+],
+[
+-205.1562,
+178.5625
+],
+[
+-197.6541,
+181.6794
+],
+[
+-189.8056,
+184.2685
+],
+[
+-181.6133,
+186.3125
+],
+[
+-173.0799,
+187.794
+],
+[
+-164.2079,
+188.6956
+],
+[
+-155.0,
+189.0
+],
+[
+-155.0297,
+189.8995
+],
+[
+-164.2678,
+189.5936
+],
+[
+-173.2019,
+188.6857
+],
+[
+-181.7989,
+187.1931
+],
+[
+-190.0553,
+185.1332
+],
+[
+-197.9677,
+182.523
+],
+[
+-205.5325,
+179.3801
+],
+[
+-212.7463,
+175.722
+],
+[
+-219.6058,
+171.5667
+],
+[
+-226.1075,
+166.932
+],
+[
+-232.2485,
+161.8359
+],
+[
+-238.0258,
+156.2965
+],
+[
+-243.4367,
+150.3318
+],
+[
+-248.4784,
+143.9599
+],
+[
+-253.1486,
+137.1987
+],
+[
+-257.4447,
+130.0659
+],
+[
+-261.3646,
+122.5795
+],
+[
+-264.9058,
+114.7569
+],
+[
+-268.0661,
+106.6159
+],
+[
+-270.8431,
+98.1738
+],
+[
+-273.2346,
+89.4482
+],
+[
+-275.2383,
+80.4564
+],
+[
+-276.8517,
+71.2158
+],
+[
+-278.0724,
+61.7437
+],
+[
+-278.8977,
+52.0646
+],
+[
+-279.1919,
+46.1939
+],
+[
+-279.3231,
+40.6465
+],
+[
+-279.2967,
+35.4076
+],
+[
+-279.1173,
+30.4709
+],
+[
+-278.7894,
+25.8302
+],
+[
+-278.3176,
+21.4789
+],
+[
+-277.7064,
+17.4109
+],
+[
+-276.9601,
+13.6197
+],
+[
+-276.0828,
+10.0991
+],
+[
+-275.0788,
+6.8429
+],
+[
+-273.9519,
+3.8449
+],
+[
+-272.7059,
+1.0994
+],
+[
+-271.3448,
+-1.3991
+],
+[
+-269.8724,
+-3.6559
+],
+[
+-268.2928,
+-5.6754
+],
+[
+-266.6105,
+-7.4621
+],
+[
+-264.8307,
+-9.0197
+],
+[
+-262.9594,
+-10.3523
+],
+[
+-261.0031,
+-11.4639
+],
+[
+-258.9692,
+-12.3593
+],
+[
+-256.8649,
+-13.0441
+],
+[
+-254.6976,
+-13.5245
+],
+[
+-252.474,
+-13.8073
+],
+[
+-250.2366,
+-13.8993
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 8,
+"start_offset": -4,
+"operation": "new",
+"name": "Tape from the reel 131",
+"body_name": "Tape from the reel"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-155,
+-5.7,
+-129
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 178,
+"height": 1.2,
+"operation": "new",
+"name": "Reel 132",
+"body_name": "Reel"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-155,
+4.5,
+-129
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 178,
+"height": 1.2,
+"operation": "join",
+"name": "Reel 133",
+"targets": [
+"Reel"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-155,
+-4.6,
+-129
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 60,
+"height": 9.2,
+"operation": "join",
+"name": "Reel 134",
+"targets": [
+"Reel"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-155,
+-4,
+-129
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 119.8,
+"height": 8,
+"operation": "new",
+"name": "Wound tape 135",
+"body_name": "Wound tape"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-155,
+-5,
+-129
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 60.2,
+"height": 10,
+"operation": "cut",
+"name": "Wound tape 136",
+"targets": [
+"Wound tape"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-155,
+-6,
+-129
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 13.2,
+"height": 12,
+"operation": "cut",
+"name": "Reel 137",
+"targets": [
+"Reel"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-155,
+-60,
+-129
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 10,
+"height": 120,
+"operation": "new",
+"name": "Reel bar 138",
+"body_name": "Reel bar"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Cover film outline 139"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-246,
+-13.9
+],
+[
+-152.0,
+-13.9
+],
+[
+-151.4353,
+-13.9444
+],
+[
+-150.8844,
+-14.0767
+],
+[
+-150.3611,
+-14.2935
+],
+[
+-149.8781,
+-14.5894
+],
+[
+-149.4473,
+-14.9573
+],
+[
+-149.0794,
+-15.3881
+],
+[
+-148.7835,
+-15.8711
+],
+[
+-148.5667,
+-16.3944
+],
+[
+-148.4344,
+-16.9453
+],
+[
+-148.39,
+-17.51
+],
+[
+-148.4344,
+-18.0747
+],
+[
+-148.5667,
+-18.6256
+],
+[
+-148.7835,
+-19.1489
+],
+[
+-149.0794,
+-19.6319
+],
+[
+-149.4473,
+-20.0627
+],
+[
+-149.8781,
+-20.4306
+],
+[
+-150.3611,
+-20.7265
+],
+[
+-150.8844,
+-20.9433
+],
+[
+-151.4353,
+-21.0756
+],
+[
+-152.0,
+-21.12
+],
+[
+-246,
+-21.12
+],
+[
+-292.8498,
+-21.7763
+],
+[
+-293.1262,
+-21.7488
+],
+[
+-293.4016,
+-21.712
+],
+[
+-293.6755,
+-21.6659
+],
+[
+-293.9477,
+-21.6105
+],
+[
+-294.2178,
+-21.5459
+],
+[
+-294.4857,
+-21.4722
+],
+[
+-294.7508,
+-21.3895
+],
+[
+-295.0131,
+-21.2978
+],
+[
+-295.272,
+-21.1974
+],
+[
+-295.5275,
+-21.0882
+],
+[
+-295.779,
+-20.9704
+],
+[
+-296.0265,
+-20.8442
+],
+[
+-318.1002,
+-9.1074
+],
+[
+-318.0532,
+-9.0191
+],
+[
+-295.9795,
+-20.7558
+],
+[
+-295.7351,
+-20.8806
+],
+[
+-295.4866,
+-20.9969
+],
+[
+-295.2343,
+-21.1048
+],
+[
+-294.9785,
+-21.204
+],
+[
+-294.7195,
+-21.2946
+],
+[
+-294.4575,
+-21.3763
+],
+[
+-294.193,
+-21.4491
+],
+[
+-293.9261,
+-21.5128
+],
+[
+-293.6572,
+-21.5675
+],
+[
+-293.3866,
+-21.6131
+],
+[
+-293.1147,
+-21.6495
+],
+[
+-292.8511,
+-21.6763
+],
+[
+-246.0005,
+-21.02
+],
+[
+-152.0,
+-21.02
+],
+[
+-151.4509,
+-20.9768
+],
+[
+-150.9154,
+-20.8482
+],
+[
+-150.4065,
+-20.6374
+],
+[
+-149.9369,
+-20.3496
+],
+[
+-149.5181,
+-19.9919
+],
+[
+-149.1604,
+-19.5731
+],
+[
+-148.8726,
+-19.1035
+],
+[
+-148.6618,
+-18.5946
+],
+[
+-148.5332,
+-18.0591
+],
+[
+-148.49,
+-17.51
+],
+[
+-148.5332,
+-16.9609
+],
+[
+-148.6618,
+-16.4254
+],
+[
+-148.8726,
+-15.9165
+],
+[
+-149.1604,
+-15.4469
+],
+[
+-149.5181,
+-15.0281
+],
+[
+-149.9369,
+-14.6704
+],
+[
+-150.4065,
+-14.3826
+],
+[
+-150.9154,
+-14.1718
+],
+[
+-151.4509,
+-14.0432
+],
+[
+-152.0,
+-14.0
+],
+[
+-246.0,
+-14.0
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 5.25,
+"start_offset": -3.9,
+"operation": "new",
+"name": "Cover film 142",
+"body_name": "Cover film"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-245.6,
+-45,
+58
+],
+"length": 15.0,
+"width": 90,
+"height": 11.1,
+"operation": "new",
+"name": "Y rail 143",
+"body_name": "Y rail"
+}
+},
+{
+"command": "solid.box",
+"params": {
+"corner": [
+-228,
+-45,
+50
+],
+"length": 1.8,
+"width": 90,
+"height": 10,
+"operation": "new",
+"name": "Belt 144",
+"body_name": "Belt"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Rack plate outline 145"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-256,
+-86
+],
+[
+-288,
+-90
+],
+[
+-308,
+-85
+],
+[
+-319,
+-72
+],
+[
+-320,
+-24
+],
+[
+-313,
+-8
+],
+[
+-262,
+45
+],
+[
+-256,
+45
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 2.5,
+"start_offset": -23.5,
+"operation": "new",
+"name": "Rack plate 148",
+"body_name": "Rack plate"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+-24,
+13.603981632169512
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 10,
+"height": 4,
+"operation": "cut",
+"name": "Rack plate 149",
+"targets": [
+"Rack plate"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-310.6,
+-21,
+52.9
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 8.0,
+"height": 47,
+"operation": "new",
+"name": "Lower rod 150",
+"body_name": "Lower rod"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-310.6,
+-21,
+68.5
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 8.0,
+"height": 47,
+"operation": "new",
+"name": "Upper rod 151",
+"body_name": "Upper rod"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Spool outline 152"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-299.4768,
+-13.604
+],
+[
+-300.246,
+-14.3099
+],
+[
+-299.3659,
+-14.8716
+],
+[
+-300.0008,
+-15.7004
+],
+[
+-299.0366,
+-16.1007
+],
+[
+-299.5179,
+-17.0272
+],
+[
+-298.4988,
+-17.254
+],
+[
+-298.8119,
+-18.25
+],
+[
+-297.7689,
+-18.2963
+],
+[
+-297.9044,
+-19.3315
+],
+[
+-296.8691,
+-19.1961
+],
+[
+-296.8228,
+-20.2391
+],
+[
+-295.8268,
+-19.926
+],
+[
+-295.6,
+-20.9451
+],
+[
+-294.6735,
+-20.4637
+],
+[
+-294.2732,
+-21.428
+],
+[
+-293.4444,
+-20.7931
+],
+[
+-292.8828,
+-21.6732
+],
+[
+-292.1768,
+-20.904
+],
+[
+-291.4708,
+-21.6732
+],
+[
+-290.9092,
+-20.7931
+],
+[
+-290.0804,
+-21.428
+],
+[
+-289.6801,
+-20.4637
+],
+[
+-288.7536,
+-20.9451
+],
+[
+-288.5268,
+-19.926
+],
+[
+-287.5308,
+-20.2391
+],
+[
+-287.4844,
+-19.1961
+],
+[
+-286.4492,
+-19.3315
+],
+[
+-286.5847,
+-18.2963
+],
+[
+-285.5417,
+-18.25
+],
+[
+-285.8548,
+-17.254
+],
+[
+-284.8357,
+-17.0272
+],
+[
+-285.317,
+-16.1007
+],
+[
+-284.3528,
+-15.7004
+],
+[
+-284.9877,
+-14.8716
+],
+[
+-284.1076,
+-14.3099
+],
+[
+-284.8768,
+-13.604
+],
+[
+-284.1076,
+-12.898
+],
+[
+-284.9877,
+-12.3363
+],
+[
+-284.3528,
+-11.5075
+],
+[
+-285.317,
+-11.1072
+],
+[
+-284.8357,
+-10.1808
+],
+[
+-285.8548,
+-9.954
+],
+[
+-285.5417,
+-8.958
+],
+[
+-286.5847,
+-8.9116
+],
+[
+-286.4492,
+-7.8764
+],
+[
+-287.4844,
+-8.0119
+],
+[
+-287.5308,
+-6.9689
+],
+[
+-288.5268,
+-7.282
+],
+[
+-288.7536,
+-6.2629
+],
+[
+-289.6801,
+-6.7442
+],
+[
+-290.0804,
+-5.78
+],
+[
+-290.9092,
+-6.4149
+],
+[
+-291.4708,
+-5.5348
+],
+[
+-292.1768,
+-6.304
+],
+[
+-292.8828,
+-5.5348
+],
+[
+-293.4444,
+-6.4149
+],
+[
+-294.2732,
+-5.78
+],
+[
+-294.6735,
+-6.7442
+],
+[
+-295.6,
+-6.2629
+],
+[
+-295.8268,
+-7.282
+],
+[
+-296.8228,
+-6.9689
+],
+[
+-296.8691,
+-8.0119
+],
+[
+-297.9044,
+-7.8764
+],
+[
+-297.7689,
+-8.9116
+],
+[
+-298.8119,
+-8.958
+],
+[
+-298.4988,
+-9.954
+],
+[
+-299.5179,
+-10.1808
+],
+[
+-299.0366,
+-11.1072
+],
+[
+-300.0008,
+-11.5075
+],
+[
+-299.3659,
+-12.3363
+],
+[
+-300.246,
+-12.898
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 9.2,
+"start_offset": -4.6,
+"operation": "new",
+"name": "Spool 155",
+"body_name": "Spool"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+-5.6,
+13.603981632169512
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 21.2,
+"height": 1.0,
+"operation": "join",
+"name": "Spool 156",
+"targets": [
+"Spool"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+4.6,
+13.603981632169512
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 21.2,
+"height": 1.0,
+"operation": "join",
+"name": "Spool 157",
+"targets": [
+"Spool"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+-6,
+13.603981632169512
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 7.2,
+"height": 12,
+"operation": "cut",
+"name": "Spool 158",
+"targets": [
+"Spool"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+-5.75,
+19.603981632169514
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 2,
+"height": 0.15,
+"operation": "new",
+"name": "Spool screw 1 159",
+"body_name": "Spool screw 1"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-286.9806460646485,
+-5.75,
+10.60398163216951
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 2,
+"height": 0.15,
+"operation": "new",
+"name": "Spool screw 2 160",
+"body_name": "Spool screw 2"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-297.3729509100618,
+-5.75,
+10.60398163216951
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 2,
+"height": 0.15,
+"operation": "new",
+"name": "Spool screw 3 161",
+"body_name": "Spool screw 3"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Spool 1 outline 162"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-299.4768,
+-13.604
+],
+[
+-300.246,
+-14.3099
+],
+[
+-299.3659,
+-14.8716
+],
+[
+-300.0008,
+-15.7004
+],
+[
+-299.0366,
+-16.1007
+],
+[
+-299.5179,
+-17.0272
+],
+[
+-298.4988,
+-17.254
+],
+[
+-298.8119,
+-18.25
+],
+[
+-297.7689,
+-18.2963
+],
+[
+-297.9044,
+-19.3315
+],
+[
+-296.8691,
+-19.1961
+],
+[
+-296.8228,
+-20.2391
+],
+[
+-295.8268,
+-19.926
+],
+[
+-295.6,
+-20.9451
+],
+[
+-294.6735,
+-20.4637
+],
+[
+-294.2732,
+-21.428
+],
+[
+-293.4444,
+-20.7931
+],
+[
+-292.8828,
+-21.6732
+],
+[
+-292.1768,
+-20.904
+],
+[
+-291.4708,
+-21.6732
+],
+[
+-290.9092,
+-20.7931
+],
+[
+-290.0804,
+-21.428
+],
+[
+-289.6801,
+-20.4637
+],
+[
+-288.7536,
+-20.9451
+],
+[
+-288.5268,
+-19.926
+],
+[
+-287.5308,
+-20.2391
+],
+[
+-287.4844,
+-19.1961
+],
+[
+-286.4492,
+-19.3315
+],
+[
+-286.5847,
+-18.2963
+],
+[
+-285.5417,
+-18.25
+],
+[
+-285.8548,
+-17.254
+],
+[
+-284.8357,
+-17.0272
+],
+[
+-285.317,
+-16.1007
+],
+[
+-284.3528,
+-15.7004
+],
+[
+-284.9877,
+-14.8716
+],
+[
+-284.1076,
+-14.3099
+],
+[
+-284.8768,
+-13.604
+],
+[
+-284.1076,
+-12.898
+],
+[
+-284.9877,
+-12.3363
+],
+[
+-284.3528,
+-11.5075
+],
+[
+-285.317,
+-11.1072
+],
+[
+-284.8357,
+-10.1808
+],
+[
+-285.8548,
+-9.954
+],
+[
+-285.5417,
+-8.958
+],
+[
+-286.5847,
+-8.9116
+],
+[
+-286.4492,
+-7.8764
+],
+[
+-287.4844,
+-8.0119
+],
+[
+-287.5308,
+-6.9689
+],
+[
+-288.5268,
+-7.282
+],
+[
+-288.7536,
+-6.2629
+],
+[
+-289.6801,
+-6.7442
+],
+[
+-290.0804,
+-5.78
+],
+[
+-290.9092,
+-6.4149
+],
+[
+-291.4708,
+-5.5348
+],
+[
+-292.1768,
+-6.304
+],
+[
+-292.8828,
+-5.5348
+],
+[
+-293.4444,
+-6.4149
+],
+[
+-294.2732,
+-5.78
+],
+[
+-294.6735,
+-6.7442
+],
+[
+-295.6,
+-6.2629
+],
+[
+-295.8268,
+-7.282
+],
+[
+-296.8228,
+-6.9689
+],
+[
+-296.8691,
+-8.0119
+],
+[
+-297.9044,
+-7.8764
+],
+[
+-297.7689,
+-8.9116
+],
+[
+-298.8119,
+-8.958
+],
+[
+-298.4988,
+-9.954
+],
+[
+-299.5179,
+-10.1808
+],
+[
+-299.0366,
+-11.1072
+],
+[
+-300.0008,
+-11.5075
+],
+[
+-299.3659,
+-12.3363
+],
+[
+-300.246,
+-12.898
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 9.2,
+"start_offset": -16.6,
+"operation": "new",
+"name": "Spool 1 165",
+"body_name": "Spool 1"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+-17.6,
+13.603981632169512
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 21.2,
+"height": 1.0,
+"operation": "join",
+"name": "Spool 1 166",
+"targets": [
+"Spool 1"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+-7.4,
+13.603981632169512
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 21.2,
+"height": 1.0,
+"operation": "join",
+"name": "Spool 1 167",
+"targets": [
+"Spool 1"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+-18.0,
+13.603981632169512
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 7.2,
+"height": 12.0,
+"operation": "cut",
+"name": "Spool 1 168",
+"targets": [
+"Spool 1"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+-17.75,
+19.603981632169514
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 2,
+"height": 0.15,
+"operation": "new",
+"name": "Spool 1 screw 1 169",
+"body_name": "Spool 1 screw 1"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-286.9806460646485,
+-17.75,
+10.60398163216951
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 2,
+"height": 0.15,
+"operation": "new",
+"name": "Spool 1 screw 2 170",
+"body_name": "Spool 1 screw 2"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-297.3729509100618,
+-17.75,
+10.60398163216951
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 2,
+"height": 0.15,
+"operation": "new",
+"name": "Spool 1 screw 3 171",
+"body_name": "Spool 1 screw 3"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Spool 3 outline 172"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-299.4768,
+-13.604
+],
+[
+-300.246,
+-14.3099
+],
+[
+-299.3659,
+-14.8716
+],
+[
+-300.0008,
+-15.7004
+],
+[
+-299.0366,
+-16.1007
+],
+[
+-299.5179,
+-17.0272
+],
+[
+-298.4988,
+-17.254
+],
+[
+-298.8119,
+-18.25
+],
+[
+-297.7689,
+-18.2963
+],
+[
+-297.9044,
+-19.3315
+],
+[
+-296.8691,
+-19.1961
+],
+[
+-296.8228,
+-20.2391
+],
+[
+-295.8268,
+-19.926
+],
+[
+-295.6,
+-20.9451
+],
+[
+-294.6735,
+-20.4637
+],
+[
+-294.2732,
+-21.428
+],
+[
+-293.4444,
+-20.7931
+],
+[
+-292.8828,
+-21.6732
+],
+[
+-292.1768,
+-20.904
+],
+[
+-291.4708,
+-21.6732
+],
+[
+-290.9092,
+-20.7931
+],
+[
+-290.0804,
+-21.428
+],
+[
+-289.6801,
+-20.4637
+],
+[
+-288.7536,
+-20.9451
+],
+[
+-288.5268,
+-19.926
+],
+[
+-287.5308,
+-20.2391
+],
+[
+-287.4844,
+-19.1961
+],
+[
+-286.4492,
+-19.3315
+],
+[
+-286.5847,
+-18.2963
+],
+[
+-285.5417,
+-18.25
+],
+[
+-285.8548,
+-17.254
+],
+[
+-284.8357,
+-17.0272
+],
+[
+-285.317,
+-16.1007
+],
+[
+-284.3528,
+-15.7004
+],
+[
+-284.9877,
+-14.8716
+],
+[
+-284.1076,
+-14.3099
+],
+[
+-284.8768,
+-13.604
+],
+[
+-284.1076,
+-12.898
+],
+[
+-284.9877,
+-12.3363
+],
+[
+-284.3528,
+-11.5075
+],
+[
+-285.317,
+-11.1072
+],
+[
+-284.8357,
+-10.1808
+],
+[
+-285.8548,
+-9.954
+],
+[
+-285.5417,
+-8.958
+],
+[
+-286.5847,
+-8.9116
+],
+[
+-286.4492,
+-7.8764
+],
+[
+-287.4844,
+-8.0119
+],
+[
+-287.5308,
+-6.9689
+],
+[
+-288.5268,
+-7.282
+],
+[
+-288.7536,
+-6.2629
+],
+[
+-289.6801,
+-6.7442
+],
+[
+-290.0804,
+-5.78
+],
+[
+-290.9092,
+-6.4149
+],
+[
+-291.4708,
+-5.5348
+],
+[
+-292.1768,
+-6.304
+],
+[
+-292.8828,
+-5.5348
+],
+[
+-293.4444,
+-6.4149
+],
+[
+-294.2732,
+-5.78
+],
+[
+-294.6735,
+-6.7442
+],
+[
+-295.6,
+-6.2629
+],
+[
+-295.8268,
+-7.282
+],
+[
+-296.8228,
+-6.9689
+],
+[
+-296.8691,
+-8.0119
+],
+[
+-297.9044,
+-7.8764
+],
+[
+-297.7689,
+-8.9116
+],
+[
+-298.8119,
+-8.958
+],
+[
+-298.4988,
+-9.954
+],
+[
+-299.5179,
+-10.1808
+],
+[
+-299.0366,
+-11.1072
+],
+[
+-300.0008,
+-11.5075
+],
+[
+-299.3659,
+-12.3363
+],
+[
+-300.246,
+-12.898
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 9.2,
+"start_offset": 7.4,
+"operation": "new",
+"name": "Spool 3 175",
+"body_name": "Spool 3"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+6.4,
+13.603981632169512
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 21.2,
+"height": 1.0,
+"operation": "join",
+"name": "Spool 3 176",
+"targets": [
+"Spool 3"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+16.6,
+13.603981632169512
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 21.2,
+"height": 1.0,
+"operation": "join",
+"name": "Spool 3 177",
+"targets": [
+"Spool 3"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+6.0,
+13.603981632169512
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 7.2,
+"height": 12.0,
+"operation": "cut",
+"name": "Spool 3 178",
+"targets": [
+"Spool 3"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+6.25,
+19.603981632169514
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 2,
+"height": 0.15,
+"operation": "new",
+"name": "Spool 3 screw 1 179",
+"body_name": "Spool 3 screw 1"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-286.9806460646485,
+6.25,
+10.60398163216951
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 2,
+"height": 0.15,
+"operation": "new",
+"name": "Spool 3 screw 2 180",
+"body_name": "Spool 3 screw 2"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-297.3729509100618,
+6.25,
+10.60398163216951
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 2,
+"height": 0.15,
+"operation": "new",
+"name": "Spool 3 screw 3 181",
+"body_name": "Spool 3 screw 3"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-292.17679848735514,
+-28,
+13.603981632169512
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 7.2,
+"height": 54,
+"operation": "new",
+"name": "Driven axle 182",
+"body_name": "Driven axle"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm outline 183"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-320.75,
+-33.74
+],
+[
+-321.01,
+-34.48
+],
+[
+-318.64,
+-41.06
+],
+[
+-318.5,
+-43.62
+],
+[
+-318.33,
+-51.37
+],
+[
+-318.15,
+-59.12
+],
+[
+-318.11,
+-64.3
+],
+[
+-318.35,
+-70.88
+],
+[
+-318.3,
+-72.81
+],
+[
+-319.32,
+-75.77
+],
+[
+-320.22,
+-78.69
+],
+[
+-320.26,
+-82.21
+],
+[
+-319.58,
+-83.0
+],
+[
+-317.91,
+-83.31
+],
+[
+-316.72,
+-82.63
+],
+[
+-315.81,
+-80.1
+],
+[
+-314.8,
+-78.18
+],
+[
+-313.13,
+-76.68
+],
+[
+-310.91,
+-75.63
+],
+[
+-309.13,
+-75.12
+],
+[
+-307.0,
+-74.88
+],
+[
+-306.15,
+-74.71
+],
+[
+-305.67,
+-73.89
+],
+[
+-305.84,
+-73.04
+],
+[
+-308.09,
+-64.23
+],
+[
+-306.96,
+-63.04
+],
+[
+-306.37,
+-61.4
+],
+[
+-306.45,
+-59.74
+],
+[
+-307.27,
+-57.82
+],
+[
+-307.85,
+-48.92
+],
+[
+-306.35,
+-48.38
+],
+[
+-305.91,
+-47.05
+],
+[
+-306.86,
+-46.22
+],
+[
+-309.74,
+-46.21
+],
+[
+-313.0,
+-46.21
+],
+[
+-313.76,
+-45.57
+],
+[
+-313.47,
+-44.55
+],
+[
+-311.81,
+-44.09
+],
+[
+-307.22,
+-44.13
+],
+[
+-297.5,
+-43.91
+],
+[
+-293.25,
+-44.08
+],
+[
+-291.78,
+-43.81
+],
+[
+-290.64,
+-42.62
+],
+[
+-290.51,
+-41.14
+],
+[
+-298.16,
+-42.06
+],
+[
+-304.04,
+-42.08
+],
+[
+-308.63,
+-42.03
+],
+[
+-311.12,
+-41.63
+],
+[
+-313.48,
+-40.52
+],
+[
+-315.15,
+-38.77
+],
+[
+-316.3,
+-36.31
+],
+[
+-317.42,
+-33.19
+],
+[
+-318.21,
+-32.82
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 11.4,
+"start_offset": -5.7,
+"operation": "new",
+"name": "Peeler arm 186",
+"body_name": "Peeler arm"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm outline 187"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-298.16,
+-42.06
+],
+[
+-296.73,
+-41.68
+],
+[
+-296.29,
+-40.35
+],
+[
+-296.45,
+-31.14
+],
+[
+-296.12,
+-28.41
+],
+[
+-294.4,
+-27.01
+],
+[
+-292.13,
+-27.11
+],
+[
+-290.73,
+-28.83
+],
+[
+-290.35,
+-30.26
+],
+[
+-290.51,
+-41.14
+],
+[
+-290.64,
+-42.62
+],
+[
+-291.78,
+-43.81
+],
+[
+-293.25,
+-44.08
+],
+[
+-297.5,
+-43.91
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 1.5,
+"start_offset": -5.7,
+"operation": "join",
+"name": "Peeler arm 190",
+"targets": [
+"Peeler arm"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm outline 191"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-298.16,
+-42.06
+],
+[
+-296.73,
+-41.68
+],
+[
+-296.29,
+-40.35
+],
+[
+-296.45,
+-31.14
+],
+[
+-296.12,
+-28.41
+],
+[
+-294.4,
+-27.01
+],
+[
+-292.13,
+-27.11
+],
+[
+-290.73,
+-28.83
+],
+[
+-290.35,
+-30.26
+],
+[
+-290.51,
+-41.14
+],
+[
+-290.64,
+-42.62
+],
+[
+-291.78,
+-43.81
+],
+[
+-293.25,
+-44.08
+],
+[
+-297.5,
+-43.91
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 1.5,
+"start_offset": 4.2,
+"operation": "join",
+"name": "Peeler arm 194",
+"targets": [
+"Peeler arm"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-310.6,
+-6.7,
+68.5
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 8.1,
+"height": 13.4,
+"operation": "cut",
+"name": "Peeler arm 195",
+"targets": [
+"Peeler arm"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm outline 196"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-310.6,
+-64.65
+],
+[
+-301.6,
+-64.65
+],
+[
+-301.6,
+-72.35
+],
+[
+-310.6,
+-72.35
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 13.4,
+"start_offset": -6.7,
+"operation": "cut",
+"name": "Peeler arm 199",
+"targets": [
+"Peeler arm"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-310.6,
+-6.7,
+52.9
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 8.1,
+"height": 13.4,
+"operation": "cut",
+"name": "Peeler arm 200",
+"targets": [
+"Peeler arm"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm outline 201"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-310.6,
+-49.05
+],
+[
+-301.6,
+-49.05
+],
+[
+-301.6,
+-56.75
+],
+[
+-310.6,
+-56.75
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 13.4,
+"start_offset": -6.7,
+"operation": "cut",
+"name": "Peeler arm 204",
+"targets": [
+"Peeler arm"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-293.49,
+-6.7,
+29.549999999999997
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 3.2,
+"height": 13.4,
+"operation": "cut",
+"name": "Peeler arm 205",
+"targets": [
+"Peeler arm"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Toothed wheel outline 206"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-300.49,
+-29.55
+],
+[
+-301.2682,
+-30.1329
+],
+[
+-300.4118,
+-30.5933
+],
+[
+-301.0944,
+-31.2857
+],
+[
+-300.179,
+-31.6133
+],
+[
+-300.7508,
+-32.3997
+],
+[
+-299.7968,
+-32.5872
+],
+[
+-300.245,
+-33.45
+],
+[
+-299.2737,
+-33.4932
+],
+[
+-299.5883,
+-34.4132
+],
+[
+-298.6214,
+-34.3112
+],
+[
+-298.7953,
+-35.2678
+],
+[
+-297.8544,
+-35.0228
+],
+[
+-297.8839,
+-35.9947
+],
+[
+-296.99,
+-35.6122
+],
+[
+-296.8743,
+-36.5776
+],
+[
+-296.0474,
+-36.0661
+],
+[
+-295.7891,
+-37.0035
+],
+[
+-295.0476,
+-36.3745
+],
+[
+-294.6525,
+-37.2629
+],
+[
+-294.0131,
+-36.5304
+],
+[
+-293.49,
+-37.35
+],
+[
+-292.9669,
+-36.5304
+],
+[
+-292.3275,
+-37.2629
+],
+[
+-291.9324,
+-36.3745
+],
+[
+-291.1909,
+-37.0035
+],
+[
+-290.9326,
+-36.0661
+],
+[
+-290.1057,
+-36.5776
+],
+[
+-289.99,
+-35.6122
+],
+[
+-289.0961,
+-35.9947
+],
+[
+-289.1256,
+-35.0228
+],
+[
+-288.1847,
+-35.2678
+],
+[
+-288.3586,
+-34.3112
+],
+[
+-287.3917,
+-34.4132
+],
+[
+-287.7063,
+-33.4932
+],
+[
+-286.735,
+-33.45
+],
+[
+-287.1832,
+-32.5872
+],
+[
+-286.2292,
+-32.3997
+],
+[
+-286.801,
+-31.6133
+],
+[
+-285.8856,
+-31.2857
+],
+[
+-286.5682,
+-30.5933
+],
+[
+-285.7118,
+-30.1329
+],
+[
+-286.49,
+-29.55
+],
+[
+-285.7118,
+-28.9671
+],
+[
+-286.5682,
+-28.5067
+],
+[
+-285.8856,
+-27.8143
+],
+[
+-286.801,
+-27.4867
+],
+[
+-286.2292,
+-26.7003
+],
+[
+-287.1832,
+-26.5128
+],
+[
+-286.735,
+-25.65
+],
+[
+-287.7063,
+-25.6068
+],
+[
+-287.3917,
+-24.6868
+],
+[
+-288.3586,
+-24.7888
+],
+[
+-288.1847,
+-23.8322
+],
+[
+-289.1256,
+-24.0772
+],
+[
+-289.0961,
+-23.1053
+],
+[
+-289.99,
+-23.4878
+],
+[
+-290.1057,
+-22.5224
+],
+[
+-290.9326,
+-23.0339
+],
+[
+-291.1909,
+-22.0965
+],
+[
+-291.9324,
+-22.7255
+],
+[
+-292.3275,
+-21.8371
+],
+[
+-292.9669,
+-22.5696
+],
+[
+-293.49,
+-21.75
+],
+[
+-294.0131,
+-22.5696
+],
+[
+-294.6525,
+-21.8371
+],
+[
+-295.0476,
+-22.7255
+],
+[
+-295.7891,
+-22.0965
+],
+[
+-296.0474,
+-23.0339
+],
+[
+-296.8743,
+-22.5224
+],
+[
+-296.99,
+-23.4878
+],
+[
+-297.8839,
+-23.1053
+],
+[
+-297.8544,
+-24.0772
+],
+[
+-298.7953,
+-23.8322
+],
+[
+-298.6214,
+-24.7888
+],
+[
+-299.5883,
+-24.6868
+],
+[
+-299.2737,
+-25.6068
+],
+[
+-300.245,
+-25.65
+],
+[
+-299.7968,
+-26.5128
+],
+[
+-300.7508,
+-26.7003
+],
+[
+-300.179,
+-27.4867
+],
+[
+-301.0944,
+-27.8143
+],
+[
+-300.4118,
+-28.5067
+],
+[
+-301.2682,
+-28.9671
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 8,
+"start_offset": -4,
+"operation": "new",
+"name": "Toothed wheel 209",
+"body_name": "Toothed wheel"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-293.49,
+-5.7,
+29.549999999999997
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 3.0,
+"height": 11.4,
+"operation": "join",
+"name": "Toothed wheel 210",
+"targets": [
+"Toothed wheel"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm, slot 1 outline 211"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-320.75,
+-33.74
+],
+[
+-321.01,
+-34.48
+],
+[
+-318.64,
+-41.06
+],
+[
+-318.5,
+-43.62
+],
+[
+-318.33,
+-51.37
+],
+[
+-318.15,
+-59.12
+],
+[
+-318.11,
+-64.3
+],
+[
+-318.35,
+-70.88
+],
+[
+-318.3,
+-72.81
+],
+[
+-319.32,
+-75.77
+],
+[
+-320.22,
+-78.69
+],
+[
+-320.26,
+-82.21
+],
+[
+-319.58,
+-83.0
+],
+[
+-317.91,
+-83.31
+],
+[
+-316.72,
+-82.63
+],
+[
+-315.81,
+-80.1
+],
+[
+-314.8,
+-78.18
+],
+[
+-313.13,
+-76.68
+],
+[
+-310.91,
+-75.63
+],
+[
+-309.13,
+-75.12
+],
+[
+-307.0,
+-74.88
+],
+[
+-306.15,
+-74.71
+],
+[
+-305.67,
+-73.89
+],
+[
+-305.84,
+-73.04
+],
+[
+-308.09,
+-64.23
+],
+[
+-306.96,
+-63.04
+],
+[
+-306.37,
+-61.4
+],
+[
+-306.45,
+-59.74
+],
+[
+-307.27,
+-57.82
+],
+[
+-307.85,
+-48.92
+],
+[
+-306.35,
+-48.38
+],
+[
+-305.91,
+-47.05
+],
+[
+-306.86,
+-46.22
+],
+[
+-309.74,
+-46.21
+],
+[
+-313.0,
+-46.21
+],
+[
+-313.76,
+-45.57
+],
+[
+-313.47,
+-44.55
+],
+[
+-311.81,
+-44.09
+],
+[
+-307.22,
+-44.13
+],
+[
+-297.5,
+-43.91
+],
+[
+-293.25,
+-44.08
+],
+[
+-291.78,
+-43.81
+],
+[
+-290.64,
+-42.62
+],
+[
+-290.51,
+-41.14
+],
+[
+-298.16,
+-42.06
+],
+[
+-304.04,
+-42.08
+],
+[
+-308.63,
+-42.03
+],
+[
+-311.12,
+-41.63
+],
+[
+-313.48,
+-40.52
+],
+[
+-315.15,
+-38.77
+],
+[
+-316.3,
+-36.31
+],
+[
+-317.42,
+-33.19
+],
+[
+-318.21,
+-32.82
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 11.4,
+"start_offset": -17.7,
+"operation": "new",
+"name": "Peeler arm, slot 1 214",
+"body_name": "Peeler arm, slot 1"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm, slot 1 outline 215"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-298.16,
+-42.06
+],
+[
+-296.73,
+-41.68
+],
+[
+-296.29,
+-40.35
+],
+[
+-296.45,
+-31.14
+],
+[
+-296.12,
+-28.41
+],
+[
+-294.4,
+-27.01
+],
+[
+-292.13,
+-27.11
+],
+[
+-290.73,
+-28.83
+],
+[
+-290.35,
+-30.26
+],
+[
+-290.51,
+-41.14
+],
+[
+-290.64,
+-42.62
+],
+[
+-291.78,
+-43.81
+],
+[
+-293.25,
+-44.08
+],
+[
+-297.5,
+-43.91
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 1.5,
+"start_offset": -17.7,
+"operation": "join",
+"name": "Peeler arm, slot 1 218",
+"targets": [
+"Peeler arm, slot 1"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm, slot 1 outline 219"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-298.16,
+-42.06
+],
+[
+-296.73,
+-41.68
+],
+[
+-296.29,
+-40.35
+],
+[
+-296.45,
+-31.14
+],
+[
+-296.12,
+-28.41
+],
+[
+-294.4,
+-27.01
+],
+[
+-292.13,
+-27.11
+],
+[
+-290.73,
+-28.83
+],
+[
+-290.35,
+-30.26
+],
+[
+-290.51,
+-41.14
+],
+[
+-290.64,
+-42.62
+],
+[
+-291.78,
+-43.81
+],
+[
+-293.25,
+-44.08
+],
+[
+-297.5,
+-43.91
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 1.5,
+"start_offset": -7.8,
+"operation": "join",
+"name": "Peeler arm, slot 1 222",
+"targets": [
+"Peeler arm, slot 1"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-310.6,
+-18.7,
+68.5
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 8.1,
+"height": 13.4,
+"operation": "cut",
+"name": "Peeler arm, slot 1 223",
+"targets": [
+"Peeler arm, slot 1"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm, slot 1 outline 224"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-310.6,
+-64.65
+],
+[
+-301.6,
+-64.65
+],
+[
+-301.6,
+-72.35
+],
+[
+-310.6,
+-72.35
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 13.4,
+"start_offset": -18.7,
+"operation": "cut",
+"name": "Peeler arm, slot 1 227",
+"targets": [
+"Peeler arm, slot 1"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-310.6,
+-18.7,
+52.9
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 8.1,
+"height": 13.4,
+"operation": "cut",
+"name": "Peeler arm, slot 1 228",
+"targets": [
+"Peeler arm, slot 1"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm, slot 1 outline 229"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-310.6,
+-49.05
+],
+[
+-301.6,
+-49.05
+],
+[
+-301.6,
+-56.75
+],
+[
+-310.6,
+-56.75
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 13.4,
+"start_offset": -18.7,
+"operation": "cut",
+"name": "Peeler arm, slot 1 232",
+"targets": [
+"Peeler arm, slot 1"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-293.49,
+-18.7,
+29.549999999999997
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 3.2,
+"height": 13.4,
+"operation": "cut",
+"name": "Peeler arm, slot 1 233",
+"targets": [
+"Peeler arm, slot 1"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Toothed wheel, slot 1 outline 234"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-300.49,
+-29.55
+],
+[
+-301.2682,
+-30.1329
+],
+[
+-300.4118,
+-30.5933
+],
+[
+-301.0944,
+-31.2857
+],
+[
+-300.179,
+-31.6133
+],
+[
+-300.7508,
+-32.3997
+],
+[
+-299.7968,
+-32.5872
+],
+[
+-300.245,
+-33.45
+],
+[
+-299.2737,
+-33.4932
+],
+[
+-299.5883,
+-34.4132
+],
+[
+-298.6214,
+-34.3112
+],
+[
+-298.7953,
+-35.2678
+],
+[
+-297.8544,
+-35.0228
+],
+[
+-297.8839,
+-35.9947
+],
+[
+-296.99,
+-35.6122
+],
+[
+-296.8743,
+-36.5776
+],
+[
+-296.0474,
+-36.0661
+],
+[
+-295.7891,
+-37.0035
+],
+[
+-295.0476,
+-36.3745
+],
+[
+-294.6525,
+-37.2629
+],
+[
+-294.0131,
+-36.5304
+],
+[
+-293.49,
+-37.35
+],
+[
+-292.9669,
+-36.5304
+],
+[
+-292.3275,
+-37.2629
+],
+[
+-291.9324,
+-36.3745
+],
+[
+-291.1909,
+-37.0035
+],
+[
+-290.9326,
+-36.0661
+],
+[
+-290.1057,
+-36.5776
+],
+[
+-289.99,
+-35.6122
+],
+[
+-289.0961,
+-35.9947
+],
+[
+-289.1256,
+-35.0228
+],
+[
+-288.1847,
+-35.2678
+],
+[
+-288.3586,
+-34.3112
+],
+[
+-287.3917,
+-34.4132
+],
+[
+-287.7063,
+-33.4932
+],
+[
+-286.735,
+-33.45
+],
+[
+-287.1832,
+-32.5872
+],
+[
+-286.2292,
+-32.3997
+],
+[
+-286.801,
+-31.6133
+],
+[
+-285.8856,
+-31.2857
+],
+[
+-286.5682,
+-30.5933
+],
+[
+-285.7118,
+-30.1329
+],
+[
+-286.49,
+-29.55
+],
+[
+-285.7118,
+-28.9671
+],
+[
+-286.5682,
+-28.5067
+],
+[
+-285.8856,
+-27.8143
+],
+[
+-286.801,
+-27.4867
+],
+[
+-286.2292,
+-26.7003
+],
+[
+-287.1832,
+-26.5128
+],
+[
+-286.735,
+-25.65
+],
+[
+-287.7063,
+-25.6068
+],
+[
+-287.3917,
+-24.6868
+],
+[
+-288.3586,
+-24.7888
+],
+[
+-288.1847,
+-23.8322
+],
+[
+-289.1256,
+-24.0772
+],
+[
+-289.0961,
+-23.1053
+],
+[
+-289.99,
+-23.4878
+],
+[
+-290.1057,
+-22.5224
+],
+[
+-290.9326,
+-23.0339
+],
+[
+-291.1909,
+-22.0965
+],
+[
+-291.9324,
+-22.7255
+],
+[
+-292.3275,
+-21.8371
+],
+[
+-292.9669,
+-22.5696
+],
+[
+-293.49,
+-21.75
+],
+[
+-294.0131,
+-22.5696
+],
+[
+-294.6525,
+-21.8371
+],
+[
+-295.0476,
+-22.7255
+],
+[
+-295.7891,
+-22.0965
+],
+[
+-296.0474,
+-23.0339
+],
+[
+-296.8743,
+-22.5224
+],
+[
+-296.99,
+-23.4878
+],
+[
+-297.8839,
+-23.1053
+],
+[
+-297.8544,
+-24.0772
+],
+[
+-298.7953,
+-23.8322
+],
+[
+-298.6214,
+-24.7888
+],
+[
+-299.5883,
+-24.6868
+],
+[
+-299.2737,
+-25.6068
+],
+[
+-300.245,
+-25.65
+],
+[
+-299.7968,
+-26.5128
+],
+[
+-300.7508,
+-26.7003
+],
+[
+-300.179,
+-27.4867
+],
+[
+-301.0944,
+-27.8143
+],
+[
+-300.4118,
+-28.5067
+],
+[
+-301.2682,
+-28.9671
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 8.0,
+"start_offset": -16.0,
+"operation": "new",
+"name": "Toothed wheel, slot 1 237",
+"body_name": "Toothed wheel, slot 1"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-293.49,
+-17.7,
+29.549999999999997
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 3.0,
+"height": 11.4,
+"operation": "join",
+"name": "Toothed wheel, slot 1 238",
+"targets": [
+"Toothed wheel, slot 1"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm, slot 3 outline 239"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-320.75,
+-33.74
+],
+[
+-321.01,
+-34.48
+],
+[
+-318.64,
+-41.06
+],
+[
+-318.5,
+-43.62
+],
+[
+-318.33,
+-51.37
+],
+[
+-318.15,
+-59.12
+],
+[
+-318.11,
+-64.3
+],
+[
+-318.35,
+-70.88
+],
+[
+-318.3,
+-72.81
+],
+[
+-319.32,
+-75.77
+],
+[
+-320.22,
+-78.69
+],
+[
+-320.26,
+-82.21
+],
+[
+-319.58,
+-83.0
+],
+[
+-317.91,
+-83.31
+],
+[
+-316.72,
+-82.63
+],
+[
+-315.81,
+-80.1
+],
+[
+-314.8,
+-78.18
+],
+[
+-313.13,
+-76.68
+],
+[
+-310.91,
+-75.63
+],
+[
+-309.13,
+-75.12
+],
+[
+-307.0,
+-74.88
+],
+[
+-306.15,
+-74.71
+],
+[
+-305.67,
+-73.89
+],
+[
+-305.84,
+-73.04
+],
+[
+-308.09,
+-64.23
+],
+[
+-306.96,
+-63.04
+],
+[
+-306.37,
+-61.4
+],
+[
+-306.45,
+-59.74
+],
+[
+-307.27,
+-57.82
+],
+[
+-307.85,
+-48.92
+],
+[
+-306.35,
+-48.38
+],
+[
+-305.91,
+-47.05
+],
+[
+-306.86,
+-46.22
+],
+[
+-309.74,
+-46.21
+],
+[
+-313.0,
+-46.21
+],
+[
+-313.76,
+-45.57
+],
+[
+-313.47,
+-44.55
+],
+[
+-311.81,
+-44.09
+],
+[
+-307.22,
+-44.13
+],
+[
+-297.5,
+-43.91
+],
+[
+-293.25,
+-44.08
+],
+[
+-291.78,
+-43.81
+],
+[
+-290.64,
+-42.62
+],
+[
+-290.51,
+-41.14
+],
+[
+-298.16,
+-42.06
+],
+[
+-304.04,
+-42.08
+],
+[
+-308.63,
+-42.03
+],
+[
+-311.12,
+-41.63
+],
+[
+-313.48,
+-40.52
+],
+[
+-315.15,
+-38.77
+],
+[
+-316.3,
+-36.31
+],
+[
+-317.42,
+-33.19
+],
+[
+-318.21,
+-32.82
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 11.4,
+"start_offset": 6.3,
+"operation": "new",
+"name": "Peeler arm, slot 3 242",
+"body_name": "Peeler arm, slot 3"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm, slot 3 outline 243"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-298.16,
+-42.06
+],
+[
+-296.73,
+-41.68
+],
+[
+-296.29,
+-40.35
+],
+[
+-296.45,
+-31.14
+],
+[
+-296.12,
+-28.41
+],
+[
+-294.4,
+-27.01
+],
+[
+-292.13,
+-27.11
+],
+[
+-290.73,
+-28.83
+],
+[
+-290.35,
+-30.26
+],
+[
+-290.51,
+-41.14
+],
+[
+-290.64,
+-42.62
+],
+[
+-291.78,
+-43.81
+],
+[
+-293.25,
+-44.08
+],
+[
+-297.5,
+-43.91
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 1.5,
+"start_offset": 6.3,
+"operation": "join",
+"name": "Peeler arm, slot 3 246",
+"targets": [
+"Peeler arm, slot 3"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm, slot 3 outline 247"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-298.16,
+-42.06
+],
+[
+-296.73,
+-41.68
+],
+[
+-296.29,
+-40.35
+],
+[
+-296.45,
+-31.14
+],
+[
+-296.12,
+-28.41
+],
+[
+-294.4,
+-27.01
+],
+[
+-292.13,
+-27.11
+],
+[
+-290.73,
+-28.83
+],
+[
+-290.35,
+-30.26
+],
+[
+-290.51,
+-41.14
+],
+[
+-290.64,
+-42.62
+],
+[
+-291.78,
+-43.81
+],
+[
+-293.25,
+-44.08
+],
+[
+-297.5,
+-43.91
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 1.5,
+"start_offset": 16.2,
+"operation": "join",
+"name": "Peeler arm, slot 3 250",
+"targets": [
+"Peeler arm, slot 3"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-310.6,
+5.3,
+68.5
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 8.1,
+"height": 13.4,
+"operation": "cut",
+"name": "Peeler arm, slot 3 251",
+"targets": [
+"Peeler arm, slot 3"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm, slot 3 outline 252"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-310.6,
+-64.65
+],
+[
+-301.6,
+-64.65
+],
+[
+-301.6,
+-72.35
+],
+[
+-310.6,
+-72.35
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 13.4,
+"start_offset": 5.3,
+"operation": "cut",
+"name": "Peeler arm, slot 3 255",
+"targets": [
+"Peeler arm, slot 3"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-310.6,
+5.3,
+52.9
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 8.1,
+"height": 13.4,
+"operation": "cut",
+"name": "Peeler arm, slot 3 256",
+"targets": [
+"Peeler arm, slot 3"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Peeler arm, slot 3 outline 257"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-310.6,
+-49.05
+],
+[
+-301.6,
+-49.05
+],
+[
+-301.6,
+-56.75
+],
+[
+-310.6,
+-56.75
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 13.4,
+"start_offset": 5.3,
+"operation": "cut",
+"name": "Peeler arm, slot 3 260",
+"targets": [
+"Peeler arm, slot 3"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-293.49,
+5.3,
+29.549999999999997
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 3.2,
+"height": 13.4,
+"operation": "cut",
+"name": "Peeler arm, slot 3 261",
+"targets": [
+"Peeler arm, slot 3"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XZ",
+"name": "Toothed wheel, slot 3 outline 262"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-300.49,
+-29.55
+],
+[
+-301.2682,
+-30.1329
+],
+[
+-300.4118,
+-30.5933
+],
+[
+-301.0944,
+-31.2857
+],
+[
+-300.179,
+-31.6133
+],
+[
+-300.7508,
+-32.3997
+],
+[
+-299.7968,
+-32.5872
+],
+[
+-300.245,
+-33.45
+],
+[
+-299.2737,
+-33.4932
+],
+[
+-299.5883,
+-34.4132
+],
+[
+-298.6214,
+-34.3112
+],
+[
+-298.7953,
+-35.2678
+],
+[
+-297.8544,
+-35.0228
+],
+[
+-297.8839,
+-35.9947
+],
+[
+-296.99,
+-35.6122
+],
+[
+-296.8743,
+-36.5776
+],
+[
+-296.0474,
+-36.0661
+],
+[
+-295.7891,
+-37.0035
+],
+[
+-295.0476,
+-36.3745
+],
+[
+-294.6525,
+-37.2629
+],
+[
+-294.0131,
+-36.5304
+],
+[
+-293.49,
+-37.35
+],
+[
+-292.9669,
+-36.5304
+],
+[
+-292.3275,
+-37.2629
+],
+[
+-291.9324,
+-36.3745
+],
+[
+-291.1909,
+-37.0035
+],
+[
+-290.9326,
+-36.0661
+],
+[
+-290.1057,
+-36.5776
+],
+[
+-289.99,
+-35.6122
+],
+[
+-289.0961,
+-35.9947
+],
+[
+-289.1256,
+-35.0228
+],
+[
+-288.1847,
+-35.2678
+],
+[
+-288.3586,
+-34.3112
+],
+[
+-287.3917,
+-34.4132
+],
+[
+-287.7063,
+-33.4932
+],
+[
+-286.735,
+-33.45
+],
+[
+-287.1832,
+-32.5872
+],
+[
+-286.2292,
+-32.3997
+],
+[
+-286.801,
+-31.6133
+],
+[
+-285.8856,
+-31.2857
+],
+[
+-286.5682,
+-30.5933
+],
+[
+-285.7118,
+-30.1329
+],
+[
+-286.49,
+-29.55
+],
+[
+-285.7118,
+-28.9671
+],
+[
+-286.5682,
+-28.5067
+],
+[
+-285.8856,
+-27.8143
+],
+[
+-286.801,
+-27.4867
+],
+[
+-286.2292,
+-26.7003
+],
+[
+-287.1832,
+-26.5128
+],
+[
+-286.735,
+-25.65
+],
+[
+-287.7063,
+-25.6068
+],
+[
+-287.3917,
+-24.6868
+],
+[
+-288.3586,
+-24.7888
+],
+[
+-288.1847,
+-23.8322
+],
+[
+-289.1256,
+-24.0772
+],
+[
+-289.0961,
+-23.1053
+],
+[
+-289.99,
+-23.4878
+],
+[
+-290.1057,
+-22.5224
+],
+[
+-290.9326,
+-23.0339
+],
+[
+-291.1909,
+-22.0965
+],
+[
+-291.9324,
+-22.7255
+],
+[
+-292.3275,
+-21.8371
+],
+[
+-292.9669,
+-22.5696
+],
+[
+-293.49,
+-21.75
+],
+[
+-294.0131,
+-22.5696
+],
+[
+-294.6525,
+-21.8371
+],
+[
+-295.0476,
+-22.7255
+],
+[
+-295.7891,
+-22.0965
+],
+[
+-296.0474,
+-23.0339
+],
+[
+-296.8743,
+-22.5224
+],
+[
+-296.99,
+-23.4878
+],
+[
+-297.8839,
+-23.1053
+],
+[
+-297.8544,
+-24.0772
+],
+[
+-298.7953,
+-23.8322
+],
+[
+-298.6214,
+-24.7888
+],
+[
+-299.5883,
+-24.6868
+],
+[
+-299.2737,
+-25.6068
+],
+[
+-300.245,
+-25.65
+],
+[
+-299.7968,
+-26.5128
+],
+[
+-300.7508,
+-26.7003
+],
+[
+-300.179,
+-27.4867
+],
+[
+-301.0944,
+-27.8143
+],
+[
+-300.4118,
+-28.5067
+],
+[
+-301.2682,
+-28.9671
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": 8.0,
+"start_offset": 8.0,
+"operation": "new",
+"name": "Toothed wheel, slot 3 265",
+"body_name": "Toothed wheel, slot 3"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-293.49,
+6.3,
+29.549999999999997
+],
+"axis": [
+0,
+1,
+0
+],
+"diameter": 3.0,
+"height": 11.4,
+"operation": "join",
+"name": "Toothed wheel, slot 3 266",
+"targets": [
+"Toothed wheel, slot 3"
+]
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-131.0,
+2.25,
+24
+],
+"axis": [
+0,
+0,
+1
+],
+"diameter": 1.1,
+"height": 30,
+"operation": "new",
+"name": "Needle",
+"body_name": "Needle"
+}
+},
+{
+"command": "solid.cone",
+"params": {
+"base": [
+-137.0,
+-1.25,
+26
+],
+"axis": [
+0,
+0,
+1
+],
+"radius": 0.7,
+"top_radius": 2.5,
+"height": 9,
+"operation": "new",
+"name": "Nozzle tip",
+"body_name": "Nozzle"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"base": [
+-137.0,
+-1.25,
+34.9
+],
+"axis": [
+0,
+0,
+1
+],
+"diameter": 8,
+"height": 20,
+"operation": "join",
+"name": "Nozzle holder",
+"targets": [
+"Nozzle"
+]
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Slot block",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Slot block",
+"Spring strip 1",
+"Damping pad 1",
+"Strip screw 1",
+"Spring strip 2",
+"Damping pad 2",
+"Strip screw 2",
+"Spring strip 3",
+"Damping pad 3",
+"Strip screw 3"
+],
+"component": "Slot block"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Slot block"
+],
+"color": "#26282b"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spring strip 1"
+],
+"color": "#c9ced3"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Damping pad 1"
+],
+"color": "#3b3f44"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Strip screw 1"
+],
+"color": "#17181a"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spring strip 2"
+],
+"color": "#c9ced3"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Damping pad 2"
+],
+"color": "#3b3f44"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Strip screw 2"
+],
+"color": "#17181a"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spring strip 3"
+],
+"color": "#c9ced3"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Damping pad 3"
+],
+"color": "#3b3f44"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Strip screw 3"
+],
+"color": "#17181a"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Tape",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Carrier tape",
+"LED 1",
+"LED 2",
+"LED 3",
+"LED 4",
+"LED 5",
+"LED 6",
+"LED 7",
+"LED 8",
+"LED 9",
+"LED 10",
+"LED 11",
+"LED 12",
+"LED 13",
+"LED 14",
+"LED 15",
+"LED 16",
+"LED 17",
+"LED 18",
+"LED 19",
+"LED 20",
+"LED 21",
+"LED 22",
+"LED 23",
+"LED 24",
+"LED 25",
+"LED 26",
+"LED 27"
+],
+"component": "Tape"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Carrier tape"
+],
+"color": "#d9c49a"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 1"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 2"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 3"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 4"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 5"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 6"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 7"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 8"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 9"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 10"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 11"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 12"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 13"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 14"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 15"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 16"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 17"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 18"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 19"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 20"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 21"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 22"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 23"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 24"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 25"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 26"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"LED 27"
+],
+"color": "#c5281c"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Reel",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Tape from the reel",
+"Reel",
+"Wound tape",
+"Reel bar"
+],
+"component": "Reel"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Tape from the reel"
+],
+"color": "#d9c49a"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Reel"
+],
+"color": "#e8edf1"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Wound tape"
+],
+"color": "#cbb58a"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Reel bar"
+],
+"color": "#b9bec3"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Cover film",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Cover film"
+],
+"component": "Cover film"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Cover film"
+],
+"color": "#3f9ad6"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Y rail",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Y rail",
+"Belt"
+],
+"component": "Y rail"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Y rail"
+],
+"color": "#aeb4b9"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Belt"
+],
+"color": "#8a4527"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Rack",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Rack plate",
+"Lower rod"
+],
+"component": "Rack"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Rack plate"
+],
+"color": "#efe8d6"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Lower rod"
+],
+"color": "#b9bec3"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Upper rod",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Upper rod"
+],
+"component": "Upper rod"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Upper rod"
+],
+"color": "#b9bec3"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Driven wheel",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Spool",
+"Spool screw 1",
+"Spool screw 2",
+"Spool screw 3",
+"Spool 1",
+"Spool 1 screw 1",
+"Spool 1 screw 2",
+"Spool 1 screw 3",
+"Spool 3",
+"Spool 3 screw 1",
+"Spool 3 screw 2",
+"Spool 3 screw 3",
+"Driven axle"
+],
+"component": "Driven wheel"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool"
+],
+"color": "#f2efe6"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool screw 1"
+],
+"color": "#8d9297"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool screw 2"
+],
+"color": "#8d9297"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool screw 3"
+],
+"color": "#8d9297"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool 1"
+],
+"color": "#f2efe6"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool 1 screw 1"
+],
+"color": "#8d9297"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool 1 screw 2"
+],
+"color": "#8d9297"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool 1 screw 3"
+],
+"color": "#8d9297"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool 3"
+],
+"color": "#f2efe6"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool 3 screw 1"
+],
+"color": "#8d9297"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool 3 screw 2"
+],
+"color": "#8d9297"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Spool 3 screw 3"
+],
+"color": "#8d9297"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Driven axle"
+],
+"color": "#b9bec3"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Peeler arm",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Peeler arm"
+],
+"component": "Peeler arm"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Peeler arm"
+],
+"color": "#f6f3ea"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Toothed wheel",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Toothed wheel"
+],
+"component": "Toothed wheel"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Toothed wheel"
+],
+"color": "#ffffff"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Neighbour arms",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Peeler arm, slot 1",
+"Toothed wheel, slot 1",
+"Peeler arm, slot 3",
+"Toothed wheel, slot 3"
+],
+"component": "Neighbour arms"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Peeler arm, slot 1"
+],
+"color": "#f6f3ea"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Toothed wheel, slot 1"
+],
+"color": "#ffffff"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Peeler arm, slot 3"
+],
+"color": "#f6f3ea"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Toothed wheel, slot 3"
+],
+"color": "#ffffff"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Needle",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Needle"
+],
+"component": "Needle"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Needle"
+],
+"color": "#777d83"
+}
+},
+{
+"command": "component.create",
+"params": {
+"name": "Nozzle",
+"parent": "root",
+"activate": false
+}
+},
+{
+"command": "component.move_bodies",
+"params": {
+"bodies": [
+"Nozzle"
+],
+"component": "Nozzle"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Nozzle"
+],
+"color": "#2f3336"
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Slot block:1",
+"grounded": true
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Tape:1",
+"grounded": false
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Reel:1",
+"grounded": true
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Cover film:1",
+"grounded": true
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Y rail:1",
+"grounded": true
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Rack:1",
+"grounded": true
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Upper rod:1",
+"grounded": true
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Driven wheel:1",
+"grounded": false
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Peeler arm:1",
+"grounded": false
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Toothed wheel:1",
+"grounded": false
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Neighbour arms:1",
+"grounded": true
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Needle:1",
+"grounded": false
+}
+},
+{
+"command": "occurrence.ground",
+"params": {
+"occurrence": "Nozzle:1",
+"grounded": true
+}
+},
+{
+"command": "joint.as_built",
+"params": {
+"type": "revolute",
+"a": "Rack:1",
+"b": "Peeler arm:1",
+"at": {
+"occurrence": "Peeler arm:1",
+"point": [
+-310.6,
+0,
+52.9
+],
+"z": [
+0,
+1,
+0
+]
+},
+"name": "Arm hinge",
+"limits": [
+[
+-105,
+0
+]
+]
+}
+},
+{
+"command": "joint.as_built",
+"params": {
+"type": "revolute",
+"a": "Peeler arm:1",
+"b": "Toothed wheel:1",
+"at": {
+"occurrence": "Toothed wheel:1",
+"point": [
+-293.49,
+0,
+29.549999999999997
+],
+"z": [
+0,
+1,
+0
+]
+},
+"name": "Idle spin",
+"limits": [
+null
+]
+}
+},
+{
+"command": "joint.as_built",
+"params": {
+"type": "revolute",
+"a": "Rack:1",
+"b": "Driven wheel:1",
+"at": {
+"occurrence": "Driven wheel:1",
+"point": [
+-292.17679848735514,
+0,
+13.603981632169512
+],
+"z": [
+0,
+1,
+0
+]
+},
+"name": "Motor",
+"limits": [
+null
+]
+}
+},
+{
+"command": "joint.as_built",
+"params": {
+"type": "slider",
+"a": "Slot block:1",
+"b": "Tape:1",
+"at": {
+"occurrence": "Tape:1",
+"point": [
+-137.0,
+0,
+13.0
+],
+"z": [
+1,
+0,
+0
+]
+},
+"name": "Tape feed",
+"limits": [
+[
+-8,
+8
+]
+]
+}
+},
+{
+"command": "joint.as_built",
+"params": {
+"type": "slider",
+"a": "Slot block:1",
+"b": "Needle:1",
+"at": {
+"occurrence": "Needle:1",
+"point": [
+-131.0,
+2.25,
+24
+],
+"z": [
+0,
+0,
+-1
+]
+},
+"name": "Needle down",
+"limits": [
+[
+0,
+12
+]
+]
+}
+}
+]
+}

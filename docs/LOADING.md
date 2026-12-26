@@ -15,13 +15,24 @@ Shut the Pi down and switch the YY1 off first. In pictures, drawn by `tools/scre
 Two different things hold a tape. **The tape itself has no latch:** a spring strip in the slot presses on it **[NeoDen's manual, 5.2]**. If a tape
 slides too easily, that strip needs more bend; for a very thick one, less. **The cover film is what gets locked**, by the peeler's arm:
 
-![Release the arm, pass the film between the wheels, push down until it clicks](images/tape-lock.svg)
+![Pull the curved top outwards, lay the film over the spool, push the arm back until it clicks](images/tape-lock.svg)
 
-Where to press to release it is from the manual, page 26, and the open position from NeoDen USA's photos. **Not checked on this machine yet.**
+The arm has two clips. It hinges on the lower rod and snaps onto the upper one. Its shape is measured from spare parts, and the 3D model below turns
+that way without hitting anything, ending as in NeoDen USA's photo of an open arm. **Not tried on this machine yet**, so don't force an arm that won't
+move this way. An earlier version of this picture had the hinge and the direction wrong.
+
+### In 3D
+
+Built and checked in SolidCraft, see [the model](../hardware/reference/tape-feeder/README.md). The arm of the slot being loaded is green.
+
+![Slot, tape, film and peeler together](images/tape-3d-assembly.jpg)
+![The arm open, with the film lying on the spool](images/tape-3d-open.jpg)
+![Cut open: the film turns back at the second window and runs to the peeler](images/tape-3d-cutaway.jpg)
 
 ### With a film extender
 
 ![Five steps with a cover film extender](images/tape-extender.svg)
+![Cut open: the extender glued on top of the cover film](images/tape-3d-extender.jpg)
 
 - The film has to reach from the second window to the peeler. Without an extender the parts under that length are lost.
 - Extenders are sold as *cover tape extenders* or *film extensions*, some with a yellow sticky end under a paper liner. The steps follow

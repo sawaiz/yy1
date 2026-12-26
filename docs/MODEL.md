@@ -87,6 +87,10 @@ measuring on the machine.
 | ![Nozzle station](images/yy1-1645-nozzle-station-right.jpg) | ![Nozzles](images/yy1-1645-nozzles.jpg) |
 |---|---|
 
+## Tape feeder and film peeler
+
+One slot, its tape and the peeler are modelled in detail, with moving joints, in [hardware/reference/tape-feeder](../hardware/reference/tape-feeder/README.md).
+
 ## Weak or missing
 
 - Estimates: feet, reel bay walls and rails, open lid, rear left motor (mirrored from the right), inside of the head, exact places of the SD slot, switch and jack. The one reel shown is an example
