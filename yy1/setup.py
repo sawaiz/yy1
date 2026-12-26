@@ -3,8 +3,10 @@ import math
 from pathlib import Path
 
 from .store import read_json, write_json
+from .tapes import HOLE_TO_PART
 
 RELEASE = "0.9"
+HOLE_OFF = .7                              # mm a real sprocket hole may be from where the tape standard puts it; it is 1.5 mm wide
 # Values are measured from the machine origin, or from the bed for heights.
 BASE = [
     ("touch_depth", "Depth from level to bare bed", .01, 20.3),
@@ -38,6 +40,8 @@ class Setup:
         self.draft = None
         self.unchecked = False             # filled in from NeoDen's calibration, but not looked at yet
         self.seen = {}                     # slot: how far the real one is from the stored one
+        self.holes = {}                    # slot: hole to part across the tape, when a person saw the crosshair on its sprocket hole
+        self.tape = lambda slot: None      # the tape someone said is in a slot; Loading fills this in
         self.restore()
 
     def restore(self):
@@ -55,6 +59,10 @@ class Setup:
         for n, v in seen.items() if self.unchecked and isinstance(seen, dict) else ():      # the first slot, checked before a restart
             if n.isdigit() and isinstance(v, list) and len(v) == 4 and all(type(x) in (float, int) for x in v):
                 self.seen[int(n)] = tuple(v)
+        holes = data.get("holes")
+        for n, v in holes.items() if isinstance(holes, dict) else ():
+            if n.isdigit() and type(v) in (float, int):
+                self.holes[int(n)] = v
         self.at = next((i for i, s in enumerate(self.steps) if s[0] not in self.saved), 0)
         if self.ready:
             self.apply()
@@ -62,6 +70,7 @@ class Setup:
     def _write(self, saved, unchecked):
         if self.path:
             write_json(self.path, {**saved, "unchecked": unchecked, "layout": self.layout(),
+                                   "holes": {str(n): v for n, v in self.holes.items()},
                                    "seen": {str(n): v for n, v in self.seen.items()} if unchecked else {}})
         self.saved, self.unchecked = saved, unchecked
         if self.ready:
@@ -72,7 +81,7 @@ class Setup:
         wrong = [k for k, _, lo, hi in self.steps if k in values and not (lo <= values[k] <= hi and self.valid(k, values[k]))]
         if wrong:
             raise ValueError("out of range: " + ", ".join(wrong))
-        self.seen, self.draft = {}, None
+        self.seen, self.holes, self.draft = {}, {}, None
         self._write(dict(values), True)
         self.at = next((i for i, s in enumerate(self.steps) if s[0] not in self.saved), 0)
 
@@ -106,9 +115,36 @@ class Setup:
 
     def point(self, slot, what):
         """Where the camera looks at a slot's pick point ("pickup") or sprocket hole ("hole"), or None if not known."""
+        if what == "hole" and not self.hole_seen(slot):
+            return self.standard_hole(slot)
         x, y = ("x", "y") if what == "pickup" else ("hole_x", "hole_y")
         x, y = self.saved.get("%d.%s" % (slot, x)), self.saved.get("%d.%s" % (slot, y))
         return None if x is None or y is None else (x, y)
+
+    def across(self, slot):
+        """mm from the sprocket holes to the parts, across the tape: from the tape's sheet, or usual for the slot's width."""
+        tape = self.tape(slot) or {}
+        width = tape.get("width") or (12 if self.cfg.feeders[slot].width >= 12 else 8)
+        return tape.get("hole_to_part") or HOLE_TO_PART.get(width, 3.5)
+
+    def standard_hole(self, slot):
+        """The sprocket hole as the pick point and the tape standard say.
+
+        Every tape has its holes 4 mm apart, with a part 2 mm along from one. NeoDen's own numbers are rough, up to 1.9 mm off,
+        so they only say on which side the hole is and which of the holes is nearest to where the needle went.
+        """
+        x, y, hx, hy = (self.saved.get("%d.%s" % (slot, k)) for k in ("x", "y", "hole_x", "hole_y"))
+        if None in (x, y, hx, hy):
+            return None
+        nx = self.saved.get("needle_offset.X", self.cfg.needle_offset[0])
+        reach = [k for k in range(-14, 15, 4) if 0 <= x + k <= self.cfg.x_max and 0 <= x + k - nx <= self.cfg.x_max]
+        if not reach:
+            return None
+        return round(x + min(reach, key=lambda k: abs(hx - x - k)), 3), round(y + math.copysign(self.across(slot), hy - y), 3)
+
+    def hole_seen(self, slot):
+        """A person saw the crosshair on this hole, with a tape of this width."""
+        return slot in self.holes and self.holes[slot] == self.across(slot)
 
     def correct(self, slot, what, x, y):
         """The crosshair is on this one slot's pick point or sprocket hole: move only that."""
@@ -118,10 +154,23 @@ class Setup:
         if not there or not self.slot_ready(slot):
             raise ValueError("slot %d has no position to correct" % slot)
         dx, dy = x - there[0], y - there[1]
+        standard = self.standard_hole(slot) if what == "hole" else None
+        if standard and max(abs(x - standard[0]), abs(y - standard[1])) > HOLE_OFF:
+            raise ValueError("slot %d: the hole should be within %g mm of X %.1f, Y %.1f by the tape standard. Save the pickup point first, on the middle of the part" % (slot, HOLE_OFF, *standard))
         if max(abs(dx), abs(dy)) > 1.5:           # holes are 4 mm apart and parts as little as 2
             raise ValueError("slot %d: that is %.1f mm from the stored place. Is it the right slot and %s?" % (slot, max(abs(dx), abs(dy)), what if what == "hole" else "part"))
         keys = ("x", "y") if what == "pickup" else ("hole_x", "hole_y")
-        self._write({**self.saved, **{"%d.%s" % (slot, k): round(v, 3) for k, v in zip(keys, (x, y))}}, False)
+        new = dict(zip(keys, (x, y)))
+        if what == "hole":
+            self.holes[slot] = self.across(slot)
+        elif slot in self.holes:                  # the pick point moved: does the hole that was seen still belong to it?
+            hx, hy = self.saved["%d.hole_x" % slot] - dx, self.saved["%d.hole_y" % slot] - dy
+            old = self.standard_hole(slot)
+            if not old or max(abs(hx - old[0]), abs(hy - old[1])) > HOLE_OFF:
+                del self.holes[slot]
+        elif self.cfg.feeders[slot].kind == "tape":        # so that the same hole stays the nearest one
+            new.update(hole_x=self.saved["%d.hole_x" % slot] + dx, hole_y=self.saved["%d.hole_y" % slot] + dy)
+        self._write({**self.saved, **{"%d.%s" % (slot, k): round(v, 3) for k, v in new.items()}}, False)
         return "slot %d: %s moved by X %.2f, Y %.2f" % (slot, "pickup point" if what == "pickup" else "sprocket hole", dx, dy)
 
     def _moved(self, dx, dy):
@@ -184,6 +233,8 @@ class Setup:
         slots = sorted(self.cfg.feeders)
         return {"ready": self.ready, "error": self.error(), "missing": self.missing(), "unchecked": self.unchecked,
                 "slots_ready": [n for n in slots if self.slot_ready(n)], "slots_visible": [n for n in slots if self.slot_ready(n) and .5 <= self.saved["%d.x" % n] <= 363 and .5 <= self.saved["%d.y" % n] <= 367],
+                "holes": {str(n): {"at": self.point(n, "hole"), "seen": self.hole_seen(n)} for n in slots
+                          if self.cfg.feeders[n].kind == "tape" and self.point(n, "hole")},
                 "slots_missing": [n for n in slots if not self.slot_ready(n)],
                 "seen": {str(n): [round(v, 2) for v in d[:2]] for n, d in self.seen.items()}, "fields": [
             {"label": label, "value": self.saved.get(key)} for key, label, *_ in self.steps]}
@@ -204,6 +255,9 @@ class Setup:
             if value is None or not low <= value <= high or not self.valid(key, value):
                 raise ValueError("Enter a valid measurement")
             updated = {**self.saved, key: value}
+            if ".hole_" in key:                   # typed in by a person who measured it
+                slot = int(key.partition(".")[0])
+                self.holes[slot] = self.across(slot)
             self._write(updated, self.unchecked)
             self.at = (self.at + 1) % len(self.steps)
         else:

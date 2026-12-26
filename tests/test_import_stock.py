@@ -96,6 +96,63 @@ def test_a_bed_that_is_further_off_needs_two_slots_that_agree(setup):
     assert setup.ready
 
 
+def ready(setup):
+    enter_board(setup)
+    setup._write(setup.saved, False)
+    return setup.saved
+
+
+@pytest.mark.parametrize("slot", [1, 3, 4, 13, 14, 22, 30, 34, 44, 46])
+def test_the_hole_comes_from_the_pickup_point_and_the_tape_standard(setup, slot):
+    old = ready(setup)
+    x, y = (old["%d.%s" % (slot, k)] for k in "xy")
+    hx, hy = setup.point(slot, "hole")
+    wide = slot in (*range(19, 23), *range(44, 48))
+    assert (hx - x) % 4 == pytest.approx(2) and abs(hy - y) == pytest.approx(5.5 if wide else 3.5)
+    assert (hy > y) == (old["%d.hole_y" % slot] > y) and abs(hx - old["%d.hole_x" % slot]) <= 2.2
+    assert 0 <= hx - old["needle_offset.X"] <= setup.cfg.x_max
+    setup.correct(slot, "pickup", x + .4, y - .3)                           # and follows it
+    assert setup.point(slot, "hole") == pytest.approx((hx + .4, hy - .3))
+
+
+def test_a_hole_counts_once_it_was_seen(setup, tmp_path):
+    old = ready(setup)
+    hx, hy = setup.point(13, "hole")
+    with pytest.raises(ValueError, match="pickup point first"):
+        setup.correct(13, "hole", hx + .9, hy)
+    assert not setup.hole_seen(13)
+    setup.correct(13, "hole", hx - .1, hy + .1)
+    assert setup.hole_seen(13) and setup.point(13, "hole") == pytest.approx((hx - .1, hy + .1))
+    assert setup.cfg.feeders[13].hole == pytest.approx((hx - .1, hy + .1))   # where the needle goes
+    assert Setup(Config(), tmp_path).hole_seen(13) and not Setup(Config(), tmp_path).hole_seen(14)
+    setup.tape = lambda slot: {"width": 12, "hole_to_part": 5.5}             # another tape: its parts sit elsewhere
+    assert not setup.hole_seen(13)
+    setup.tape = lambda slot: None
+    setup.correct(13, "pickup", old["13.x"] + .2, old["13.y"])
+    assert setup.hole_seen(13)
+    setup.correct(13, "pickup", old["13.x"] + 1.5, old["13.y"])
+    assert not setup.hole_seen(13)
+
+
+def test_the_needle_waits_for_a_hole_that_was_seen(setup, make_rig):
+    ready(setup)
+    rig = make_rig(cfg=setup.cfg)
+    m = rig.machine
+    m.setup, rig.board.simulated = setup, False
+    rig.board.firmware = m.screen_version = RELEASE
+    m.arm_by_person("test")
+    m.home()
+    for action in (lambda: m.feed(1), lambda: m.try_tape(1, True), lambda: m.pick(1, 1), lambda: m.slot_measured(1)):
+        with pytest.raises(MachineError, match="hole of slot 1 first"):
+            action()
+    assert not rig.world.crashes and not rig.world.pulled[1]
+    m.look_at_slot(1, "hole")
+    m.correct_slot(1, "hole")
+    m.slot_measured(1)
+    m.try_tape(1)
+    assert rig.world.pulled[1] == 4 and not rig.world.crashes
+
+
 def test_the_first_checked_slot_survives_a_restart(setup, tmp_path):
     enter_board(setup)
     old = dict(setup.saved)
@@ -126,6 +183,7 @@ def test_real_machine_feeds_and_picks_like_neoden(make_rig, setup, monkeypatch):
     assert not m.unmeasured
     m.home()
     sent.clear()
+    setup.holes[30] = setup.across(30)                                       # as if seen at NeoDen's place
     m.feed(30)
     moves = [dict((w[0], float(w[1:])) for w in s.split()[1:]) for s in sent if s.startswith("G0")]
     over = next(i for i, w in enumerate(moves) if "Y" in w)
@@ -164,7 +222,7 @@ def test_looking_at_a_slot_and_correcting_only_that(make_rig, setup, monkeypatch
     m.look_at_slot(4)                                                        # works before setup is finished, from the stored numbers
     assert at() == pytest.approx((old["4.x"], old["4.y"]))
     m.look_at_slot(4, "hole")
-    assert at() == pytest.approx((old["4.hole_x"], old["4.hole_y"]))
+    assert at() == pytest.approx((old["4.x"] + 2, old["4.y"] + 3.5))
     with pytest.raises(MachineError, match="two slots first"):
         m.correct_slot(4, "hole")
     m.look_at_slot(4)
@@ -179,18 +237,19 @@ def test_looking_at_a_slot_and_correcting_only_that(make_rig, setup, monkeypatch
     m.look_at_slot(40)
     m.check_setup(40)
     m.look_at_slot(30, "needle")
-    assert at() == pytest.approx((old["30.hole_x"] - old["needle_offset.X"], old["30.hole_y"] - old["needle_offset.Y"]))
+    hx, hy = setup.point(30, "hole")
+    assert at() == pytest.approx((hx - old["needle_offset.X"], hy - old["needle_offset.Y"]))
     m.look_at_slot(30, "nozzle1")
     assert at() == pytest.approx((old["30.x"] - old["head1.X"], old["30.y"] - old["head1.Y"]))
     m.look_at_slot(30, "hole")
     m.jog("x", .3)
     m.correct_slot(30, "hole")
     changed = {k for k in old if abs(setup.saved[k] - old[k]) > 1e-6}
-    assert changed == {"30.hole_x"} and setup.cfg.feeders[30].hole_x == pytest.approx(old["30.hole_x"] + .3)
+    assert changed == {"30.hole_x", "30.hole_y"} and setup.cfg.feeders[30].hole == pytest.approx((hx + .3, hy))
     m.shifted.add(30)                                                        # a 2 mm tape that is halfway
     m.look_at_slot(30, "hole")
     m.correct_slot(30, "hole")
-    assert setup.saved["30.hole_x"] == pytest.approx(old["30.hole_x"] + .3)
+    assert setup.saved["30.hole_x"] == pytest.approx(hx + .3)
     m.look_at_slot(30)
     m.jog("y", 2)
     with pytest.raises(MachineError, match="2.0 mm from the stored place"):

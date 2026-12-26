@@ -258,5 +258,5 @@ Slot 13, sprocket hole to part, against the KT-0603R datasheet (EIA-481, 8 mm ta
 | Across the tape | 3.50 mm | 3.81 mm | 3.41 mm |
 
 The rest is 0.1 mm each way, one step of the jog buttons. **NeoDen's stored holes of most other slots fit worse:** only 1, 2, 18 and 50 are within
-0.3 mm of the standard both ways, and 32 of the 45 are more than 0.5 mm off. Check the hole of each slot before its first pull. For the wide slots
-this assumes 12 mm tape.
+0.3 mm of the standard both ways, and 32 of the 45 are more than 0.5 mm off. For the wide slots this assumes 12 mm tape.
+That is why the service now works the hole out from the pickup point, and the needle waits until a person has [seen that hole](LOADING.md).

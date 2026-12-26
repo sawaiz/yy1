@@ -54,7 +54,11 @@ between two holes. If nobody has said what is in a slot, its usual advance from 
 On the web's **Move** page, under **Check a slot**, choose the slot and press **Forward one part** or **Back one part**. The needle moves the tape by its
 own spacing, then the camera goes to the pickup point: the next part should be under the crosshair.
 
-- It is locked until setup is finished, because the needle has to hit a 1.5 mm hole. Check **Needle over hole** from the side first.
+- It is locked until setup is finished and **the hole of that slot was checked**, because the needle has to hit a 1.5 mm hole.
+- To check it: **Go to slot**, put the crosshair on the middle of the part, save; then **Check hole**, put it on the middle of the hole, save.
+- The camera's first guess for a hole comes from the pickup point and the tape standard (EIA-481): 2 mm along the tape, and across it 3.5 mm for
+  8 mm tape or 5.5 mm for 12 mm tape. NeoDen's stored holes are too rough. A hole more than 0.7 mm from that guess is refused.
+- Jobs and agents need the check as well. A tape of another width in the slot, or a pickup point moved far, asks for it again.
 - After each pull the needle first goes back 0.2 mm, as NeoDen's does **[read from its code]**. Without that it stayed pressed against the edge of the
   hole and didn't lift **[seen on the machine, 26 December 2026]**. If it still sticks, it is worked loose by 0.2 mm to each side; after four tries the
   machine stops and says so.

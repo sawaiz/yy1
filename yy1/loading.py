@@ -35,6 +35,8 @@ class Loading:
         machine.used.update({slot: n for slot, n in self.used.items() if slot in self.cfg.feeders})
         machine.on_stock, machine.pitch = self.taken, self.pitch
         machine.shifted, machine.on_shift = self.shifted, self.save
+        if machine.setup:
+            machine.setup.tape = self.tape
         if machine.setup and not machine.link.simulated:
             self.ready = machine.setup.slot_ready
 
@@ -58,10 +60,15 @@ class Loading:
             return f.rows * f.columns - self.used.get(slot, 0)
         return (self.loaded.get(slot) or {}).get("left")
 
+    def tape(self, slot):
+        """What the tape in a slot is like, or None if nobody said what it holds."""
+        v = self.loaded.get(slot)
+        return v and tapes.describe(v["part"], v["footprint"], v["note"], v["tape"])
+
     def pitch(self, slot):
         """How far apart the parts are on the tape in a slot, or None if nobody said what it holds."""
-        v = self.loaded.get(slot)
-        return v and tapes.describe(v["part"], v["footprint"], v["note"], v["tape"])["pitch"]
+        v = self.tape(slot)
+        return v and v["pitch"]
 
     def set_needle(self, slot, shifted):
         """Where the next sprocket hole is: at the needle's stored place, or 2 mm further on."""

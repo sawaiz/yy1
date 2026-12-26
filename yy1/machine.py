@@ -215,6 +215,13 @@ class Machine:
     def slot_measured(self, slot):
         if self.setup and not self.link.simulated and not self.setup.slot_ready(slot):
             raise MachineError("slot %d isn't measured yet: Machine / Setup" % slot)
+        self.needle_allowed(slot)
+
+    def needle_allowed(self, slot):
+        """The needle only goes down where a person saw a sprocket hole. Beside one it jams or tears the tape."""
+        f = self.cfg.feeders.get(slot)
+        if f and f.kind == "tape" and self.setup and not self.link.simulated and not self.setup.hole_seen(slot):
+            raise MachineError("check the sprocket hole of slot %d first: on the web page, Move / Check a slot / Check hole" % slot)
 
     def check_setup(self, slot):
         """A person sees the down-camera's crosshair on this slot's pick point. Callers must keep agents out."""
@@ -640,6 +647,7 @@ class Machine:
         f = self._feeder(slot)
         if f.kind != "tape":
             raise MachineError("feeder %d is a tray; it does not advance" % slot)
+        self.needle_allowed(slot)
         nx, ny = self.cfg.needle_offset
         peel = "peel_left" if f.peel == "L" else "peel_right"
         x, y, pitch = f.hole[0] - nx, f.hole[1] - ny, self.pitch(slot) or abs(f.drag)
