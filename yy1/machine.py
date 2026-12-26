@@ -74,6 +74,7 @@ SQUARE = {"x": 0.0, "y": 0.0, "turn": 0.0, "marks": 0, "error": 0.0}
 ARC_STEP = 3.5                   # mm between looks along the arc; the camera sees 4.8 to each side
 NUDGE = 0.5                      # mm to one side, to check that a mark stays put on the bed
 HEALTH_S = 5.0                   # how often to ask the main board how it is
+BEFORE_SETUP = ("home", "jog", "_shake")      # what may run before the machine is measured, slowly
 JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
 
 
@@ -86,6 +87,10 @@ def operation(method):
         with self._lock:
             self.manual_allowed()
             outermost = self._depth == 0
+            if outermost and self.unmeasured and method.__name__ not in BEFORE_SETUP:
+                # Switching something off is always fine.
+                if not (method.__name__ == "actuate" and not (args[1] if len(args) > 1 else kwargs["on"])):
+                    raise MachineError("Finish Machine / Setup first. Until then: homing, jogging and the shake test")
             if outermost:
                 self._epoch = self._stops
             self._depth += 1
@@ -198,14 +203,20 @@ class Machine:
         versions = {"service": RELEASE, "firmware": RELEASE if self.link.simulated else getattr(self.link, "firmware", None),
                     "screen": self.screen_version}
         errors = [f"{k} {v or 'unreadable'} (need {RELEASE})" for k, v in versions.items() if v != RELEASE]
-        if self.setup and not self.link.simulated and not self.setup.ready:
+        arming = list(errors)                 # these block everything; missing measurements only block jobs
+        if self.unmeasured:
             errors.append(self.setup.error())
-        return {"versions": versions, "errors": errors}
+        return {"versions": versions, "errors": errors, "arming": arming, "basic_only": self.unmeasured}
+
+    @property
+    def unmeasured(self):
+        """Setup isn't finished: only BEFORE_SETUP may run."""
+        return bool(self.setup) and not self.link.simulated and not self.setup.ready
 
     def arm_by_person(self, where):
         """Only for a control that a person used. Callers must make sure an agent cannot reach it."""
         if self.setup and not self.link.simulated:
-            errors = self.readiness()["errors"]
+            errors = self.readiness()["arming"]
             if errors:
                 raise MachineError(", ".join(errors))
         if not self.connected:
@@ -213,7 +224,7 @@ class Machine:
         self._last_used = time.monotonic()
         self.stopped = None
         self.armed = True
-        self.log("arm", "armed " + where)
+        self.log("arm", "armed " + where + (", for basic moves only" if self.unmeasured else ""))
 
     def allow_agent(self, on):
         self.agent_allowed = bool(on)
@@ -481,16 +492,18 @@ class Machine:
         finite(distance=distance)
         if abs(distance) > JOG_LIMITS[axis]:
             raise MachineError("one step of %s is at most %g" % (axis, JOG_LIMITS[axis]))
-        p, cfg = self.position, self.cfg
+        p, cfg, slow = self.position, self.cfg, self.unmeasured
+        if slow and axis.startswith("down") and distance > 1:
+            raise MachineError("Before setup is finished, lower a nozzle by 1 mm at most")
         if axis == "x":
-            self._travel(p["X"] + distance, p["Y"], 50)
+            self._travel(p["X"] + distance, p["Y"], 20 if slow else 50)
         elif axis == "y":
-            self._travel(p["X"], p["Y"] + distance, 50)
+            self._travel(p["X"], p["Y"] + distance, 20 if slow else 50)
         elif axis.startswith("down"):
-            self._go(cfg.feed_z / 2, Z=round(p["Z"] + (-distance if axis == "down1" else distance), 4))
+            self._go(cfg.feed_z / (4 if slow else 2), Z=round(p["Z"] + (-distance if axis == "down1" else distance), 4))
         else:
             name = self._turn_axis(int(axis[-1]))
-            self._go(cfg.feed_xy, **{name: wrap(p[name] + distance)})
+            self._go(cfg.feed_xy / (2 if slow else 1), **{name: wrap(p[name] + distance)})
             self._rest_rotation()
         return dict(p)
 
@@ -916,7 +929,7 @@ class Machine:
             if not self._shake_wait(1):
                 return False
         self.log("shake", "shake test started")
-        for what, target, feed, n in shake.strokes():
+        for what, target, feed, n in shake.strokes(.5 if self.unmeasured else 1):
             self.shake_text = "Direction %d of %d. Keep filming." % (n, len(shake.ANGLES))
             if what == "buzz":
                 self._send("M800 S1 Q150")

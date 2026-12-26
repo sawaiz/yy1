@@ -27,8 +27,7 @@ def test_setup_and_version_gate(make_rig, tmp_path):
     m.setup = setup = Setup(cfg, tmp_path)
     rig.board.simulated = False
     rig.board.firmware = RELEASE
-    with pytest.raises(MachineError, match="Finish measurements"):
-        m.arm_by_person("test")
+    assert m.readiness()["errors"] == ["Finish measurements on Machine / Setup"] and not m.readiness()["arming"]
     for key, *_ in setup.steps:
         setup.draft = {"touch_depth": 14, "board_height": 1.6, "1.drag": 4}.get(key, 10)
         setup.edit("save")

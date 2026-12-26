@@ -67,6 +67,8 @@ The 0.9 service checks the firmware response to `M115` and the [screen page vers
 
 Use `/etc/yy1.toml` for the feeder layout and machine options. Defining feeder tables replaces the default 53-slot layout. Include only the slots you use, with the correct tape bank or tray dimensions. Each table needs `kind`, `x` and `y`. The touchscreen asks for the measured coordinates even if the table has values. The old `calibrated = true` flag is ignored.
 
+**Before setup is finished** you can arm the machine for three things only: homing, jogging and the shake test. Jogging runs at under half its usual speed and lowers a nozzle by 1 mm at most per press; the shake strokes run at half speed. Homing always uses its own slow speeds. Jobs, picking, feeding, the pump and the vacuum stay locked. Jog to a point, read X and Y on the Move page, disarm, then enter them.
+
 With both nozzles empty and the machine disarmed, open **Machine → Setup** on the touchscreen. Enter measurements taken independently. The buttons adjust numbers without moving the head. Enter X and Y in machine coordinates, offsets relative to the down camera, and surface heights above the bare bed. For tape, enter signed travel per pocket. For a tray, enter signed pocket spacing. **Save and advance** stores each field in `geometry.json` in the service data folder. **Next field** skips without saving. Review missing fields and saved values on the web under **Machine → Setup**. A change to the feeder layout requires fresh measurements.
 
 The service checks completeness, ranges and board fit. It cannot verify that the entered numbers match the physical machine. The optional nozzle holder still needs its own [configuration](NOZZLE_CHANGE.md).

@@ -242,11 +242,11 @@ function draw(){const p=job&&job.state=='paused'&&job.problem,busy=S.busy||job&&
  const blocked=!!S.readiness.errors.length;
  $('go').disabled=blocked&&job?.state!='running';
  $('retry').disabled=blocked&&p!='save';
- $('arm').disabled=blocked&&!S.armed;
+ $('arm').disabled=!!S.readiness.arming.length&&!S.armed;
  const locked=S.jobs.some(j=>['running','pausing'].includes(j.state));
- for(const b of document.querySelectorAll('[data-tab="move"] button,#homeb,#shake,#rackok,#rackfree'))b.disabled=locked||b.id=='shake'&&!S.armed;
+ for(const b of document.querySelectorAll('[data-tab="move"] button,#homeb,#shake,#rackok,#rackfree'))b.disabled=locked||b.id=='shake'&&!S.armed||S.readiness.basic_only&&b.dataset.switch in S.actuators&&!S.actuators[b.dataset.switch];
  $('preview').hidden=$('cameraReview').hidden=!job;
- $('gate').textContent=S.readiness.errors.join(' · ');
+ $('gate').textContent=S.readiness.errors.join(' · ')+(S.readiness.basic_only&&!S.readiness.arming.length?' · Homing, jogging and the shake test work, slowly':'');
  pairs('info',[...Object.entries(S.readiness.versions).map(([k,v])=>[k,v||'Unreadable']),['Machine',S.simulated?'Simulated':'YY1'],['Armed',S.armed?'Yes':'No'],['Homed',S.homed?'Yes':'No'],['Main board can',S.capabilities.join(', ')||'nothing extra']])}
 function slots(){if($('slots').contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;const locked=S.jobs.some(j=>['running','pausing'].includes(j.state)),now=JSON.stringify([L,locked]);if(now==slotsShown)return;slotsShown=now;const done=L.needs.filter(n=>n.loaded).length;$('loadcount').textContent=L.needs.length?`${done} of ${L.needs.length} loaded`:'Nothing to load. Add a job first.';
  $('slots').replaceChildren(...[...L.needs].sort((a,b)=>a.loaded-b.loaded||a.slot-b.slot).map(n=>{const li=el('li'),g=el('div','grow'),b=el('button',n.loaded?'switch':'main',n.loaded?'Loaded':'Mark loaded');if(n.loaded)b.setAttribute('aria-checked','true');

@@ -13,12 +13,12 @@ PAUSE = 1.2                      # seconds of stillness after each stop, to see 
 COUNTDOWN = 10                   # seconds between homing and the first stroke, to start the film
 
 
-def strokes():
+def strokes(speed=1):
     """(what, target, feed, number of the direction). A buzz marks the start of each direction in picture and sound."""
     for n, angle in enumerate(ANGLES, 1):
         way = [round(f(math.radians(angle)), 6) for f in (math.cos, math.sin)]
         end = lambda side: {a: round(c + side * STROKE / 2 * w, 3) for a, c, w in zip("XY", CENTRE, way)}
-        feed = int(min(f / abs(w) for f, w in zip(FASTEST, way) if w))
+        feed = int(speed * min(f / abs(w) for f, w in zip(FASTEST, way) if w))
         yield "go", end(-1), 3000, n
         yield "buzz", {}, 0, n
         for k in range(STROKES):
