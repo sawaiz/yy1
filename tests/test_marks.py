@@ -255,6 +255,6 @@ def test_one_mark_can_be_measured_alone(make_rig, monkeypatch, measured):
         found = m.look_for_mark(ox + 20 + off[0], oy + 30 + off[1])
         assert math.dist((found["x"], found["y"]), rig.world.on_bed(20, 30)) < .02
     speeds = {float(s.split("F")[1].split()[0]) for s in sent if s.startswith("G0")}
-    assert max(speeds) <= m.cfg.feed_xy * (1 if measured else .2) and not [s for s in sent if "Z" in s and s.startswith("G0")]
+    assert max(speeds) <= math.hypot(*m.cfg.fastest) and not [s for s in sent if "Z" in s and s.startswith("G0")]
     with pytest.raises(MarkError, match="can't see"):
         m.look_for_mark(ox + 60, oy + 60)

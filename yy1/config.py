@@ -60,7 +60,9 @@ class Config:
     y_max: float = 368.0
     park: tuple = (0.0, 360.0)    # where the head waits after homing: at the back, clear of the board
     z_max: float = 20.3
-    feed_xy: float = 3000.0       # mm/min; SETUP.md advises starting here
+    fastest: tuple = (15000.0, 15000.0)   # mm/min for X and Y at 100 %: our firmware's cap. NeoDen: 17800 and 11900
+    homing: tuple = (10000.0, 4000.0)     # the firmware's own limits; homing runs at the switches with them
+    feed_turn: float = 3000.0     # degrees/min, turning a nozzle on the spot
     feed_z: float = 1500.0
     feed_drag: float = 1200.0
     nozzle_offsets: dict = field(default_factory=lambda: {1: (-45.0, 0.0), 2: (-24.0, 0.0)})

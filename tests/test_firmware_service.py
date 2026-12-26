@@ -35,7 +35,7 @@ class Twin(Link):
     def command(self, line, timeout=60.0):
         real = self.link.command(line, timeout)
         self.lines.append(line)
-        if line in ("M115", "M122"):
+        if line in ("M115", "M122") or line.startswith("M203"):
             return real
         simulated = self.board.command(line)
         if line.startswith(("M105", "M820")):

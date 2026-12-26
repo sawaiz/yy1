@@ -107,7 +107,7 @@ def test_bad_requests_do_not_move(make_rig, call):
 
 
 def test_stop_interrupts_a_move(make_rig):
-    rig = make_rig(speed=1).ready()          # real time: this move takes about 7 s
+    rig = make_rig(speed=1).ready()          # real time: this move takes about 1.5 s
     errors = []
 
     def go():
@@ -123,7 +123,7 @@ def test_stop_interrupts_a_move(make_rig):
     thread.join(2)
     assert result == {"stopped": True, "can_interrupt_moves": True}
     assert time.monotonic() - began < 0.5
-    assert 0 < rig.board.pos["X"] < 100 and errors
+    assert 0 < rig.board.pos["X"] < 200 and errors
     assert not rig.machine.armed
     with pytest.raises(NotArmed):
         rig.machine.home()

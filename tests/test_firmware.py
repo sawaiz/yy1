@@ -488,3 +488,17 @@ def test_motor_current(fw):
     fails(f, "M906 Y29", "current must be")
     assert f.values("M906")["X"] == 85                                     # a refused line changes nothing
     assert f.values("M906 X60 E40") == {"X": 60, "Y": 90, "Z": 85, "E": 40}
+
+
+def test_full_speed_moves_arrive_and_homing_keeps_its_own_speed(fw):
+    """What the service does around homing: raised limits must not reach the seek towards the switches."""
+    f = fw()
+    f("G28", 120)
+    f("M203 X15000 Y15000")
+    for x, y in ((364, 368), (0, 0), (300, 40), (150, 368)):
+        f("G0 X%d Y%d F21213" % (x, y))
+        at = f.values("M114")
+        assert at["X"] == pytest.approx(x, abs=.01) and at["Y"] == pytest.approx(y, abs=.01)
+    f("M203 X10000 Y4000")
+    f("G28", 120)
+    assert f.values("M203")["Y"] == pytest.approx(4000, abs=.1)

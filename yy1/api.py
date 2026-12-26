@@ -124,7 +124,7 @@ class MoveSlot(BaseModel):
 class Move(BaseModel):
     x: float
     y: float
-    speed: float = 50
+    speed: float = 100
 
 
 class Actuate(BaseModel):
@@ -254,7 +254,7 @@ def build_mcp(machine, jobs, loading, library, records):
         return machine.home()
 
     @act
-    def move(x: float, y: float, speed: float = 50) -> dict:
+    def move(x: float, y: float, speed: float = 100) -> dict:
         """Point the down-looking camera at machine position x, y in mm. Speed is 1-100 percent."""
         return machine.move(x, y, speed)
 

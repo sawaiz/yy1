@@ -100,8 +100,12 @@ then the final acceleration. The motor current has to be fixed before the shake 
 can shift the frequency.
 
 **How one test works:** home, make 20 hard moves in the middle of the bed, creep onto the home switch, and compare with where it closed
-before. A shift means lost steps. First repeat it ten times at today's gentle speed: that spread is the smallest shift that counts.
+before. A shift means lost steps. First repeat it ten times at 50 mm/s: that spread is the smallest shift that counts.
 A second look at a board mark checks the same thing without the switch.
+
+**Since 26 December the service travels at up to 250 mm/s on both axes**, at the user's request, with the old accelerations. Homing keeps its old
+speed. Lost steps at these speeds haven't been tested, so step 2 now checks a speed already in use. For Y it is
+26 % above NeoDen's fastest.
 
 | Step | Change | Hold | Stop when |
 |---|---|---|---|

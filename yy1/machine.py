@@ -74,7 +74,7 @@ SQUARE = {"x": 0.0, "y": 0.0, "turn": 0.0, "marks": 0, "error": 0.0}
 ARC_STEP = 3.5                   # mm between looks along the arc; the camera sees 4.8 to each side
 NUDGE = 0.5                      # mm to one side, to check that a mark stays put on the bed
 HEALTH_S = 5.0                   # how often to ask the main board how it is
-BEFORE_SETUP = ("home", "jog", "_shake", "look_for_mark", "look_for_shapes")      # what may run before the machine is measured, slowly
+BEFORE_SETUP = ("home", "move", "jog", "_shake", "look_for_mark", "look_for_shapes")      # what may run before the machine is measured; lowering stays slow
 JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
 
 
@@ -427,7 +427,10 @@ class Machine:
 
     def _travel(self, x, y, speed=100, **turn):
         self._level()
-        self._go(self.cfg.feed_xy * self._speed(speed), X=x, Y=y, **turn)
+        way = abs(x - self.position["X"]), abs(y - self.position["Y"])
+        length = math.hypot(*way)
+        feed = min(top * length / w for top, w in zip(self.cfg.fastest, way) if w > 1e-6) if length > 1e-3 else self.cfg.feed_turn
+        self._go(feed * self._speed(speed), X=x, Y=y, **turn)
 
     def _nozzle_to(self, nozzle, x, y, speed=100, angle=None):
         ox, oy = self.cfg.nozzle_offsets[nozzle]
@@ -496,15 +499,21 @@ class Machine:
         if self.rack and self.rack.moving:
             with nozzle_errors():
                 self.rack.require_known()
+        self._top_speed(self.cfg.homing)
         self._send("G28", timeout=120)
         self.position = dict.fromkeys("XYZIJ", 0.0)
         self.homed = True
-        self._travel(*self.cfg.park, 20 if self.unmeasured else 50)
+        self._top_speed(self.cfg.fastest)
+        self._travel(*self.cfg.park)
         self.log("home", "homed, head parked at the back")
         return self.status()
 
+    def _top_speed(self, limits):
+        if "shaper" in self.caps:             # our firmware; others have their own limits
+            self._send("M203 X%.0f Y%.0f" % tuple(limits))
+
     @operation
-    def move(self, x, y, speed=50):
+    def move(self, x, y, speed=100):
         """Point the down-looking camera at machine position x, y."""
         self._travel(x, y, speed)
         return dict(self.position)
@@ -521,14 +530,14 @@ class Machine:
         if slow and axis.startswith("down") and distance > 1:
             raise MachineError("Before setup is finished, lower a nozzle by 1 mm at most")
         if axis == "x":
-            self._travel(p["X"] + distance, p["Y"], 20 if slow else 50)
+            self._travel(p["X"] + distance, p["Y"])
         elif axis == "y":
-            self._travel(p["X"], p["Y"] + distance, 20 if slow else 50)
+            self._travel(p["X"], p["Y"] + distance)
         elif axis.startswith("down"):
             self._go(cfg.feed_z / (4 if slow else 2), Z=round(p["Z"] + (-distance if axis == "down1" else distance), 4))
         else:
             name = self._turn_axis(int(axis[-1]))
-            self._go(cfg.feed_xy / (2 if slow else 1), **{name: wrap(p[name] + distance)})
+            self._go(cfg.feed_turn / (2 if slow else 1), **{name: wrap(p[name] + distance)})
             self._rest_rotation()
         return dict(p)
 
@@ -971,7 +980,7 @@ class Machine:
             if not self._shake_wait(1):
                 return False
         self.log("shake", "shake test started")
-        for what, target, feed, n in shake.strokes(.5 if self.unmeasured else 1):
+        for what, target, feed, n in shake.strokes():
             self.shake_text = "Direction %d of %d. Keep filming." % (n, len(shake.ANGLES))
             if what == "buzz":
                 self._send("M800 S1 Q150")
@@ -1095,7 +1104,7 @@ class Machine:
             raise MachineError("this main-board firmware cannot look for shapes")
         if not 1 <= threshold <= 255:
             raise MachineError("the threshold must be 1 to 255")
-        self._travel(x, y, 20 if self.unmeasured else 100)
+        self._travel(x, y)
         time.sleep(0 if self.link.simulated else self.cfg.settle_s)
         try:
             seen = self.mark_camera.shapes(int(threshold), bool(wide))
@@ -1104,7 +1113,7 @@ class Machine:
         return {"shapes": [{**s, "x": round(x + s["x"], 3), "y": round(y + s["y"], 3)} for s in seen]}
 
     def _see_mark(self, name, x, y):
-        self._travel(x, y, 20 if self.unmeasured else 100)
+        self._travel(x, y)
         time.sleep(0 if self.link.simulated else self.cfg.settle_s)
         try:
             dx, dy = self.mark_camera.find_mark()

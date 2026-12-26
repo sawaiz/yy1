@@ -59,7 +59,8 @@ X, Y and Z share. So acceleration rises with the square of the speed. The figure
 | 90 | 279 | 2576 / 6620 | 183 | 1101 / 2830 |
 | **100** | **297** | **2908 / 7473** | **198** | **1292 / 3321** |
 
-At 100 a move starts at 44 mm/s (X) or 29 mm/s (Y) without a ramp. Our jobs run at 50 mm/s with 1500 (X) and 800 mm/s2 (Y).
+At 100 a move starts at 44 mm/s (X) or 29 mm/s (Y) without a ramp. Ours travels at up to 250 mm/s on X
+and Y, with a gentler constant 1500 and 800 mm/s2.
 
 ## Homing
 
