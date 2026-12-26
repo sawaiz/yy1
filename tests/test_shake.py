@@ -30,7 +30,7 @@ def test_from_the_touchscreen(ui):  # noqa: F811
     assert wait_for(lambda: not m.shaking, 30)
     assert ui.shown("shake_text").startswith("Finished") and m.armed and not m.homed
     assert went[0] == "G28" and sum(l.startswith("M800 S1") for l in went) == 8
-    assert sum(l.startswith("G0") for l in went) == 8 * 7
+    assert sum(l.startswith("G0") for l in went) == 1 + 8 * 7      # parking after homing, then the strokes
     assert not ui.world.crashes
 
 

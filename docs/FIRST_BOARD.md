@@ -4,13 +4,18 @@
 picked, no real tape fed and no real mark found yet, so each step below proves one thing before the next depends on it.
 Keep a hand near the power switch whenever the machine is armed.
 
+**In 3D, step by step:** open the YY1's web page and press *First board: step by step in 3D*, or open `yy1/guide.html` from this repository.
+
+| ![Carrier](images/halo-90-0v6-carrier-front.jpg) | ![Stencil and board](images/halo-90-0v6-stencil.jpg) | ![Board close up](images/halo-90-0v6-front-close.jpg) |
+|---|---|---|
+
 ## Which version it is
 
 openKolibri/halo-90, commit `a6b5b95` ("New mic and switch 0v6"). Its back says "sawaiz 2026-01 / HALO-90 0v6". Laid over photos, the design's
 pads fit the board within about 0.06 mm (median), and 238 of 242 paste pads were matched to openings in the stencil.
 **The git tag `v0.6` is a different board** (0v7). The commit is two weeks younger than the order, so the match rests on the photos.
 
-The square carrier, its V-cuts and marks are not in the design. About 70 x 70 mm; the board is 0.8 mm thick in the design.
+The square carrier, its V-cuts and marks are not in the design. About 70 x 70 mm; the board is 0.8 mm thick.
 
 ## A. Finish the setup
 
@@ -36,6 +41,14 @@ The square carrier, its V-cuts and marks are not in the design. About 70 x 70 mm
 | TX | Left edge of the inner circle, the upper of the two round pads |
 | SWIM | Right edge, the lower of the two |
 | GND | Bottom right, below U2's right side |
+
+## Loading the tapes
+
+The Load page lists what still has to go in, suggests a free slot that takes the tape, and shows how to fit it.
+
+- **Slot 13 holds KT-0603R red 0603 LEDs. This board needs 0402 LEDs**, so slot 13 is for practice only.
+- **0402 parts usually sit 2 mm apart, but the needle pulls 4 mm.** Every second part is skipped, so load at least twice as many: 180 LEDs plus spares.
+- The STM8 comes on a tray: use the [printed one](../hardware/chip-tray/README.md) as slot 53.
 
 ## C. Three resistors on sticky tape
 

@@ -78,6 +78,15 @@ Photo 16 (`right-rear`) was not used in the solve. Placed by its rail bolts alon
 Good enough for layout, covers, mounts and the loading page. **Not good enough for pick positions**, which need
 measuring on the machine.
 
+## From the close-up photos of 26 December
+
+- **Nozzle station** rebuilt: three forked places with two lips each. Scaled by the 30 and 17.5 mm place spacing in NeoDen's firmware; about 1 mm, heights 1.5 mm.
+- **Tape slots** moved to NeoDen's stored pick positions.
+- **Nozzles, needle and down-camera** set to NeoDen's calibration.
+
+| ![Nozzle station](images/yy1-1645-nozzle-station-right.jpg) | ![Nozzles](images/yy1-1645-nozzles.jpg) |
+|---|---|
+
 ## Weak or missing
 
 - Estimates: feet, reel bay walls and rails, open lid, rear left motor (mirrored from the right), inside of the head, exact places of the SD slot, switch and jack. The one reel shown is an example

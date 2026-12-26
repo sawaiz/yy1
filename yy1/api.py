@@ -5,9 +5,10 @@ import functools
 import hmac
 import io
 from pathlib import Path
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Image
 from mcp.server.transport_security import TransportSecuritySettings
@@ -42,10 +43,49 @@ class Jog(BaseModel):
     distance: float
 
 
+Size = Annotated[float, Field(gt=0, le=100)]
+
+
+class Tape(BaseModel):
+    """Millimetres; leave out what is not known."""
+    material: str | None = Field(default=None, max_length=40)
+    colour: str | None = Field(default=None, max_length=20)
+    width: Size | None = None
+    pitch: Size | None = None
+    pocket: Annotated[list[Size], Field(min_length=3, max_length=3)] | None = None
+    body: Annotated[list[Size], Field(min_length=3, max_length=3)] | None = None
+    hole: Size | None = None
+    edge_to_hole: Size | None = None
+    hole_to_part: Size | None = None
+    thickness: Size | None = None
+    cathode: Literal["holes", "away"] | None = None
+    reel: int | None = Field(default=None, ge=0, le=100000)
+    source: str | None = Field(default=None, max_length=200)
+    notes: str | None = Field(default=None, max_length=500)
+
+
 class Loaded(BaseModel):
     part: str = Field(max_length=200)
     footprint: str = Field(default="", max_length=200)
     left: int | None = Field(default=None, ge=0, le=100000)
+    note: str | None = Field(default=None, max_length=200)
+    tape: Tape | None = None
+
+
+class Wanted(BaseModel):
+    part: str = Field(min_length=1, max_length=200)
+    footprint: str = Field(default="", max_length=200)
+    count: int | None = Field(default=None, ge=0, le=100000)
+    note: str = Field(default="", max_length=200)
+
+
+class WantedList(BaseModel):
+    parts: list[Wanted] = Field(max_length=200)
+
+
+class MoveSlot(BaseModel):
+    old: int
+    new: int
 
 
 class Move(BaseModel):
@@ -179,6 +219,11 @@ def build_mcp(machine, jobs, loading, library, records):
         return machine.move(x, y, speed)
 
     @act
+    def look_for_mark(x: float, y: float) -> dict:
+        """Search about 3 mm around machine position x, y with the down-camera and measure the board mark there. The head moves; nothing is lowered."""
+        return machine.look_for_mark(x, y)
+
+    @act
     def feed(feeder: int) -> dict:
         """Advance a tape feeder by one part. pick does this by itself."""
         return machine.feed(feeder)
@@ -300,7 +345,7 @@ class Guard:
         self.agent = b"Bearer " + agent_token.encode() if agent_token else None
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope["path"] != "/":
+        if scope["type"] == "http" and scope["path"] not in ("/", "/guide"):    # static pages, no data
             headers = dict(scope["headers"])
             given = headers.get(b"authorization", b"")
             agent = bool(self.agent) and hmac.compare_digest(given, self.agent)
@@ -359,6 +404,10 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     def page():
         return PAGE.read_text()
 
+    @app.get("/guide")
+    def guide():
+        return FileResponse(PAGE.with_name("guide.html"), media_type="text/html")
+
     @app.get("/api/setup")
     def setup_summary():
         return machine.setup.summary() if machine.setup else {"ready": True, "fields": []}
@@ -403,11 +452,16 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     def get_loading():
         return loading.as_dict(jobs.current())
 
+    @app.post("/api/loading/wanted")
+    def want(b: WantedList):
+        loading.want([w.model_dump() for w in b.parts])
+        return loading.as_dict(jobs.current())
+
     @app.post("/api/loading/{slot}")
     def set_loaded(slot: int, b: Loaded):
         with jobs._lock:
             machine.manual_allowed()
-            loading.set(slot, b.part, b.footprint, b.left)
+            loading.set(slot, b.part, b.footprint, b.left, b.note, b.tape and b.tape.model_dump(exclude_none=True))
         return loading.as_dict(jobs.current())
 
     @app.delete("/api/loading/{slot}")
@@ -440,6 +494,10 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/move")
     def move(b: Move):
         return machine.move(b.x, b.y, b.speed)
+
+    @app.post("/api/look_for_mark")
+    def look_for_mark(b: Move):
+        return machine.look_for_mark(b.x, b.y)
 
     @app.post("/api/actuator")
     def actuator(b: Actuate):
@@ -536,6 +594,11 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/jobs/{job_id}/marks")
     def set_marks(job_id: int, b: Marks):
         return jobs.set_marks(job_id, b.marks).as_dict()
+
+    @app.post("/api/jobs/{job_id}/slot")
+    def move_slot(job_id: int, b: MoveSlot):
+        jobs.move_slot(job_id, b.old, b.new)
+        return loading.as_dict(jobs.current())
 
     @app.post("/api/jobs/{job_id}/{action}")
     def act(job_id: int, action: str):

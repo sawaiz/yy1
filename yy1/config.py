@@ -26,12 +26,18 @@ class Feeder:
     pitch_x: float = 0.0
     pitch_y: float = 0.0
     surface: float = 0.0
+    width: float = 8.0        # tape: the widest that fits
     hole_x: float | None = None   # tape: sprocket hole for the needle; None = at the part, as in the simulator
     hole_y: float | None = None
 
     @property
     def hole(self):
         return (self.x if self.hole_x is None else self.hole_x, self.y if self.hole_y is None else self.hole_y)
+
+
+# These slots are 15 to 19 mm apart instead of 12, so they should take 12 mm tape. Worked out from the positions in
+# NeoDen's calibration: the manual gives no widths. NOT tried with a real tape.
+WIDE_SLOTS = (19, 20, 21, 22, 44, 45, 46, 47)
 
 
 def default_feeders():
@@ -41,6 +47,8 @@ def default_feeders():
         feeders[slot] = Feeder("tape", 20, 20 + 12 * (slot - 1), 0, 4, "L")
     for slot in range(27, 53):
         feeders[slot] = Feeder("tape", 300, 20 + 12 * (slot - 27), 180, -4, "R")
+    for slot in WIDE_SLOTS:
+        feeders[slot].width = 12.0
     feeders[53] = Feeder("grid", 100, 20, columns=6, rows=1, pitch_x=15, pitch_y=15)
     return feeders
 
@@ -50,6 +58,7 @@ class Config:
     calibrated: bool = False
     x_max: float = 364.0
     y_max: float = 368.0
+    park: tuple = (0.0, 360.0)    # where the head waits after homing: at the back, clear of the board
     z_max: float = 20.3
     feed_xy: float = 3000.0       # mm/min; SETUP.md advises starting here
     feed_z: float = 1500.0

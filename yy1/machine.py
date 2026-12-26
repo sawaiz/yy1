@@ -74,7 +74,7 @@ SQUARE = {"x": 0.0, "y": 0.0, "turn": 0.0, "marks": 0, "error": 0.0}
 ARC_STEP = 3.5                   # mm between looks along the arc; the camera sees 4.8 to each side
 NUDGE = 0.5                      # mm to one side, to check that a mark stays put on the bed
 HEALTH_S = 5.0                   # how often to ask the main board how it is
-BEFORE_SETUP = ("home", "jog", "_shake")      # what may run before the machine is measured, slowly
+BEFORE_SETUP = ("home", "jog", "_shake", "look_for_mark")      # what may run before the machine is measured, slowly
 JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
 
 
@@ -496,7 +496,8 @@ class Machine:
         self._send("G28", timeout=120)
         self.position = dict.fromkeys("XYZIJ", 0.0)
         self.homed = True
-        self.log("home", "homed")
+        self._travel(*self.cfg.park, 20 if self.unmeasured else 50)
+        self.log("home", "homed, head parked at the back")
         return self.status()
 
     @operation
@@ -1046,8 +1047,28 @@ class Machine:
             raise MarkError("%s moved with the camera: dirt on the lens, or the wrong camera scale" % name)
         return seen
 
+    @operation
+    def look_for_mark(self, x, y):
+        """Search about 3 mm around machine position x, y for a board mark and measure it. Nothing is lowered."""
+        finite(x=x, y=y)
+        if not self.mark_camera:
+            raise MachineError("this main-board firmware cannot read the down-camera")
+        steps, problem = (0, 3, -3), None
+        for dx, dy in sorted(((a, b) for a in steps for b in steps), key=lambda s: math.hypot(*s)):
+            if not (0 <= x + dx <= self.cfg.x_max and 0 <= y + dy <= self.cfg.y_max):
+                continue
+            try:
+                seen = self._see_mark("a mark near %.1f, %.1f" % (x, y), x + dx, y + dy)
+                sx, sy = self._find_mark("the mark near %.1f, %.1f" % (x, y), *seen)
+            except MarkError as error:
+                problem = problem or error
+                continue
+            self.log("marks", "mark found at X %.3f, Y %.3f" % (sx, sy))
+            return {"x": round(sx, 3), "y": round(sy, 3)}
+        raise problem or MachineError("that is outside the machine's reach")
+
     def _see_mark(self, name, x, y):
-        self._travel(x, y)
+        self._travel(x, y, 20 if self.unmeasured else 100)
         time.sleep(0 if self.link.simulated else self.cfg.settle_s)
         try:
             dx, dy = self.mark_camera.find_mark()

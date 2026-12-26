@@ -4,28 +4,14 @@ __pycache__/
 firmware/build/
 .DS_Store
 
-# Not published: photos that show a private room
+# Holds the photos a second time: build it with model/build_viewer.py
 model/viewer.html
-docs/images/yy1-1645-front-left-high.jpg
-docs/images/yy1-1645-front-left-low.jpg
-docs/images/yy1-1645-head-front.jpg
-docs/images/yy1-1645-head-top.jpg
-docs/images/yy1-1645-right-feeders.jpg
-docs/images/yy1-1645-right-rear.jpg
 # Third-party photo: linked, not copied
 docs/images/published-main-board-mdepx.jpg
 
 # Working copies made by tools/stock
 tools/stock/fw.bin
 tools/stock/d.pkl
-docs/images/yy1-1645-debug-probe.jpg
-docs/images/yy1-1645-up-camera-side.jpg
-docs/images/yy1-1645-up-camera-board.jpg
-docs/images/yy1-1645-head-over-up-camera.jpg
-docs/images/yy1-1645-main-display-back.jpg
-docs/images/yy1-1645-camera-screens-low.jpg
-docs/images/yy1-1645-camera-screens-back.jpg
-docs/images/yy1-1645-camera-screens.jpg
 
 # The display's internal database: contents unknown, kept local
 backup/display-*/nor-database.bin

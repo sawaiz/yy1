@@ -214,3 +214,19 @@ def test_marks_in_the_file_and_over_the_network(make_rig):
         assert client.post(url, json={"marks": CORNERS}).json()["marks"] == [list(m) for m in CORNERS]
         assert client.post(url, json={"marks": [[3, 3], [4, 4]]}).status_code == 409
         assert client.post(url, json={"marks": CORNERS + CORNERS}).status_code == 422
+
+
+@pytest.mark.parametrize("measured", (True, False))
+def test_one_mark_can_be_measured_alone(make_rig, monkeypatch, measured):
+    rig = crooked(make_rig, turn=0, marks=[(20, 30)])
+    m, (ox, oy) = rig.machine, rig.cfg.board_origin
+    monkeypatch.setattr(type(m), "unmeasured", property(lambda self: not measured))
+    sent, real = [], m.link.command
+    monkeypatch.setattr(m.link, "command", lambda line, *a, **k: (sent.append(line), real(line, *a, **k))[1])
+    for off in ((0, 0), (2.5, -3), (6, 0)):                        # the last one starts out of view
+        found = m.look_for_mark(ox + 20 + off[0], oy + 30 + off[1])
+        assert math.dist((found["x"], found["y"]), rig.world.on_bed(20, 30)) < .02
+    speeds = {float(s.split("F")[1].split()[0]) for s in sent if s.startswith("G0")}
+    assert max(speeds) <= m.cfg.feed_xy * (1 if measured else .2) and not [s for s in sent if "Z" in s and s.startswith("G0")]
+    with pytest.raises(MarkError, match="can't see"):
+        m.look_for_mark(ox + 60, oy + 60)

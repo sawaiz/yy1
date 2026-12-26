@@ -1,4 +1,6 @@
 """Run placement files in the background, one at a time."""
+import csv
+import io
 import itertools
 import re
 import threading
@@ -340,6 +342,43 @@ class JobRunner:
             job.file.marks, job.board = marks, None
         self._save(job)
         self.machine.log("job", "job %d has %d board marks" % (job.id, len(marks)))
+        return job
+
+    def move_slot(self, job_id, old, new):
+        """Take a part from another tape slot. Only for a job that is not running."""
+        job, cfg = self.get(job_id), self.machine.cfg
+        with self._lock:
+            if job.unsaved:
+                raise MachineError("Retry save first")
+            if job.state not in ("ready", "paused"):
+                raise MachineError("job %d is %s" % (job.id, job.state))
+            used = {p.feeder for p in job.file.placements if not p.skip}
+            if old not in used:
+                raise MachineError("the job doesn't use slot %s" % old)
+            if new in used:
+                raise MachineError("the job already uses slot %s" % new)
+            a, b = cfg.feeders[old], cfg.feeders.get(new)
+            if not b or a.kind != "tape" or b.kind != "tape":
+                raise MachineError("both have to be tape slots")
+            self.machine.slot_measured(new)
+            if a.surface != b.surface:
+                raise MachineError("slot %d has another height: import the job again with that slot" % new)
+            rows = list(csv.reader(io.StringIO(job.text.lstrip("\ufeff"))))
+            start = next(i for i, r in enumerate(rows) if r and r[0].strip() == "Designator")
+            for r in rows[start + 1:]:
+                if len(r) >= 13 and float(r[7]) == old:
+                    r[7] = str(new)
+            out = io.StringIO()
+            csv.writer(out, lineterminator="\n").writerows(rows)
+            parsed = parse(out.getvalue())
+            parsed.marks = job.file.marks           # they may have been changed since
+            self._check(parsed)
+            same = job.surfaces is not None and job.surfaces == self._surfaces(job.file)
+            job.text, job.file = out.getvalue(), parsed
+            if same:
+                job.surfaces = self._surfaces(parsed)
+        self._save(job)
+        self.machine.log("job", "job %d now takes slot %d instead of %d" % (job.id, new, old))
         return job
 
     def current(self):

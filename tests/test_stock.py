@@ -72,7 +72,7 @@ def test_putting_a_part_back_gives_it_back(make_rig):
 
 def test_old_list_without_counts_still_loads(tmp_path):
     (tmp_path / "l.json").write_text('{"5": {"part": "10k", "footprint": "0402"}}')
-    assert Loading(CFG, tmp_path / "l.json").loaded == {5: {"part": "10k", "footprint": "0402", "left": None}}
+    assert Loading(CFG, tmp_path / "l.json").loaded == {5: {"part": "10k", "footprint": "0402", "left": None, "note": "", "tape": None}}
 
 
 def test_every_part_is_measured_and_kept(make_rig, tmp_path):

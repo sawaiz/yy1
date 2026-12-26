@@ -32,8 +32,8 @@ def test_basic_moves_work_slowly(rig):
     m.arm_by_person("test")
     m.home()
     m.jog("x", 10)
-    m.jog("y", 10)
-    assert m.position["X"] == 10 and m.position["Y"] == 10 and max(feeds(rig, "X")) <= 600
+    m.jog("y", -10)
+    assert m.position["X"] == 10 and m.position["Y"] == 350 and max(feeds(rig, "X")) <= 600
     m.jog("down1", 1)
     with pytest.raises(MachineError, match="1 mm at most"):
         m.jog("down1", 1.5)

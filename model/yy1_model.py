@@ -164,18 +164,20 @@ plate = [(-196, 128), (-190, 120), (-190, 109), (-168, 109), (-168, 120), (-163,
 plate += [(-179.6 + 16 * math.cos(a), 175 + 16 * math.sin(a)) for a in [math.pi * i / 12 for i in range(1, 12)]] + [(-195.6, 176)]
 prism("name plate", plate, "y", 359, 361, "black", g)
 box("head body", -201, -152, 361, 420, 100, 172, "black", g, "single")
-for n, x in (("1", -191), ("2", -170.5)):
+# nozzle, needle and camera spacing are NeoDen's own calibration; disc and cup sizes come from a photo scaled by it
+for n, x, disc, cup in (("1", -191.5, 9.5, 0), ("2", -170.5, 6.25, 3.95)):
     box("nozzle motor " + n, x - 9.5, x + 9.5, 364, 392, 74, 105, "black", g, "single")
     cyl("nozzle " + n, "z", (x, 377), 4, 56, 74, "steel", g, "single")
-    cyl("nozzle tip " + n, "z", (x, 377), 1.2, 44, 56, "dark", g, "estimate")
-    cyl("backlight disc " + n, "z", (x, 377), 7 if n == "1" else 16, 52, 54, "black", g, "single")
+    cyl("nozzle tip " + n, "z", (x, 377), 2.4 if cup else 1.2, 40, 56, "dark", g, "estimate")
+    if cup: cyl("nozzle cup " + n, "z", (x, 377), cup, 40, 44, "dark", g, "single")
+    cyl("backlight disc " + n, "z", (x, 377), disc, 49, 50.5, "black", g, "single")
 for x in (-202.3, -156.4): box(f"vacuum readout {x}", x - 8, x + 8, 357, 365, 161, 173, "white", g)
 box("down camera board", -158, -132, 360, 386, 98, 102, "dark", g, "single")
-cyl("down camera lens", "z", (-146, 374), 6, 66, 98, "black", g, "estimate")
-box("down camera light", -160, -138, 362, 384, 62, 68, "white", g, "single")
+cyl("down camera lens", "z", (-154, 376.3), 6, 66, 98, "black", g, "estimate")
+box("down camera light", -164, -144, 366, 387, 62, 68, "white", g, "single")
 for x, y in ((-156, 364), (-142, 364)): cyl(f"camera spacer {x}", "z", (x, y), 1.8, 68, 98, "brass", g, "single")
 box("cable bracket", -148, -122, 378, 382, 127, 184, "black", g, "single")
-box("peel needle", -207, -204, 372, 376, 48, 100, "dark", g, "estimate")
+box("peel needle", -208.2, -205.8, 375, 379, 48, 100, "dark", g, "estimate")
 box("box behind head", -205, -160, 398, 440, 0, 32, "black", g, "single")
 tube("hose", [(-124, 385, 184), (-105, 420, 262), (-33, 450, 283), (90, 455, 272), (147, 455, 190), (149, 455, 110), (154, 482, 30), (155, 492, -30), (150, 488, -62)], 9, "hose", g, "single")
 for i, (x0, x1) in enumerate(((-200, -172), (-192, -160), (-183, -150))):
@@ -184,20 +186,22 @@ for i, (x0, x1) in enumerate(((-200, -172), (-192, -160), (-183, -150))):
 # ---- feeders. Slot pitch is about 11.9 mm
 g = "Feeders"
 TOP = 21.0
-def bank(name, s, y0, y1, first, count):
+# Recesses sit at NeoDen's stored pick positions (docs/STOCK_SETTINGS.md), so wide slots are wide. Never set up: 24-29, 51, 52.
+def bank(name, s, y0, y1, picks):
     X = lambda a, b: sorted((s * a, s * b))
     box(name + " base", *X(111, 246), y0, y1, 0, TOP - 7, "dark", g)
-    p = (y1 - y0) / count
     for a, b, n in ((111, 121, "label edge"), (153, 195.5, "centre")): box(f"{name} {n}", *X(a, b), y0, y1, TOP - 7, TOP, "dark", g)
     box(name + " outer edge", *X(236, 246), y0, y1, TOP - 7, TOP, "dark", g)
-    for i in range(count + 1):
-        y = y0 + p * i; w = 1.6
+    ys = [p + 10.1 for p in picks]          # firmware to model
+    edges = [y0] + [(a + b) / 2 for a, b in zip(ys, ys[1:])] + [min(y1, ys[-1] + 6)]
+    for i, y in enumerate(edges):
         for a, b in ((121, 153), (195.5, 236)):
-            box(f"{name} rib {i} {a}", *X(a, b), max(y0, y - w), min(y1, y + w), TOP - 7, TOP, "dark", g)
-bank("slots 1-13", -1, 33.5, 199, 1, 13)
-bank("slots 14-26", -1, 232, 399, 14, 13)
-bank("slots 30-39", 1, 68, 193, 30, 10)
-bank("slots 40-50", 1, 222, 388, 40, 13)
+            box(f"{name} rib {i} {a}", *X(a, b), max(y0, y - 1.6), min(y1, y + 1.6), TOP - 7, TOP, "dark", g)
+    if y1 - edges[-1] > 3: box(name + " end", *X(111, 246), edges[-1], y1, TOP - 7, TOP, "dark", g)
+bank("slots 1-13", -1, 31.4, 199, [27.3, 39.1, 52.3, 63.3, 75.6, 87.6, 99.3, 111.3, 122.9, 135.3, 147.6, 159.6, 171.4])
+bank("slots 14-26", -1, 225.5, 399, [221.7, 233.6, 245.6, 258, 273.7, 288.3, 304.8, 320.4, 338.6, 353])
+bank("slots 30-39", 1, 70.6, 193, [66.5, 78.5, 90.5, 102.5, 114.5, 126.5, 138.5, 150.5, 161.8, 174.5])
+bank("slots 40-50", 1, 228.7, 388, [224.7, 236, 248, 259.2, 275.5, 294.9, 313.6, 329.7, 343.9, 356, 368.1])
 box("left strip holder", -111, -91.5, 105, 412, 0, 21, "black", g)
 box("right strip holder back", 95, 108, 288, 396, 0, 20, "black", g, "single")
 box("stick feeder base", 111.5, 226, 21, 62, 0, 14, "grey", g)
@@ -223,9 +227,27 @@ box("pink tray 1x6", -100, -4, 163, 178, 22, 27.5, "pink", g, "single")
 prism("pink tray 2x3", [(-98, 264), (-47, 266.5), (-47.5, 296.5), (-102, 292)], "z", 0, 6, "pink", g)
 for x, y in ((70, 346), (74, 310)):
     box(f"needle station {y}", x - 7, x + 11, y - 8, y + 8, 0, 9, "black", g, "single"); cyl(f"needle station pin {y}", "z", (x + 2, y), 1.5, 9, 24, "black", g, "single")
-box("nozzle station base", -182, -109, 11, 20, 0, 5, "ivory", g)
-for x0, x1 in ((-179, -160), (-139, -109)): box(f"nozzle station post {x0}", x0, x1, 20, 33, 0, 29, "ivory", g)
-for x in (-155.1, -109.5): cyl(f"nozzle station screw {x}", "z", (x, 15.8), 2.6, 5, 9, "steel", g)
+# Nozzle station, solved from three close photos and scaled by the 30 and 17.5 mm between places in NeoDen's firmware.
+# hx, hy: nozzle centre of place 1. Good to about 1 mm; heights about 1.5 mm.
+hx, hy = -173.2, 19.7
+hy0, hy1, base, top, r = hy - 6.8, hy + 8.8, 8.8, 25.7, 3.0
+prism("nozzle station base", [(hx - 15.3, hy0 + 3), (hx - 12, hy0), (hx + 58, hy0), (hx + 61, hy0 + 3), (hx + 61, hy0 + 9), (hx + 56, hy1), (hx - 11, hy1), (hx - 15.3, hy0 + 11)], "z", 0, base, "ivory", g, "measured")
+def lips(n, x0, x1, slots, z0, z1):     # a plate with a slot open to one side for each nozzle
+    pts = [(x0, hy0), (x1, hy0)]
+    for c, side in slots:
+        arc = [(hx + c + side * r * math.cos(a) * -1, hy + side * r * math.sin(a)) for a in [math.pi * (k / 10 - .5) for k in range(11)]]
+        pts += [(x1 if side > 0 else x0, arc[0][1])] + arc + [(x1 if side > 0 else x0, arc[-1][1])] if side > 0 else []
+        left = arc if side < 0 else None
+    pts += [(x1, hy1), (x0, hy1)]
+    if slots and slots[-1][1] < 0: pts += [(x0, left[0][1])] + left + [(x0, left[-1][1])]
+    prism(n, pts, "z", z0, z1, "ivory", g, "measured")
+for n, a, b, slots in (("1", -8.2, 7.1, [(0, 1)]), ("2 and 3", 22.4, 56.4, [(47.5, 1), (30, -1)])):
+    lips(f"nozzle station top plate {n}", hx + a, hx + b, slots, top - 2.5, top)
+    lips(f"nozzle station lower lip {n}", hx + a, hx + b, slots, top - 8, top - 5.5)
+    for y0, y1 in ((hy0, hy0 + 1.8), (hy1 - 1.8, hy1)): box(f"nozzle station wall {n} {y0:.0f}", hx + a, hx + b, y0, y1, base, top - 8, "ivory", g, "measured")
+box("nozzle station back wall 1", hx - 8.2, hx - 3.6, hy0, hy1, base, top - 2.5, "ivory", g, "measured")
+box("nozzle station middle wall", hx + 34, hx + 43.9, hy0, hy1, base, top - 2.5, "ivory", g, "measured")
+for x, y, z in ((-12.7, hy - 1.9, base), (14.8, hy + .9, base - 1.5), (59.1, hy - 3, base)): cyl(f"nozzle station screw {x}", "z", (hx + x, y), 2.6, z, z + 1.6, "steel", g, "measured")
 
 g = "Up camera"
 box("up camera housing", -180, -141, 200, 230, 0, 19, "black", g)

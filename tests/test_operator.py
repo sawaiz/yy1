@@ -145,7 +145,7 @@ def test_preview_and_rejection_history(make_rig):
         job = app.state.jobs.load("A", EXAMPLE)
         d = c.get("/api/jobs/1").json()
         assert d["placements"][3]["skip"] and d["placements"][4]["pin1"] == [-5,4]
-        assert d["placements"][0]["pin1"] is None and not any(rig.board.pos.values())
+        assert d["placements"][0]["pin1"] is None and not any(v for k, v in rig.board.pos.items() if k != "Y") and rig.board.pos["Y"] == rig.cfg.park[1]
         confirm_example(app.state.loading)
         rig.world.up_view = lambda t,s: s if s[2]<5 else ("NONE" if t == 140 else s[:2]+[7,7]+s[4:])
         for _ in range(2):

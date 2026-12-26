@@ -134,7 +134,7 @@ def test_loading_survives_a_restart(tmp_path, make_rig):
     from yy1.loading import Loading
     rig = make_rig()
     Loading(rig.cfg, tmp_path / "l.json").set(5, "10k", "0402")
-    assert Loading(rig.cfg, tmp_path / "l.json").loaded == {5: {"part": "10k", "footprint": "0402", "left": None}}
+    assert Loading(rig.cfg, tmp_path / "l.json").loaded == {5: {"part": "10k", "footprint": "0402", "left": None, "note": "", "tape": None}}
 
 
 def test_only_people_vouch_for_nozzles(make_rig):

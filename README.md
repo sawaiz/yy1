@@ -32,7 +32,8 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Live text on NeoDen's job list page | Works on the real screen, from a test tool |
 | Our own touchscreen pages | [Loaded and working on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display), driving a simulated machine. The 0.9 pages are loaded and linked to the real one, not yet checked by touch |
 | Automatic nozzle changes | [Built](docs/NOZZLE_CHANGE.md), tried only in simulation |
-| Loading page: which part goes in which slot | Works in simulation. No feeder tried on the machine yet |
+| Loading page: which part goes in which slot | [Suggests a free slot, draws the part in its tape, shows how to fit it](docs/LOADING.md). Works in simulation. No feeder tried on the machine yet |
+| First board in 3D | [Step-through in the browser](docs/FIRST_BOARD.md), at `/guide` on the YY1 |
 | Pi mount | [Designed](#3d-models-and-printed-parts) and printed |
 | Down-camera (board marks), Wi-Fi inside the display | Not built |
 
@@ -216,6 +217,7 @@ during a pause in the print.
 |---|---|---|
 | **Pi mount** | [View in 3D](hardware/pi-mount/pi-mount.stl) · [STEP](hardware/pi-mount/pi-mount.step) · [Core One print file](hardware/pi-mount/pi-mount_0.4n_0.2mm_PETG_COREONE_27m.bgcode) · [Guide](hardware/pi-mount/README.md) | Not fitted yet |
 | **Mount, Pi and board together** | [STEP](hardware/pi-mount/pi-mount-assembly.step) | No collisions in CAD |
+| **STM8 tray** | [View in 3D](hardware/chip-tray/chip-tray.stl) · [STEP](hardware/chip-tray/chip-tray.step) · [Core One print file](hardware/chip-tray/chip-tray_0.4n_0.2mm_PETG_COREONE_38m.bgcode) · [Guide](hardware/chip-tray/README.md) | Not printed yet |
 | **Nozzle gauge**, to size a larger nozzle holder | [View in 3D](hardware/nozzle-gauge/nozzle-gauge.stl) · [STEP](hardware/nozzle-gauge/nozzle-gauge.step) · [Guide](hardware/nozzle-gauge/README.md) | Not printed yet |
 | **Main board `TY309`** | [STEP](hardware/reference/yy1-main-board.step) | From a photo, about ±0.5 mm; heights are typical values |
 | **Pi Zero W** | [STEP](hardware/reference/pi-zero-w.step) | From Raspberry Pi's drawing |
@@ -321,6 +323,7 @@ The test uses simulated API responses at mobile and desktop widths and checks th
 | [ELECTRONICS.md](docs/ELECTRONICS.md) | Every part on the main board, compared with both firmwares |
 | [JOBS.md](docs/JOBS.md) | KiCad files, restarts, part counts and measurements |
 | [PI_SETUP.md](docs/PI_SETUP.md) | Setting up the Raspberry Pi |
+| [LOADING.md](docs/LOADING.md) | Loading tapes: slots, tape details, steps |
 | [MODEL.md](docs/MODEL.md) | The 3D model and its accuracy |
 | [PARTS.md](docs/PARTS.md) | Parts matched to real products, and photos still needed |
 | [DISPLAY.md](docs/DISPLAY.md) | Our own touchscreen pages, the backup, and Wi-Fi in the display case |

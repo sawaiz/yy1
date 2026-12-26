@@ -1,0 +1,704 @@
+{
+ "commands": [
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     0,
+     0,
+     0
+    ],
+    "length": 96.0,
+    "width": 15.0,
+    "height": 20.4,
+    "name": "Block",
+    "body_name": "Chip tray"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      0,
+      0,
+      10.2
+     ],
+     [
+      0,
+      15.0,
+      10.2
+     ],
+     [
+      96.0,
+      0,
+      10.2
+     ],
+     [
+      96.0,
+      15.0,
+      10.2
+     ]
+    ],
+    "radius": 1.5,
+    "name": "Corners"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     8.3,
+     5.3,
+     20.0
+    ],
+    "length": 4.4,
+    "width": 4.4,
+    "height": 1.4,
+    "name": "Pocket 1"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     9.5,
+     3.0,
+     20.0
+    ],
+    "length": 2,
+    "width": 9,
+    "height": 1.4,
+    "name": "Tweezer groove 1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     8.3,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     8.3,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     12.7,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     12.7,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     6.5,
+     11.5,
+     20.0
+    ],
+    "diameter": 1.4,
+    "height": 1.4,
+    "name": "Pin 1 dot 1"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     23.3,
+     5.3,
+     20.0
+    ],
+    "length": 4.4,
+    "width": 4.4,
+    "height": 1.4,
+    "name": "Pocket 2"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     24.5,
+     3.0,
+     20.0
+    ],
+    "length": 2,
+    "width": 9,
+    "height": 1.4,
+    "name": "Tweezer groove 2"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     23.3,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     23.3,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     27.7,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     27.7,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     21.5,
+     11.5,
+     20.0
+    ],
+    "diameter": 1.4,
+    "height": 1.4,
+    "name": "Pin 1 dot 2"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     38.3,
+     5.3,
+     20.0
+    ],
+    "length": 4.4,
+    "width": 4.4,
+    "height": 1.4,
+    "name": "Pocket 3"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     39.5,
+     3.0,
+     20.0
+    ],
+    "length": 2,
+    "width": 9,
+    "height": 1.4,
+    "name": "Tweezer groove 3"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     38.3,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     38.3,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     42.7,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     42.7,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     36.5,
+     11.5,
+     20.0
+    ],
+    "diameter": 1.4,
+    "height": 1.4,
+    "name": "Pin 1 dot 3"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     53.3,
+     5.3,
+     20.0
+    ],
+    "length": 4.4,
+    "width": 4.4,
+    "height": 1.4,
+    "name": "Pocket 4"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     54.5,
+     3.0,
+     20.0
+    ],
+    "length": 2,
+    "width": 9,
+    "height": 1.4,
+    "name": "Tweezer groove 4"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     53.3,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     53.3,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     57.7,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     57.7,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     51.5,
+     11.5,
+     20.0
+    ],
+    "diameter": 1.4,
+    "height": 1.4,
+    "name": "Pin 1 dot 4"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     68.3,
+     5.3,
+     20.0
+    ],
+    "length": 4.4,
+    "width": 4.4,
+    "height": 1.4,
+    "name": "Pocket 5"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     69.5,
+     3.0,
+     20.0
+    ],
+    "length": 2,
+    "width": 9,
+    "height": 1.4,
+    "name": "Tweezer groove 5"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     68.3,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     68.3,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     72.7,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     72.7,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     66.5,
+     11.5,
+     20.0
+    ],
+    "diameter": 1.4,
+    "height": 1.4,
+    "name": "Pin 1 dot 5"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     83.3,
+     5.3,
+     20.0
+    ],
+    "length": 4.4,
+    "width": 4.4,
+    "height": 1.4,
+    "name": "Pocket 6"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "operation": "cut",
+    "corner": [
+     84.5,
+     3.0,
+     20.0
+    ],
+    "length": 2,
+    "width": 9,
+    "height": 1.4,
+    "name": "Tweezer groove 6"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     83.3,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     83.3,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     87.7,
+     5.3,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     87.7,
+     9.7,
+     20.0
+    ],
+    "diameter": 1.0,
+    "height": 1.4,
+    "name": "Corner relief"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     81.5,
+     11.5,
+     20.0
+    ],
+    "diameter": 1.4,
+    "height": 1.4,
+    "name": "Pin 1 dot 6"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     6,
+     7.5,
+     -1
+    ],
+    "diameter": 5.2,
+    "height": 4.2,
+    "name": "Magnet hole"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     34,
+     7.5,
+     -1
+    ],
+    "diameter": 5.2,
+    "height": 4.2,
+    "name": "Magnet hole"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     62,
+     7.5,
+     -1
+    ],
+    "diameter": 5.2,
+    "height": 4.2,
+    "name": "Magnet hole"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "operation": "cut",
+    "base": [
+     90,
+     7.5,
+     -1
+    ],
+    "diameter": 5.2,
+    "height": 4.2,
+    "name": "Magnet hole"
+   }
+  }
+ ]
+}
