@@ -83,7 +83,7 @@ flowchart TB
     F <-->|serial| U["Up-camera"]
     F <-->|serial| D["Down-camera"]
     F <-->|serial| T["Touchscreen"]
-    F ~~~ X["&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+    D ~~~ X["&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
     style X fill:none,stroke:none
 ```
 
