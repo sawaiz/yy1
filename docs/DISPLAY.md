@@ -113,9 +113,30 @@ A control console: black, thin lines, dark green for the main action and for pro
 | The earlier light pages | 47 of 47 buttons and a 12-step job by simulated touch. With a real finger the buttons worked, but **holding to arm did not**, so it is gone |
 | **These pages** | **Not on the display yet.** Built, checked against DWIN's formats, and run with a simulated display |
 
+### PCB maps from KiCad
+
+**Machine → PCB map** opens a fixed front view on page 51. The installed map stays the same when you change jobs. Check the board name and revision. The header still shows the live machine state and job banner. Viewing the map sends no motion commands.
+
+![HALO-90 touchscreen preview](images/halo-90-0v6-screen.jpg)
+
+The [generator](../tools/screens/pcb_page.py) uses KiCad CLI to plot the front mask openings, silk and routed outline. Use one output folder per board. It needs the matching 0.9 console files from `build.py`, the original display backup and the same rendering dependencies as the console. On Chimera use KiCad 10 and the Python packages numpy, opencv-python and resvg-py. Pass the path to `kicad-cli.exe` with `--cli` if needed.
+
+    python tools/screens/pcb_page.py board.kicad_pcb backup/display-20261225 firmware/build/pages firmware/build/my-board
+
+For HALO-90, export the board revision that matches the photographed parts. From the repository root, with the neighbouring openKolibri checkout, run
+
+    git -C ../openKolibri/halo-90 show a6b5b95:pcb/halo-90.kicad_pcb > firmware/build/halo.kicad_pcb
+    python tools/screens/pcb_page.py firmware/build/halo.kicad_pcb backup/display-20261225 firmware/build/pages firmware/build/halo-pages --fixture examples/halo-90-0v6/screen.json
+
+The [fixture profile](../examples/halo-90-0v6/screen.json) checks the source hash and plotted dimensions. Carrier points use millimetres from the lower left, positive Y toward the rear. The PCB centre is the centre of its bounding box including the tab. The four tooling holes and H1 drill use offsets from the ring centre. The clipping path follows the KiCad edge arcs in plot coordinates, positive Y down.
+
+Cyan targets come from the four FID rows in [the position file](../examples/halo-90-0v6/kicad-positions.csv). The four amber circles show [photo estimates](REAL_TESTS.md#outer-holes-of-the-carrier) transformed through the measured ring position and angle. The rail and clamp show how to seat the board. Neither the holder drawing nor the hole estimates supply motion coordinates.
+
+Review `preview.jpg` before using the [display installation procedure](#new-screen-pages-without-opening-the-display). The complete output folder is the PAGES argument to `tools/bench/screen_install.py`. The ZIP must first be extracted. Installation writes display flash. Keep the original backup and previous console package for restoration. The new page has been tested in simulation only.
+
 ### How it works
 
-- **Pages** 40 to 50, with their pressed looks as pictures 60 to 70. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
+- **Pages** 40 to 51. Pages 40 to 50 use pictures 60 to 70 for pressed controls. The PCB map reuses picture 51 while a key is down. Pictures go in files 57 to 59 and icons in 61, all blank from the factory. Writing
   `5A00 0039` to register `0xDE` selects our pictures; `5A00 0020` selects NeoDen's. After a power cycle the display uses NeoDen's again.
 - **Page version** lives in the last eight bytes of file 59, after the picture data. The Pi reads this marker each time it takes the display. The marker identifies the page release. It cannot detect damage to an individual font, button or field file.
 - **Fields and buttons** are added to files 14 and 13. All of NeoDen's entries stay as they were. The display reads these two files only when it
@@ -180,7 +201,7 @@ serial even with damaged pages, because its own system is separate, but that has
 | Any layout, colours, labels, icons | Yes. A page picture is 40 to 100 KB, about 5 to 10 s to load |
 | Live text, numbers, bars, maps, outlines, curves | Yes |
 | Buttons, number and text entry, sliders, popups | Yes. Buttons are tested, the others are used by NeoDen's pages |
-| Room | Eleven pages with pressed looks fill about 90% of files 57 to 59, the icons 84% of file 61, and the letters up to 84% of files 18 to 21. More fits in blank files or if NeoDen pages are given up |
+| Room | The twelve pages with the HALO-90 map fill about 99% of files 57 to 59, the icons 84% of file 61, and the letters up to 84% of files 18 to 21. More fits in blank files or if NeoDen pages are given up |
 | A small camera picture | Probably: the display can show a JPEG from its memory. A 20 KB one takes about 2 s at 115200 baud, 0.3 s at 806400. Not tried |
 | Live video | No |
 

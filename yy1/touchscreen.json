@@ -1,5 +1,6 @@
 {
  "pages": {
+  "pcb": 51,
   "setup": 49,
   "queue": 50,
   "job": 40,
@@ -65,7 +66,8 @@
   "50": "set_+10",
   "51": "set_prev",
   "52": "set_next",
-  "53": "set_save"
+  "53": "set_save",
+  "54": "tab_pcb"
  },
  "key_address": 12032,
  "library": 57,

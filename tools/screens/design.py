@@ -15,8 +15,8 @@ WHITE, SOFT, GREEN, BRIGHT = "#f4f7f5", "#a3aea8", "#17653a", "#58c486"
 RED, AMBER, WAITING = "#9c1f1f", "#f0a630", "#5a655f"
 SMALLEST = 72
 JOB, LOAD, MOVE, MACHINE, EMPTY, PROBLEM, STOPPED, START, SHAKE = range(40, 49)
-SETUP, QUEUE = 49, 50
-PAGES = {"setup": SETUP, "queue": QUEUE, "job": JOB, "load": LOAD, "move": MOVE, "machine": MACHINE, "empty": EMPTY, "problem": PROBLEM, "stopped": STOPPED, "start": START, "shake": SHAKE}
+SETUP, QUEUE, PCB = 49, 50, 51
+PAGES = {"pcb": PCB, "setup": SETUP, "queue": QUEUE, "job": JOB, "load": LOAD, "move": MOVE, "machine": MACHINE, "empty": EMPTY, "problem": PROBLEM, "stopped": STOPPED, "start": START, "shake": SHAKE}
 PRESSED = 20                    # the pressed look of page 40 is picture 60, and so on
 ICON_FILE = 61
 BIG_FILE = 18                   # large figures
@@ -30,6 +30,7 @@ KEY_NAMES = ["", "stop", "arm", "main", "skip", "previous", "loaded", "discard",
 ADJUST = ("-10", "-1", "-0.1", "-0.01", "+0.01", "+0.1", "+1", "+10")
 KEY_NAMES += ["tab_setup", "tab_queue", "queue_prev", "queue_next", "queue_choose"]
 KEY_NAMES += ["set_" + k for k in (*ADJUST, "prev", "next", "save")]
+KEY_NAMES.append("tab_pcb")
 KEY = {n: i for i, n in enumerate(KEY_NAMES) if n}
 ART = {
     "play": '<path d="M7 4l13 8-13 8z" fill="C" stroke="none"/>', "pause": '<path d="M8 5v14M16 5v14" stroke-width="4"/>',
@@ -148,7 +149,7 @@ class Page:
         self.up.append(normal)
         self.down.append(pressed)
         self.areas.append((x, y, w, h, key))
-        self.touch.append(struct.pack(">8H", self.number, x, y, x + w, y + h, page if page else 0xFF00, self.number + PRESSED, 0xFE05)
+        self.touch.append(struct.pack(">8H", self.number, x, y, x + w, y + h, page if page else 0xFF00, self.number if self.number == PCB else self.number + PRESSED, 0xFE05)
                           + b"\xfe" + struct.pack(">HBH", KEYS, 0, KEY[key]) + bytes(10))
 
     def button(self, key, x, y, w, h, text, symbol=None, fill=RAISED, size=26, page=None):
@@ -190,7 +191,7 @@ class Page:
         return svg("".join(self.back + (self.down if pressed else self.up)))
 
 
-def design():
+def design(pcb=None):
     d = Design()
 
     p = Page(d, JOB)
@@ -266,10 +267,11 @@ def design():
     p.back.append(label(138, 380, "An agent can work only while the YY1 is armed.", 22, SOFT) + label(138, 410, "It can never arm it.", 22, SOFT))
     p.switch("agent", 714, 314, 286, 100, onoff(286, 100, "Agent"))
     p.line(114, 440, 910, 2)
-    p.button("home", 138, 480, 208, 100, "Home", "home", GREEN)
-    p.button("tab_setup", 358, 480, 168, 100, "Setup", page=SETUP)
-    p.button("tab_queue", 538, 480, 164, 100, "Queue", page=QUEUE)
-    p.button("tab_shake", 714, 480, 286, 100, "Shake test", "next", page=SHAKE)
+    p.button("home", 138, 480, 158, 100, "Home", "home", GREEN)
+    p.button("tab_setup", 308, 480, 140, 100, "Setup", page=SETUP)
+    p.button("tab_queue", 460, 480, 138, 100, "Queue", page=QUEUE)
+    p.button("tab_pcb", 610, 480, 172, 100, "PCB map", page=PCB)
+    p.button("tab_shake", 794, 480, 206, 100, "Shake test", "next", page=SHAKE)
 
     p = Page(d, EMPTY, JOB)
     p.back.append(label(138, 180, "No job yet", 56, WHITE, 500) + label(138, 236, "Send a placement file from your phone or computer:", 26, SOFT))
@@ -350,6 +352,8 @@ def design():
     p.button("queue_prev", 138, 480, 190, 96, "Back")
     p.button("queue_next", 342, 480, 210, 96, "Next job")
     p.button("queue_choose", 566, 480, 434, 96, "Run next", "check", GREEN)
+    p = Page(d, PCB, MACHINE)
+    p.back.append(pcb or label(138, 180, "No PCB map installed", 40))
     return d
 
 

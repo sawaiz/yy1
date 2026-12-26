@@ -2,7 +2,7 @@
 
     python tools/screens/build.py BACKUP_FOLDER OUTPUT_FOLDER
 
-Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 50, with their pressed looks at 60 to 70. Pictures go in
+Needs opencv, numpy and rsvg-convert. Pages use numbers NeoDen leaves empty: 40 to 51, with pressed looks for the controls at 60 to 70. Pictures go in
 blank files 57 to 59, icons in blank file 61, letters in blank files 18 to 21, and entries are added after NeoDen's own in files 13 (touch) and 14 (fields). No existing
 entry is changed. Addresses are written to yy1/touchscreen.json, which the display driver reads,
 and for the start page to firmware/src/screen_map.h.
@@ -116,22 +116,50 @@ def add_fields(original, screens):
     return bytes(out)
 
 
-def build(backup):
-    d = design.design()
+def build(backup, pcb=None, base=None):
+    d = design.design(pcb)
     read = lambda n: (pathlib.Path(backup) / ("%02d.bin" % n)).read_bytes()
     pictures = {}
+    if base:
+        # Keep the installed font metrics and the JPEGs of unrelated pages.
+        from icl import pictures as unpack
+        source = (base / "library.bin").read_bytes()
+        end = 8 + int.from_bytes(source[8:12], "big")
+        if (len(source) != LIBRARY_FILES * SIZE or source[-8:] != b"YY1:0.9\0"
+                or crc16(source[8:end]) != int.from_bytes(source[6:8], "little")):
+            raise ValueError("invalid base library or wrong release")
+        pictures = {n: image for n, w, h, image in unpack(source, 0) if (w, h) == (1024, 600)}
     for p in d.pages:
-        pictures[p.number], pictures[p.number + design.PRESSED] = jpeg(p.picture()), jpeg(p.picture(True), quality=56)
-    lib = library(pictures)
-    icons = library({i: (jpeg(design.svg(body, w, h), w, h, 88), w, h) for i, (w, h, body) in enumerate(d.icons)})
+        if p.number == design.PCB:
+            continue  # static map shares the same picture while a menu key is down
+        if not base or p.number == design.MACHINE:
+            pictures[p.number], pictures[p.number + design.PRESSED] = jpeg(p.picture()), jpeg(p.picture(True), quality=56)
+        if p.number not in pictures or p.number + design.PRESSED not in pictures:
+            raise ValueError("incomplete base pages")
+    page = next(p for p in d.pages if p.number == design.PCB)
+    for quality in (87, 80, 72, 64, 56, 48):
+        pictures[design.PCB] = jpeg(page.picture(), quality=quality)
+        lib = library(pictures)
+        if len(lib) <= LIBRARY_FILES * SIZE - 8:
+            break
+    icons = (base / "icons.bin").read_bytes() if base else library({
+        i: (jpeg(design.svg(body, w, h), w, h, 88), w, h) for i, (w, h, body) in enumerate(d.icons)})
     if len(lib) > LIBRARY_FILES * SIZE or len(icons) > SIZE:
         raise ValueError("pictures don't fit: %d and %d bytes" % (len(lib), len(icons)))
     letters = {}
     for number in (design.BIG_FILE,) + design.FONT_FILES:
         glyphs = [(c, *style) for style, (file, _) in d.styles.items() if file == number for c in font.CHARS[style[0]]]
-        letters["font%d" % number] = library({k: font.letter(*g) for k, g in enumerate(glyphs)}) if glyphs else b""
+        if base:
+            letters["font%d" % number] = (base / ("font%d.bin" % number)).read_bytes()
+        else:
+            letters["font%d" % number] = library({k: font.letter(*g) for k, g in enumerate(glyphs)}) if glyphs else b""
         if len(letters["font%d" % number]) > SIZE:
             raise ValueError("letters don't fit in file %d" % number)
+    if base:
+        for name, blob in dict(icons=icons, **letters).items():
+            if (blob[:6] != b"DGUS_3" or len(blob) != int.from_bytes(blob[8:12], "big") + 8
+                    or crc16(blob[8:]) != int.from_bytes(blob[6:8], "little")):
+                raise ValueError("invalid base library: " + name)
     touch = add_touch(read(13), d.pages)
     if touch is None:
         raise ValueError("too many touch areas")
