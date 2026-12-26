@@ -260,3 +260,17 @@ Slot 13, sprocket hole to part, against the KT-0603R datasheet (EIA-481, 8 mm ta
 The rest is 0.1 mm each way, one step of the jog buttons. **NeoDen's stored holes of most other slots fit worse:** only 1, 2, 18 and 50 are within
 0.3 mm of the standard both ways, and 32 of the 45 are more than 0.5 mm off. For the wide slots this assumes 12 mm tape.
 That is why the service now works the hole out from the pickup point, and the needle waits until a person has [seen that hole](LOADING.md).
+
+## Version 0.10 (flight plan and night poster), first attempt
+
+26 December 2026, through the Pi, disarmed.
+
+| Check | Result |
+|---|---|
+| Service | Installed |
+| Main board | Written; its first 32 KB read back equal to our 0.10 file |
+| Touchscreen pictures (files 57 to 59) | Written and verified |
+| Touchscreen icons (file 61) | **The display hung at block 5 of 8.** It still answered reads, but every command register stayed pending for minutes: flash write, checksum and its own restart |
+
+It was showing our start page at the time, which draws icons from file 61. That may be the cause, but it isn't proven. The loader now restarts the
+display first, so it shows NeoDen's pages while ours are written. It writes the file with the version last, and says so if the display has hung. Only a power cycle clears that.

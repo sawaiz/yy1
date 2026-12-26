@@ -96,6 +96,8 @@ def restart(bench):
     time.sleep(3)
     bench.screen.read()
     d.speed(bench, 4)
+    if read(bench, 0x04, 2) == b"\x55\xAA\x5A\xA5":
+        raise SystemExit("the display has hung: it ignores its restart command. Switch the YY1 off and on (Pi off first), then run this again")
 
 
 class Link:
@@ -139,7 +141,9 @@ if __name__ == "__main__":
                 print("showing page", demo(bench))
             else:
                 files = check(bench, backup, True)
-                for n, data in wanted(files, pathlib.Path(args[0])).items():
+                pages = wanted(files, pathlib.Path(args[0]))
+                restart(bench)             # it then shows NeoDen's pages, so nothing on screen is drawn from the files being written
+                for n, data in pages.items():
                     print("file %d: %d blocks written, verified" % (n, write_file(bench, n, data)), flush=True)
                 restart(bench)
         finally:
