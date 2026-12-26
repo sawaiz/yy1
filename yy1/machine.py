@@ -74,7 +74,7 @@ SQUARE = {"x": 0.0, "y": 0.0, "turn": 0.0, "marks": 0, "error": 0.0}
 ARC_STEP = 3.5                   # mm between looks along the arc; the camera sees 4.8 to each side
 NUDGE = 0.5                      # mm to one side, to check that a mark stays put on the bed
 HEALTH_S = 5.0                   # how often to ask the main board how it is
-BEFORE_SETUP = ("home", "move", "jog", "_shake", "look_for_mark", "look_for_shapes")      # what may run before the machine is measured; lowering stays slow
+BEFORE_SETUP = ("home", "move", "jog", "_shake", "look_for_mark", "look_for_shapes", "look_at_slot")      # what may run before the machine is measured; lowering stays slow
 JOG_LIMITS = {"x": 10, "y": 10, "down1": 5, "down2": 5, "turn1": 90, "turn2": 90}
 
 
@@ -226,6 +226,27 @@ class Machine:
                 raise MachineError("home the machine first")
             try:
                 text = self.setup.check(slot, self.position["X"], self.position["Y"])
+            except ValueError as error:
+                raise MachineError(str(error)) from error
+        self.log("setup", text)
+        return self.setup.summary()
+
+    def correct_slot(self, slot, what):
+        """A person sees the crosshair on this slot's pick point or sprocket hole. Callers must keep agents out."""
+        self.manual_allowed()
+        self.refuse_while_shaking()
+        if what not in ("pickup", "hole"):
+            raise MachineError("correct the pickup or the hole")
+        if not self.setup:
+            raise MachineError("nothing to correct")
+        with self._lock:
+            if not self.homed:
+                raise MachineError("home the machine first")
+            if abs(self.position["Z"]) > 1e-6:
+                raise MachineError("raise the nozzles first")
+            try:
+                half = math.copysign(2, self.cfg.feeders[slot].drag) if what == "hole" and slot in self.shifted else 0
+                text = self.setup.correct(slot, what, self.position["X"] - half, self.position["Y"])
             except ValueError as error:
                 raise MachineError(str(error)) from error
         self.log("setup", text)
@@ -516,6 +537,39 @@ class Machine:
     def move(self, x, y, speed=100):
         """Point the down-looking camera at machine position x, y."""
         self._travel(x, y, speed)
+        return dict(self.position)
+
+    @operation
+    def look_at_slot(self, slot, what="pickup"):
+        """Go over a slot with everything raised, for a person to compare by eye.
+
+        pickup and hole bring the down-camera there. needle, nozzle1 and nozzle2 bring that tool over the place where it would go down.
+        """
+        if what not in ("pickup", "hole", "needle", "nozzle1", "nozzle2"):
+            raise MachineError("look at the pickup or hole, or with the needle, nozzle1 or nozzle2")
+        kind = "hole" if what in ("hole", "needle") else "pickup"
+        f = self.cfg.feeders.get(slot)
+        if not f or kind == "hole" and f.kind != "tape":
+            raise MachineError("slot %s has no %s" % (slot, "sprocket hole" if f else "position"))
+        # Before setup is finished, only setup itself knows the real places.
+        saved = self.setup.point(slot, kind) if self.setup else None
+        if not saved and self.setup and not self.link.simulated:
+            raise MachineError("slot %d has no stored position" % slot)
+        x, y = saved or (f.hole if kind == "hole" else (f.x, f.y))
+        if what in ("pickup", "hole"):
+            offset = (0, 0)
+        else:
+            values = self.setup.saved if self.setup else {}
+            name, default = ("needle_offset", self.cfg.needle_offset) if what == "needle" else ("head" + what[-1], self.cfg.nozzle_offsets[int(what[-1])])
+            offset = tuple(values.get("%s.%s" % (name, a), d) for a, d in zip("XY", default))
+        if kind == "hole" and slot in self.shifted:
+            x += math.copysign(2, f.drag)            # a 2 mm tape that is halfway: its hole is 2 mm further on
+        self._travel(x - offset[0], y - offset[1])
+        if what in ("pickup", "hole") and "shapes" in self.caps:
+            try:                                     # only for its light and close view, which the camera's screen then keeps
+                self.mark_camera.shapes(120, False)
+            except CameraError:
+                pass
         return dict(self.position)
 
     @operation

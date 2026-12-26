@@ -20,7 +20,7 @@ The square carrier, its V-cuts and marks are not in the design. About 70 x 70 mm
 ## A. Finish the setup
 
 1. Disarmed, enter the board size on the touchscreen under Machine, Setup. Measure the carrier; expect about 70 x 70.
-2. Arm and home. Check two slots with the camera (13 and 34), as in [PI_SETUP.md](PI_SETUP.md#4-install-the-control-service).
+2. Arm and home. Check two slots with the camera (13 and 34) under Move, *Check a slot*, as in [PI_SETUP.md](PI_SETUP.md#4-install-the-control-service).
 
 ## B. Prove the basics, no paste
 

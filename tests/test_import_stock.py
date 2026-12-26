@@ -122,3 +122,55 @@ def test_only_a_person_can_vouch(make_rig, setup):
         ask = lambda who: web.post("/api/setup/check", json={"slot": 4}, headers={"Authorization": "Bearer " + who})
         assert ask("agent-0123456789").status_code == 403
         assert "home the machine" in ask("person-0123456789").json()["error"]
+
+
+def test_looking_at_a_slot_and_correcting_only_that(make_rig, setup, monkeypatch):
+    enter_board(setup)
+    rig = make_rig(cfg=setup.cfg, speed=5000)
+    m = rig.machine
+    m.setup, rig.board.simulated = setup, False
+    rig.board.firmware = m.screen_version = RELEASE
+    m.arm_by_person("test")
+    m.home()
+    old = dict(setup.saved)
+    at = lambda: (m.position["X"], m.position["Y"])
+    sent, real = [], rig.board.command
+    monkeypatch.setattr(rig.board, "command", lambda line, *a, **k: (sent.append(line), real(line, *a, **k))[1])
+    m.look_at_slot(4)                                                        # works before setup is finished, from the stored numbers
+    assert at() == pytest.approx((old["4.x"], old["4.y"]))
+    m.look_at_slot(4, "hole")
+    assert at() == pytest.approx((old["4.hole_x"], old["4.hole_y"]))
+    with pytest.raises(MachineError, match="two slots first"):
+        m.correct_slot(4, "hole")
+    for slot in (4, 40):
+        m.look_at_slot(slot)
+        m.check_setup(slot)
+    m.look_at_slot(30, "needle")
+    assert at() == pytest.approx((old["30.hole_x"] - old["needle_offset.X"], old["30.hole_y"] - old["needle_offset.Y"]))
+    m.look_at_slot(30, "nozzle1")
+    assert at() == pytest.approx((old["30.x"] - old["head1.X"], old["30.y"] - old["head1.Y"]))
+    m.look_at_slot(30, "hole")
+    m.jog("x", .3)
+    m.correct_slot(30, "hole")
+    changed = {k for k in old if abs(setup.saved[k] - old[k]) > 1e-6}
+    assert changed == {"30.hole_x"} and setup.cfg.feeders[30].hole_x == pytest.approx(old["30.hole_x"] + .3)
+    m.shifted.add(30)                                                        # a 2 mm tape that is halfway
+    m.look_at_slot(30, "hole")
+    m.correct_slot(30, "hole")
+    assert setup.saved["30.hole_x"] == pytest.approx(old["30.hole_x"] + .3)
+    m.look_at_slot(30)
+    m.jog("y", 2)
+    with pytest.raises(MachineError, match="2.0 mm from the stored place"):
+        m.correct_slot(30, "pickup")
+    assert not [s for s in sent if "Z" in s and s.startswith("G0") and " Z0.0000" not in s] and "M800 D1" not in sent    # nothing went down
+    for bad in ((99, "pickup"), (30, "elsewhere")):
+        with pytest.raises(MachineError):
+            m.look_at_slot(*bad)
+
+
+def test_only_a_person_can_correct_a_slot(make_rig, setup):
+    rig = make_rig()
+    rig.machine.setup = setup
+    with TestClient(create_app(rig.machine, "person-0123456789", "agent-0123456789")) as web:
+        ask = lambda who: web.post("/api/setup/correct", json={"slot": 4, "what": "hole"}, headers={"Authorization": "Bearer " + who})
+        assert ask("agent-0123456789").status_code == 403 and "home the machine" in ask("person-0123456789").json()["error"]

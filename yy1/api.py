@@ -40,6 +40,16 @@ class SlotSeen(BaseModel):
     slot: int
 
 
+class SlotView(BaseModel):
+    slot: int
+    what: Literal["pickup", "hole", "needle", "nozzle1", "nozzle2"] = "pickup"
+
+
+class SlotCorrect(BaseModel):
+    slot: int
+    what: Literal["pickup", "hole"]
+
+
 class Jog(BaseModel):
     axis: str
     distance: float
@@ -275,6 +285,12 @@ def build_mcp(machine, jobs, loading, library, records):
         return machine.look_for_shapes(x, y, wide, threshold)
 
     @act
+    def look_at_slot(slot: int, what: str = "pickup") -> dict:
+        """Bring the down-camera over a slot's pickup point or sprocket "hole", or the raised "needle", "nozzle1" or "nozzle2" over where it
+        would go down, for a person to compare by eye. Nothing is lowered. Only a person can save a correction."""
+        return machine.look_at_slot(slot, what)
+
+    @act
     def feed(feeder: int) -> dict:
         """Advance a tape feeder by one part. pick does this by itself."""
         return machine.feed(feeder)
@@ -388,7 +404,7 @@ class Guard:
     A person's token opens everything. An agent's token cannot arm the machine, lift the agent switch or
     vouch for the nozzles, or start the shake test, which someone has to film.
     """
-    people_only = ("/api/arm", "/api/agent", "/api/nozzles", "/api/nozzles/checked", "/api/nozzles/free", "/api/nozzles/rehearse", "/api/shake", "/api/setup/check")
+    people_only = ("/api/arm", "/api/agent", "/api/nozzles", "/api/nozzles/checked", "/api/nozzles/free", "/api/nozzles/rehearse", "/api/shake", "/api/setup/check", "/api/setup/correct")
 
     def __init__(self, app, token, agent_token, machine):
         self.app, self.machine = app, machine
@@ -466,6 +482,14 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/setup/check")
     def setup_check(b: SlotSeen):
         return machine.check_setup(b.slot)
+
+    @app.post("/api/setup/correct")
+    def setup_correct(b: SlotCorrect):
+        return machine.correct_slot(b.slot, b.what)
+
+    @app.post("/api/look_at_slot")
+    def look_at_slot(b: SlotView):
+        return machine.look_at_slot(b.slot, b.what)
 
     @app.get("/api/status")
     def status():

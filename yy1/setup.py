@@ -96,6 +96,26 @@ class Setup:
             return "positions checked with slots %d and %d, and moved by X %.2f, Y %.2f" % (other, slot, *by)
         return "slot %d is off by X %.2f, Y %.2f. Now one at least 200 mm away" % (slot, dx, dy)
 
+    def point(self, slot, what):
+        """Where the camera looks at a slot's pick point ("pickup") or sprocket hole ("hole"), or None if not known."""
+        x, y = ("x", "y") if what == "pickup" else ("hole_x", "hole_y")
+        x, y = self.saved.get("%d.%s" % (slot, x)), self.saved.get("%d.%s" % (slot, y))
+        return None if x is None or y is None else (x, y)
+
+    def correct(self, slot, what, x, y):
+        """The crosshair is on this one slot's pick point or sprocket hole: move only that."""
+        if self.unchecked:
+            raise ValueError("check the pickup points of two slots first. That corrects every slot at once")
+        there = self.point(slot, what)
+        if not there or not self.slot_ready(slot):
+            raise ValueError("slot %d has no position to correct" % slot)
+        dx, dy = x - there[0], y - there[1]
+        if max(abs(dx), abs(dy)) > 1.5:           # holes are 4 mm apart and parts as little as 2
+            raise ValueError("slot %d: that is %.1f mm from the stored place. Is it the right slot and %s?" % (slot, max(abs(dx), abs(dy)), what if what == "hole" else "part"))
+        keys = ("x", "y") if what == "pickup" else ("hole_x", "hole_y")
+        self._write({**self.saved, **{"%d.%s" % (slot, k): round(v, 3) for k, v in zip(keys, (x, y))}}, False)
+        return "slot %d: %s moved by X %.2f, Y %.2f" % (slot, "pickup point" if what == "pickup" else "sprocket hole", dx, dy)
+
     def _moved(self, dx, dy):
         out = dict(self.saved)
         for key in out:
@@ -128,7 +148,7 @@ class Setup:
         if self.missing() or not any(self.slot_ready(n) for n in self.cfg.feeders):
             return "Finish measurements on Machine / Setup"
         if self.unchecked:
-            return "Check two slots on the web page: Machine / Setup"
+            return "Check two slots on the web page: Move / Check a slot"
         for axis, limit in zip("XY", (self.cfg.x_max, self.cfg.y_max)):
             if self.saved["board_origin."+axis] + self.saved["board_size."+axis] > limit:
                 return "Board exceeds travel on " + axis

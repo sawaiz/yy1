@@ -72,9 +72,24 @@ Use `/etc/yy1.toml` for the feeder layout and machine options. Defining feeder t
 **You don't have to measure the slots.** Most values come from [NeoDen's stored calibration](STOCK_SETTINGS.md). After the import:
 
 1. Enter the board size on the touchscreen under **Machine → Setup**, disarmed.
-2. Arm and home. On the web's Move page, jog until the down-camera's crosshair is on the pick point of a slot, for example 13.
-3. Under **Machine → Setup** on the web, choose that slot and press **Crosshair is on it**.
+2. Arm and home. On the web's **Move** page, under **Check a slot**, choose a loaded slot, for example 13, and press **Camera on pickup**.
+   The head moves at full speed with everything raised.
+3. Compare the crosshair on the down-camera's own screen with the middle of the part. Jog until it is on it and press **Save pickup of slot 13**.
 4. Do the same on the other side, for example slot 34. If both are off by the same amount, all positions are corrected and jobs unlock.
+
+### Checking one slot
+
+The same card works later for any slot, and after every new tape:
+
+| Button | Compare | If it is off |
+|---|---|---|
+| Camera on pickup | Crosshair and the middle of the part | Jog and save: only this slot's pickup point changes |
+| Camera on hole | Crosshair and the middle of the sprocket hole | Jog and save: only this slot's hole changes |
+| Needle over hole | From the side, the raised needle and the hole | If the camera check was good, the needle offset is wrong: correct it under Setup |
+| Nozzle 1 or 2 over pickup | From the side, the raised nozzle and the part | The same for that nozzle's offset |
+
+A correction of more than 1.5 mm is refused, because the next hole or part could be meant. The two raised checks are rough, as you judge by eye
+from above the tape. Only a person can save; an agent can only bring the head there. **[simulated only]**
 
 A slot without measurements only blocks jobs that use it.
 
