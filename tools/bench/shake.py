@@ -1,4 +1,4 @@
-"""The shake test without the Pi, through the Debug Probe. MOVES THE MACHINE. With the Pi, use Machine > Shake test on either screen.
+"""The movement calibration without the Pi, through the Debug Probe. MOVES THE MACHINE. With the Pi, use Machine > Calibrate on either screen.
 
     make -C firmware build/yy1ram.elf
     python tools/bench/shake.py

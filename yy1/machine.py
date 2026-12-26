@@ -68,7 +68,7 @@ class PartLost(MachineError):
 DOING = {"home": "Homing", "move": "Moving", "jog": "Moving", "feed": "Advancing the tape", "pick": "Picking up",
          "_inspect": "Checking with the camera", "place": "Placing", "discard": "Throwing the part away",
          "locate_board": "Finding the board", "change_nozzle": "Changing the nozzle", "rehearse_change": "Rehearsing a nozzle change",
-         "_shake": "Shake test"}
+         "_shake": "Calibrating movement"}
 HOLDER_X = {True: {1: 0.0, 2: 0.0, 3: 47.5}, False: {1: -15.0, 2: 15.0, 3: 32.5}}      # open point, place; from the gap
 SQUARE = {"x": 0.0, "y": 0.0, "turn": 0.0, "marks": 0, "error": 0.0}
 ARC_STEP = 3.5                   # mm between looks along the arc; the camera sees 4.8 to each side
@@ -90,7 +90,7 @@ def operation(method):
             if outermost and self.unmeasured and method.__name__ not in BEFORE_SETUP:
                 # Switching something off is always fine.
                 if not (method.__name__ == "actuate" and not (args[1] if len(args) > 1 else kwargs["on"])):
-                    raise MachineError("Finish Machine / Setup first. Until then: homing, jogging and the shake test")
+                    raise MachineError("Finish Machine / Setup first. Until then: homing, jogging and the movement calibration")
             if outermost:
                 self._epoch = self._stops
             self._depth += 1
@@ -168,7 +168,7 @@ class Machine:
         self.events = collections.deque(maxlen=500)
         self._event_id = 0
         self._closing = threading.Event()
-        self._shaker = None                   # the thread that runs the shake test
+        self._shaker = None                   # the thread that runs the movement calibration
         self._shake_end = False
         self.shake_text = "Homes first, then counts down %d seconds." % shake.COUNTDOWN
         self._new_code()
@@ -526,8 +526,9 @@ class Machine:
                 self.rack.require_known()
         self._top_speed(self.cfg.homing)
         self.board_marks = None               # two homings differ by up to 0.08 mm
-        self._send("G28", timeout=120)
-        self.position = dict.fromkeys("XYZIJ", 0.0)
+        at_back = "back" in self.caps         # the switch is there; older firmware goes to the front first
+        self._send("G28 B1" if at_back else "G28", timeout=120)
+        self.position = {**dict.fromkeys("XYZIJ", 0.0), "Y": self.cfg.y_max if at_back else 0.0}
         self.homed = True
         self._top_speed(self.cfg.fastest)
         self._travel(*self.cfg.park)
@@ -1041,14 +1042,14 @@ class Machine:
         self.log("nozzle", "rehearsed place %d with head %d, %g mm deep" % (place, nozzle, depth))
         return dict(self.position)
 
-    # -- shake test
+    # -- movement calibration
     @property
     def shaking(self):
         return self._shaker is not None
 
     def refuse_while_shaking(self):
         if self.shaking and threading.current_thread() is not self._shaker:
-            raise MachineError("the shake test is running")
+            raise MachineError("the movement calibration is running")
 
     def start_shake(self):
         """Strokes in several directions for a person to film. Returns at once. Use JobRunner.shake, which also looks at the jobs."""
@@ -1078,11 +1079,11 @@ class Machine:
             if stops == self._stops and self._shake():
                 text = "Finished. Home the machine before the next job."
         except MachineError as error:
-            self.log("shake", "shake test ended: %s" % error)
+            self.log("shake", "movement calibration ended: %s" % error)
             if self.armed:
                 text = "Ended: %s" % error
         except Exception as error:
-            self.log("error", "shake test: %r" % error)
+            self.log("error", "movement calibration: %r" % error)
         finally:
             self.homed = False                # hard strokes can lose steps
             self.shake_text = text
@@ -1105,7 +1106,7 @@ class Machine:
             self.shake_text = "Start filming. The strokes begin in %d" % left
             if not self._shake_wait(1):
                 return False
-        self.log("shake", "shake test started")
+        self.log("shake", "movement calibration started")
         for what, target, feed, n in shake.strokes():
             self.shake_text = "Direction %d of %d. Keep filming." % (n, len(shake.ANGLES))
             if what == "buzz":
@@ -1114,7 +1115,7 @@ class Machine:
                 self._go(feed, **target)
             if not self._shake_wait(shake.PAUSE):
                 return False
-        self.log("shake", "shake test finished")
+        self.log("shake", "movement calibration finished")
         return True
 
     def check_marks(self, marks):

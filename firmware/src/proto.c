@@ -632,14 +632,14 @@ execute(char *line)
     if (code == 'G' && (n == 0 || n == 1))
         return do_move(&w, n == 1);
     if (code == 'G' && n == 28)
-        return w.seen ? "bad gcode" : machine_home();
+        return w.seen & ~(1u << ('B' - 'A')) ? "bad gcode" : machine_home(has(&w, 'B') && get(&w, 'B') == 1);
     if (code == 'M') {
         switch (n) {
         case 18: machine_motors_off(); return NULL;
         case 105: return do_sensor(&w);
         case 114: do_position(); return NULL;
         case 115:
-            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,shapes,view,holder,checksum,health,screen RESET:");
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,shapes,view,holder,checksum,health,screen,back RESET:");
             put(hal_reset_cause());
             put("\n");
             return NULL;

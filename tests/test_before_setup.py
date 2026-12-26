@@ -1,4 +1,4 @@
-"""Before the machine is measured: homing, moving and the shake test at full speed, lowering slowly, and nothing else."""
+"""Before the machine is measured: homing, moving and the movement calibration at full speed, lowering slowly, and nothing else."""
 import re
 
 import pytest

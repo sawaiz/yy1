@@ -15,7 +15,7 @@ struct move {
 
 extern volatile bool machine_homed;
 
-const char *machine_home(void);
+const char *machine_home(bool at_back);
 void machine_make_safe(void);
 /* Nozzle holder: head positions in mm with nozzle 1 and nozzle 2 over the gap between places 1 and 2. */
 const char *machine_holder(const float x[2], const float y[2]);

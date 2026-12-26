@@ -81,9 +81,9 @@ Done on SN 1645 on 25 December 2026, over the display's own serial line, with Ne
 | **Machine** | **Needs you** | **Stopped** |
 | ![Machine](images/own-machine.svg) | ![Needs you](images/own-problem.svg) | ![Stopped](images/own-stopped.svg) |
 
-The Machine page also opens the [shake test](IDEAS.md#3-measure-shaking-with-a-phone):
+The Machine page also opens the [movement calibration](IDEAS.md#3-measure-shaking-with-a-phone):
 
-![Shake test](images/own-shake.svg)
+![Movement calibration](images/own-shake.svg)
 
 Drawings from the same source as the files, with example values.
 

@@ -29,7 +29,7 @@ People run it from a browser or its touchscreen. AI agents can use it too, once 
 | Up-camera: answers our firmware; size, agreement and vacuum checks | Answers only | ✅ |
 | Tape feeding, picking, placing, whole jobs | ❌ | ✅ |
 | Automatic nozzle change | ❌ | ✅ |
-| Input shaping and the shake test | ❌ | ✅ |
+| Input shaping and the movement calibration | ❌ | ✅ |
 | Pausing safely when the Pi goes quiet | ❌ | ✅ |
 
 **Next:** check two feeder slots with the camera, test depth and vacuum, then place three resistors on sticky tape.
@@ -289,7 +289,7 @@ The simulator needs Python 3.11 or later and no hardware:
 
 **On a real YY1,** start with [BRINGUP.md](docs/BRINGUP.md): make your own backup first. This has only been tried on one machine.
 
-**Tests:** `.venv/bin/python -m pytest` (519 tests). The firmware tests need `make` and a C compiler. Two more run the ARM build if
+**Tests:** `.venv/bin/python -m pytest` (520 tests). The firmware tests need `make` and a C compiler. Two more run the ARM build if
 `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 
 ## Safety

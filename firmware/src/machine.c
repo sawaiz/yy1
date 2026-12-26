@@ -198,7 +198,7 @@ home_z(void)
 }
 
 static const char *
-home_all(void)
+home_all(bool at_back)
 {
     int32_t delta[AXES] = { 0 };
     const char *error;
@@ -232,14 +232,14 @@ home_all(void)
     if (error)
         return error;
 
-    /* Y = 0 is the end away from the switch. */
-    if (!travel(A_Y, Y_MAX_MM * STEPS_PER_MM, SEEK_RATE, -1, false))
+    /* Y = 0 is the front, away from the switch at the back. Only hosts that count on it need the head there. */
+    if (!at_back && !travel(A_Y, Y_MAX_MM * STEPS_PER_MM, SEEK_RATE, -1, false))
         return ABORTED;
     return NULL;
 }
 
 const char *
-machine_home(void)
+machine_home(bool at_back)
 {
     const char *error;
     uint32_t lock;
@@ -247,7 +247,7 @@ machine_home(void)
     machine_homed = false;
     if (holder.occupied)
         return IN_HOLDER;
-    error = home_all();
+    error = home_all(at_back);
     lock = hal_lock();                          /* a stop must not be overtaken */
     machine_homed = error == NULL && !motion_aborted;
     hal_unlock(lock);

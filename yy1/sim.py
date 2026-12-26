@@ -137,12 +137,13 @@ class SimBoard(Link):
             return []                 # what the unmodified fork does
         return ["ok FIRMWARE:yy1-sim CAPS:" + ",".join(self.caps)]
 
-    def _home(self, _):
+    def _home(self, args):
         self.homed = False
         if self.stuck:
             raise LinkError("nozzle may be in the holder; free it, level both nozzles, then M832")
         self._run(2.0)
         self.pos = dict.fromkeys("XYZIJ", 0.0)
+        self.pos["Y"] = self.world.cfg.y_max if args.get("B") == 1 else 0.0
         self.homed = True
 
     def _off(self, _):

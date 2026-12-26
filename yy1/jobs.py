@@ -371,7 +371,7 @@ class JobRunner:
         return job
 
     def shake(self):
-        """Start the shake test, unless a job is running."""
+        """Start the movement calibration, unless a job is running."""
         with self._lock:
             if any(j.state in ("running", "pausing") for j in self.jobs.values()):
                 raise MachineError("a job is running")

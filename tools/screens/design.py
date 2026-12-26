@@ -280,7 +280,7 @@ def design():
     p.button("tab_setup", 308, 480, 140, 100, "Setup", page=SETUP)
     p.button("tab_queue", 460, 480, 138, 100, "Jobs", page=QUEUE)
     p.button("tab_pcb", 610, 480, 172, 100, "PCB map", page=PCB)
-    p.button("tab_shake", 794, 480, 206, 100, "Shake test", "next", page=SHAKE)
+    p.button("tab_shake", 794, 480, 206, 100, "Calibrate", "next", page=SHAKE)
 
     p = Page(d, EMPTY, JOB)
     p.back.append(label(138, 168, "No job selected", 52, WHITE, 500) + label(138, 222, "Choose a saved one, or send a new file from your phone or computer:", 26, SOFT))
@@ -333,7 +333,7 @@ def design():
     p.button("all_off", 138, 484, 862, 96, "Switch motors, pump and vacuum off", "power", RAISED, 28)
 
     p = Page(d, SHAKE, MACHINE)             # last, so that everything above keeps its address
-    p.back.append(label(138, 138, "Shake test", 44, WHITE, 500))
+    p.back.append(label(138, 138, "Movement calibration", 44, WHITE, 500))
     p.back.append(label(138, 184, "Hard strokes in 8 directions to film in one go, about 2 minutes.", 24, SOFT))
     p.line(114, 214, 910, 2)
     for i, t in enumerate(("1.  Film a sharp mark on the head in slow motion, close up.", "2.  Keep the phone off the YY1 and its table.",
@@ -341,8 +341,8 @@ def design():
         p.back.append(label(138, 262 + i * 44, t, 28))
     p.line(114, 380, 910, 2)
     p.text("shake_text", 138, 402, 862, 36)
-    p.button("shake", 138, 484, 570, 96, "Start shake test", "play", GREEN, 32)
-    p.button("shake_end", 722, 484, 278, 96, "End test")
+    p.button("shake", 138, 484, 570, 96, "Start calibration", "play", GREEN, 32)
+    p.button("shake_end", 722, 484, 278, 96, "End")
     p = Page(d, SETUP, MACHINE)
     p.caption(138, 115, "Setup  /  Enter measured values in mm unless marked")
     p.text("setup_name", 138, 142, 862, 36)

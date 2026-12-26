@@ -46,9 +46,9 @@ This measures the head **over the camera**. It doesn't say where the board is; t
 
 **For:** input shaping without an accelerometer. **Needs:** someone at the power switch, and our firmware running.
 
-**On either screen: Machine, then Shake test.** Arm the YY1, then start. It homes, counts down 10 seconds for you to start filming, then
+**On either screen: Machine, then Calibrate.** Arm the YY1, then start. It homes, counts down 10 seconds for you to start filming, then
 makes 40 mm strokes around the middle of the bed in 8 directions: X, Y, and both together at 45, 135, 30, 60, 120 and 150 degrees. Each
-direction gets a buzz and then 6 strokes, with 1.2 s of stillness after each. It takes about 2 minutes, all in one video. "End test" ends it
+direction gets a buzz and then 6 strokes, with 1.2 s of stillness after each. It takes about 2 minutes, all in one video. "End" ends it
 after the current stroke. Stop and Disarm work as always.
 
 Nothing else can move meanwhile, it won't start with a part held or a job running, and agents can't start it. Home the machine
@@ -95,8 +95,8 @@ The Zero W has one slow core. It is good at small sums and at remembering, and m
 
 ## 6. Find the current, speed and acceleration limits
 
-Lost steps set the outer limits, shaking sets the useful ones. So: rough limits first, then the [shake test](#3-measure-shaking-with-a-phone),
-then the final acceleration. The motor current has to be fixed before the shake test, because it changes how stiffly a motor holds and so
+Lost steps set the outer limits, shaking sets the useful ones. So: rough limits first, then the [movement calibration](#3-measure-shaking-with-a-phone),
+then the final acceleration. The motor current has to be fixed before the movement calibration, because it changes how stiffly a motor holds and so
 can shift the frequency.
 
 **How one test works:** home, make 20 hard moves in the middle of the bed, creep onto the home switch, and compare with where it closed
@@ -113,7 +113,7 @@ speed. Lost steps at these speeds haven't been tested, so step 2 now checks a sp
 | 2. Speed | `M203` up in 10 % steps, X then Y | Gentle acceleration | Steps are lost. Keep 70 % of that |
 | 3. Acceleration | `M204` up in 10 % steps | The speed from 2 | Steps are lost. Keep 70 % |
 | 4. Current | `M906` down in 5 % steps | 2 and 3 | Steps are lost. Go back up by a third, never above NeoDen's |
-| 5. Shake test | Film or accelerometer | 2 to 4 | Frequency and damping are known: `M593` |
+| 5. Movement calibration | Film or accelerometer | 2 to 4 | Frequency and damping are known: `M593` |
 | 6. Final acceleration | `M204`, shaping on | The rest | The mark still moves when the camera looks, or parts land worse |
 | 7. Proof | 30 minutes of mixed moves, motors warm | Everything | No shift, and no motor too hot to touch |
 
@@ -173,7 +173,7 @@ lookahead for corners alone gains little. In order of use:
 4. **Overlap Z with X and Y.** Start sideways once the nozzle is clear, and start lowering just before arrival. Needs a queue of two or
    three moves in the firmware; this is where lookahead belongs. The nozzle must be proven clear of parts, clamps and tapes at every point.
 5. **X and Y each at their own best speed** instead of a straight line. Straight lines only matter in the nozzle holder.
-6. **Smoother starts (S-curve).** Probably unneeded with shaping on. Decide after the shake test.
+6. **Smoother starts (S-curve).** Probably unneeded with shaping on. Decide after the movement calibration.
 
 A queue makes stopping harder to get right: Stop, a lost Pi and a lost part must all empty it, and the position must stay known. The present
 one-move-at-a-time design is simple for that reason, so 4 comes after a whole job has run.
@@ -182,5 +182,5 @@ one-move-at-a-time design is simple for that reason, so 4 comes after a whole jo
 
 1. Record boxes from a held nRF9151 while turning it (1), together with the nozzle axis (2)
 2. Learn camera settings per part (4). The job's place and each part's measurements are [saved already](JOBS.md)
-3. Rough current, speed and acceleration limits, then the shake test, then the final acceleration (6, 3)
+3. Rough current, speed and acceleration limits, then the movement calibration, then the final acceleration (6, 3)
 4. Two parts per trip and shorter routes; overlapping moves after a whole job has run (7)

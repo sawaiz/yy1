@@ -444,7 +444,7 @@ class Guard:
     """Token check and body limit for every /api and /mcp request.
 
     A person's token opens everything. An agent's token cannot arm the machine, lift the agent switch or
-    vouch for the nozzles, or start the shake test, which someone has to film.
+    vouch for the nozzles, or start the movement calibration, which someone has to film.
     """
     people_only = ("/api/arm", "/api/agent", "/api/nozzles", "/api/nozzles/checked", "/api/nozzles/free", "/api/nozzles/rehearse", "/api/shake", "/api/setup/check", "/api/setup/correct")
 

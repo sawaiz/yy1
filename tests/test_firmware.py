@@ -46,6 +46,16 @@ def test_homing_finds_the_same_zero_from_anywhere(fw, start):
         assert p[X] >= -5 and p[YL] >= -5        # never past the end stop
 
 
+def test_homing_can_end_at_the_back(fw):
+    f = fw(speed=1000, start="8000,8000,0")
+    fails(f, "G28 C1", "bad gcode")
+    f("G28 B1", 120)
+    assert f.values("M114") == {"X": 0, "Y": 368, "Z": 0, "I": 0, "J": 0}
+    assert max(p[YL] for _, p in f.replay()[0]) <= 8000 + 10 * 160           # never sent to the front
+    f("G0 X10 Y360 F3000")
+    assert f.values("M114")["Y"] == 360
+
+
 def test_nothing_moves_before_homing(fw):
     f = fw()
     for line in ("G0 X1", "G0 Z1", "G1 Y5"):
@@ -411,7 +421,7 @@ def test_jog_moves_one_motor_and_forgets_home(fw):
 
 def test_reports(fw):
     f = fw()
-    assert f.link.capabilities() == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "view", "holder", "checksum", "health", "screen"}
+    assert f.link.capabilities() == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "view", "holder", "checksum", "health", "screen", "back"}
     assert f.values("M203")["Y"] == 4000
     f("M203 Y5000")
     assert f.values("M203")["Y"] == pytest.approx(5000, abs=0.1)

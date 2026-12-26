@@ -38,7 +38,7 @@ A line may end in `*HH`, the exclusive-or of all characters before it. A wrong o
 |---|---|
 | byte `0x18` | Stop now |
 | byte `0x05` | Heartbeat. The first one turns the one-second watch for a silent Pi on |
-| `G28` | Home all axes |
+| `G28 B` | Home all axes. Ends at the front, Y 0; with `B1` at the back, Y 368, where the switch is |
 | `G0 X Y Z I J F` | Move. mm, degrees, mm/min. Z goes last. Refuses to slide with a nozzle down |
 | `G1 ...` | Same, but sliding with a nozzle down is allowed |
 | `M800 P V W D L R S` | Pump, vacuum 1/2, needle, peel left/right, vibrator: 0 or 1. `Q` = vibrator ms |

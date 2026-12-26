@@ -1,4 +1,4 @@
-"""The shake test: started by a person from either screen, never in anyone's way, always stoppable."""
+"""The movement calibration: started by a person from either screen, never in anyone's way, always stoppable."""
 import pytest
 from conftest import EXAMPLE, wait_for
 from fastapi.testclient import TestClient
@@ -42,7 +42,7 @@ def test_nothing_else_moves_meanwhile_and_it_can_be_ended(ui, monkeypatch):  # n
     ui.press("shake")
     assert wait_for(lambda: "Start filming" in m.shake_text)
     for act in (lambda: m.jog("x", 1), m.home, lambda: ui.jobs.start(job.id), lambda: ui.jobs.shake()):
-        with pytest.raises(MachineError, match="shake test is running"):
+        with pytest.raises(MachineError, match="calibration is running"):
             act()
     ui.press("shake_end")
     assert wait_for(lambda: not m.shaking, 3) and m.armed and "Ended early" in m.shake_text

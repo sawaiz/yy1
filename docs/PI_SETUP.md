@@ -67,7 +67,7 @@ The 0.9 service checks the firmware response to `M115` and the [screen page vers
 
 Use `/etc/yy1.toml` for the feeder layout and machine options. Defining feeder tables replaces the default 53-slot layout. Include only the slots you use, with the correct tape bank or tray dimensions. Each table needs `kind`, `x` and `y`. The touchscreen asks for the measured coordinates even if the table has values. The old `calibrated = true` flag is ignored.
 
-**Before setup is finished** you can arm the machine to home, move, jog, look with the down-camera and run the shake test. Sideways moves run at full speed, up to 250 mm/s on each axis, so keep hands clear and stay by the power switch. A nozzle is lowered slowly and by 1 mm at most per press. Homing always uses its own slow speeds. Jobs, picking, feeding, the pump and the vacuum stay locked. Jog to a point, read X and Y on the Move page, disarm, then enter them.
+**Before setup is finished** you can arm the machine to home, move, jog, look with the down-camera and run the movement calibration. Sideways moves run at full speed, up to 250 mm/s on each axis, so keep hands clear and stay by the power switch. A nozzle is lowered slowly and by 1 mm at most per press. Homing always uses its own slow speeds. Jobs, picking, feeding, the pump and the vacuum stay locked. Jog to a point, read X and Y on the Move page, disarm, then enter them.
 
 **You don't have to measure the slots.** Most values come from [NeoDen's stored calibration](STOCK_SETTINGS.md). After the import:
 
