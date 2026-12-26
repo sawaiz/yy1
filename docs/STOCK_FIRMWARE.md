@@ -124,7 +124,7 @@ The down-camera ones (22 to 25) are explained in [DOWN_CAMERA.md](DOWN_CAMERA.md
 | 16 | Unexpected camera data can run past its buffer into the other camera's. An answer with 11 or more loose parts also overruns | [run] |
 | 17 | More than 1024 queued display bytes silently overwrite the queue | [run] |
 | 18 | Settings have no checksum or second copy. Losing power while saving loses all calibration | [code] |
-| 22 | More than four nozzle-change lines in a file overwrite the job's file name | [run] |
+| 26 | More than four nozzle-change lines in a file overwrite the job's file name | [run] |
 
 Bugs 19 to 22 are explained in [NOZZLE_CHANGE.md](NOZZLE_CHANGE.md). **19 can crash the nozzle into the board.**
 

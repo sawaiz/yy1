@@ -57,4 +57,4 @@ a checksum, and a damaged one is sent again. Files: [mailbox.c](../firmware/src/
 - Whether the Zero W keeps its one-second heartbeat under load. If not, a job would pause for no good reason
 - Whether sensing the YY1's power on `D` works on the real pads ([how](PI_SETUP.md#4-install-the-control-service))
 - If the Pi itself restarts, the job comes back paused at the same part ([how](JOBS.md#after-a-restart))
-- The new pages are not on the real display yet
+- The pages are on the real display, but not yet tried by touch

@@ -228,3 +228,16 @@ The photo also shows a fourth small mark, expected at X 76.55, Y 131.29. It has 
 On 26 December the service with 250 mm/s travel went onto the Pi and the firmware with `M823` into the main board's flash. All 512 KB were read back
 and matched. The board started, the service reconnected, and nothing moved. **Not tried yet:** a move at 250 mm/s, and `M823` on the real camera.
 On the Pi Zero W the web page took 1 min 40 s to come back after the installation.
+
+### PCB map, slot check and lamp switch installed
+
+26 December, the machine disarmed and nothing moved.
+
+| Step | Result |
+|---|---|
+| Firmware with `M824` (camera view and lamp) in the main board's flash | Written, all 512 KB read back and right |
+| Service and web page | Installed on the Pi |
+| New touchscreen pages, first try | Refused: the loader read NeoDen's "idle" address, which means nothing in our firmware. It now recognises ours and looks at the step timer |
+| Second try | Files 57 to 59, 61, 14 and 13 written in about 4 minutes, each matching the display's own checksum. The letters were already right |
+
+**Not tried yet:** the PCB map on the real display (line drawing and touch position), a tap that moves the camera, and the lamp switch.

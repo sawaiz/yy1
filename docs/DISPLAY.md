@@ -111,13 +111,13 @@ A control console: black, thin lines, dark green for the main action and for pro
 | Loading | Each written file matches the checksum the display works out itself |
 | Undo | `--restore` brought all 64 files back to NeoDen's originals, with an earlier set of our pages |
 | The earlier light pages | 47 of 47 buttons and a 12-step job by simulated touch. With a real finger the buttons worked, but **holding to arm did not**, so it is gone |
-| **These pages** | **Not on the display yet.** Built, checked against DWIN's formats, and run with a simulated display |
+| **These pages** | Loaded through the Pi on 26 December 2026, each file verified. Not yet tried by touch |
 
 ### The PCB map
 
 **Machine → PCB map** (page 51) draws the current job's board. Astra added the page; it now draws live, so one page serves every board. **[simulated only]**
 
-![The PCB map](images/screen-pcb-map.jpg)
+![The PCB map](images/own-pcb.svg)
 
 - **Tap a part** and the camera goes there at once, if the YY1 is armed and homed and no job is running. Nothing is lowered. The first time, it finds the board marks.
 - A tap picks the **nearest** part within 40 pixels. The arrows step to the one before or after, which is how to reach a single LED on the HALO-90.
@@ -154,7 +154,7 @@ From firmware 0.5 the main board handles the on-screen Stop itself, so it doesn'
 
 ### Live text
 
-**Not loaded on the real display yet.** The earlier, light set was.
+Loaded on the real display, not yet looked at closely.
 
 DWIN's own smooth font files (`GTF`, or a "gray word library" for text) aren't documented, and this display holds no example. So each letter is a small
 icon, and the controller works out where every letter goes:

@@ -1,85 +1,144 @@
 # Open firmware and network control for the NeoDen YY1
 
-New main-board firmware, a network service with an API for people and AI agents, and a study of NeoDen's own firmware.
-It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (12.1 x 11.1 mm LGA).
+New main-board firmware, a web page and an API for a desktop pick-and-place machine, plus a study of how NeoDen's own firmware works.
+People run it from a browser or its touchscreen. AI agents can use it too, once a person has armed the machine.
 
-| | |
+| The machine, SN 1645 | Our model of it |
 |---|---|
-| ![Front of the YY1 model](docs/images/render-front.jpg) | ![Top of the YY1 model](docs/images/render-top.jpg) |
+| ![The YY1 with its lid closed](docs/images/yy1-1645-front-left-low.jpg) | ![Render of the 3D model](docs/images/render-front.jpg) |
 
-![Back of the YY1 model with the cover off](docs/images/render-back-panel.jpg)
+> **Work in progress.** Our firmware is installed on a real YY1. It homes, moves and measures a board with the down-camera.
+> **It has not picked or placed a part yet.** NeoDen does not support this project.
 
-*Renders of the [3D model](docs/MODEL.md), measured from photos and video. Some hidden parts are estimates.*
+**Contents:** [Where it stands](#where-it-stands) · [The story so far](#the-story-so-far) · [How it fits together](#how-it-fits-together) ·
+[Using it](#using-it) · [Firmware](#firmware) · [Cameras](#cameras) · [Stock firmware bugs](#bugs-in-the-stock-firmware) ·
+[Hardware](#hardware) · [Printed parts and models](#printed-parts-and-3d-models) · [Try it](#try-it) · [Safety](#safety) · [Documents](#documents)
 
-> **Not ready for production.** The firmware has homed a real YY1 and used its up-camera, running from memory without
-> being flashed. It has not picked or placed a part yet. NeoDen does not support this project.
+## Where it stands
 
-**Contents:** [Status](#status) · [How it fits together](#how-it-fits-together) · [Our firmware](#our-firmware) ·
-[Camera checks](#camera-checks) · [Bugs in the stock firmware](#bugs-in-the-stock-firmware) · [Hardware](#hardware) ·
-[3D models and printed parts](#3d-models-and-printed-parts) · [Touchscreen](#touchscreen) · [Try it](#try-it) · [Documents](#documents)
+26 December 2026. "Real" means tried on SN 1645; details are in the [test notes](docs/REAL_TESTS.md).
 
-## Status
+| | Real machine | Simulation |
+|---|---|---|
+| Firmware 0.9 in the main board's flash, reached from the Pi | ✅ | ✅ |
+| Homing, jogging, sideways moves | ✅ | ✅ |
+| Down-camera: board marks and pads, close and wide view | ✅ | ✅ |
+| Web page and access rules | ✅ | ✅ |
+| Our own touchscreen pages | Loaded and verified; this set not yet tried by touch | ✅ |
+| Tap a part on the PCB map to send the camera there | Installed, not tried yet | ✅ |
+| Up-camera: answers our firmware; size, agreement and vacuum checks | Answers only | ✅ |
+| Tape feeding, picking, placing, whole jobs | ❌ | ✅ |
+| Automatic nozzle change | ❌ | ✅ |
+| Input shaping and the shake test | ❌ | ✅ |
+| Pausing safely when the Pi goes quiet | ❌ | ✅ |
 
-| Part | State |
+**Next:** check two feeder slots with the camera, test depth and vacuum, then place three resistors on sticky tape.
+The steps are in [FIRST_BOARD.md](docs/FIRST_BOARD.md).
+
+## The story so far
+
+**1. One chip that wouldn't place.** The YY1's up-camera kept rejecting a Nordic nRF9151 (12.1 x 11.1 mm). NeoDen's dealer had no
+firmware update, and the source isn't available. So we set out to replace it, with as little change to the hardware as possible.
+
+**2. Reading the original.** The main board's flash could be read through three debug holes. We [saved a copy](backup/README.txt), then took the
+firmware apart and ran pieces of it in an emulator. That gave the [camera and screen messages](docs/STOCK_PROTOCOL.md), the
+[calibration stored for this machine](docs/STOCK_SETTINGS.md) and [26 bugs](#bugs-in-the-stock-firmware).
+
+**3. First moves.** Our firmware first ran from memory only, so switching off always brought NeoDen's back. It homed the machine three times and
+talked to the up-camera and the screen.
+
+| Reading the main board with a Debug Probe | First text of our own on the touchscreen |
 |---|---|
-| Homing, straight moves, up-camera link | Works on a real YY1, from memory |
-| Network service and web page | [Run on the Pi with the real board](docs/REAL_TESTS.md#firmware-09-on-the-main-board). Jobs and agent tools only in simulation |
-| Size, agreement and vacuum checks on the up-camera | Works in simulation, no real part measured yet |
-| Input shaping, pause when the Pi goes quiet | Works in simulation |
-| Link from the Pi through the `D C G` debug pads | [Works on the real board](docs/REAL_TESTS.md#firmware-09-on-the-main-board) |
-| Firmware 0.9 in the main board's flash | [Written and verified](docs/REAL_TESTS.md#firmware-09-on-the-main-board); nothing moved with it yet |
-| Start page before the Pi is on, and when it is lost | [Built](docs/STARTUP.md), same |
-| Live text on NeoDen's job list page | Works on the real screen, from a test tool |
-| Our own touchscreen pages | [Loaded and working on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display), driving a simulated machine. The 0.9 pages are loaded and linked to the real one, not yet checked by touch |
-| Automatic nozzle changes | [Built](docs/NOZZLE_CHANGE.md), tried only in simulation |
-| Loading page: which part goes in which slot | [Suggests a free slot, draws the part in its tape, shows how to fit it](docs/LOADING.md). Works in simulation. No feeder tried on the machine yet |
-| First board in 3D | [Step-through in the browser](docs/FIRST_BOARD.md), at `/guide` on the YY1 |
-| Pi mount | [Designed](#3d-models-and-printed-parts) and printed |
-| Down-camera (board marks) | [Three real marks measured](docs/REAL_TESTS.md#board-marks-with-the-down-camera). Placing by them not tried yet |
-| Wi-Fi inside the display | Not built |
+| ![Debug Probe wired to the main board](docs/images/photo-debug-probe.jpg) | ![Our text on NeoDen's job list](docs/images/photo-live-text.jpg) |
 
-The [0.9 operator controls](docs/DESIGN.md#decisions-26-december-2026) have been tested in simulation. [Real machine results](docs/REAL_TESTS.md) are kept separately.
+**4. Our own screens.** The display accepts new pages over its normal cable, so its case can stay shut. All of NeoDen's pages were backed up first.
+
+**5. A Pi inside.** A Raspberry Pi Zero W took over from the Debug Probe. At first the chip's replies came back garbled; a 100 Ω resistor instead of
+1 kΩ on the clock wire cured it. With the link reliable, the firmware was written to flash for good.
+
+**6. Seeing a board.** The down-camera found all four marks on a real panel, then the pads: 191 of the 193 shapes it saw match the
+design, 0.04 mm off on average.
+
+| The first board: [HALO-90](docs/FIRST_BOARD.md), 98 parts in its 70 mm carrier | Its 90 LED positions go all the way round |
+|---|---|
+| ![HALO-90 board in its carrier](docs/images/halo-90-0v6-carrier-front.jpg) | ![HALO-90 close up](docs/images/halo-90-0v6-front-close.jpg) |
+
+**Still open:** why the nRF9151 is rejected. That needs a look with the real chip held over the camera.
 
 ## How it fits together
 
 ```mermaid
 flowchart TB
-    A["AI agent"] -->|MCP| S
     B["Browser or phone"] -->|HTTP| S
-    subgraph pi ["Raspberry Pi"]
-        S["Service: rules, jobs, API"] <--> O["OpenOCD"]
+    A["AI agent"] -->|MCP| S
+    subgraph pi ["Raspberry Pi Zero W"]
+        S["Service: jobs, rules, web page"] <--> O["OpenOCD"]
     end
-    O <-->|"D C G debug pads: commands and screen"| F
+    O <-->|"D C G debug holes"| F
     subgraph yy1 ["YY1 main board, STM32F407"]
         F["Our firmware"]
     end
     F --> M["6 motors, pump, valves, peelers"]
     I["Home and vacuum sensors"] --> F
     F <-->|serial| U["Up-camera"]
-    F -->|"light only, so far"| D["Down-camera"]
-    F <-->|"serial: own start page, then the Pi's pages"| T["Touchscreen"]
+    F <-->|serial| D["Down-camera"]
+    F <-->|serial| T["Touchscreen"]
 ```
 
-The Pi decides **what** to do. The main board decides **how** to move, and can stop or pause without the Pi. The cameras,
-motors and display cable stay as NeoDen built them. The only additions are a Pi Zero W, two resistors and a few short wires.
+The Pi decides **what** to do; the main board decides **how** to move, and can stop or pause without the Pi. Motors, cameras and cables stay as NeoDen
+built them. The only additions are the Pi, two resistors and three wires:
 
-![Wiring from the Pi to the debug pads](docs/images/pi-debug-wiring.svg)
+![Wiring between the Pi and the debug holes](docs/images/pi-debug-wiring.svg)
 
-The Pi replaces the Debug Probe: loading the screen, running our firmware and debugging all [work through it over the network](docs/PI_SETUP.md#6-the-pi-as-the-debug-probe). It drives these wires only while the YY1 is on. [Why, and the full wiring steps](docs/BRINGUP.md#chosen-setup-pi-on-the-debug-pads-powered-by-usb).
+Never connect the Pi and a Debug Probe together. Read the [bring-up guide](docs/BRINGUP.md) before you solder, and [PI_SETUP.md](docs/PI_SETUP.md) for the software.
 
-## Our firmware
+## Using it
 
-Bare-metal C in [firmware/](firmware/README.md), about 20 KB. The same motion code also runs on a desktop computer, where
-the tests count every step pulse.
+The web page and the touchscreen have the same four sections: **Job, Load, Move, Machine**. Stop is always in the corner.
 
-- X, Y and nozzle rotation move together in a straight line with smooth acceleration.
-- Each side of the gantry homes on its own switch. Homing refuses if they differ by over 3 mm.
-- Input shaping can cancel vibration after a move. It is off until measured, with an accelerometer or by [filming the shake test](docs/IDEAS.md#3-measure-shaking-with-a-phone).
-- It shows its own [start page](docs/STARTUP.md) until the Pi is ready. Stop on the touchscreen works even if the Pi has frozen.
-- The last 16 events survive a crash, so there is something to look at afterwards.
+| Running a job | Loading tapes |
+|---|---|
+| ![Job page](docs/images/web-job.jpg) | ![Load page](docs/images/web-load.jpg) |
+| **Tap a part and the camera goes there** | **First board, step by step in 3D** |
+| ![PCB map](docs/images/web-map.jpg) | ![3D guide](docs/images/guide-3d.jpg) |
+
+*Screenshots of the web page with a simulated machine.*
+
+- **[Jobs](docs/JOBS.md):** add a KiCad position file or a YY1 file. Progress survives a restart.
+- **[Loading](docs/LOADING.md):** it names a free slot that fits the tape, draws the part in it, and counts what is left. The needle pulls each tape by its own spacing.
+- **PCB map:** green is placed, grey still to do. A stored outline is used when the board is known.
+- **3D guide:** 14 steps for the first board, at `/guide`. Nothing on the machine moves.
+
+### On the touchscreen
+
+| Job | PCB map |
+|---|---|
+| ![Job page on the touchscreen](docs/images/own-job.svg) | ![PCB map on the touchscreen](docs/images/own-pcb.svg) |
+| **Load** | **When it needs you** |
+| ![Load page on the touchscreen](docs/images/own-load.svg) | ![Page asking for help](docs/images/own-problem.svg) |
+| **Move** | **Before the Pi is ready** |
+| ![Move page on the touchscreen](docs/images/own-move.svg) | ![Start page](docs/images/own-start.svg) |
+
+*Drawn from the files that go onto the display, with example values.* The start page comes from the main board itself, so it works
+[without the Pi](docs/STARTUP.md). How the pages are built and loaded, and how to go back: [DISPLAY.md](docs/DISPLAY.md).
+NeoDen's own 37 pages are pictured in [SCREENS.md](docs/SCREENS.md).
+
+### With an AI agent
+
+    claude mcp add --transport http yy1 http://ADDRESS/mcp --header "Authorization: Bearer <agent token>"
+
+An agent can read the state, prepare jobs, and move the machine **only while a person has armed it**. It has its own token, which can't arm, change the
+setup or switch agent access back on.
+
+## Firmware
+
+Bare-metal C in [firmware/](firmware/README.md), about 21 KB. The same motion code runs on a desktop computer, where the tests count every step.
+
+- X, Y and nozzle rotation move together in a straight line, with smooth acceleration.
+- Sideways moves reach 250 mm/s. NeoDen's go up to [297 in X and 198 in Y](docs/STOCK_FIRMWARE.md#speed-and-acceleration). A [test for lost steps](docs/IDEAS.md) has not been made yet.
+- Each side of the gantry homes on its own switch, and homing refuses if they differ by more than 3 mm.
 - Nothing moves at power-up, out of range, or sideways with a nozzle down.
-
-What happens when something goes wrong:
+- A watchdog resets a hung board after about two seconds. The last 16 events survive a crash.
 
 ```mermaid
 stateDiagram-v2
@@ -87,8 +146,8 @@ stateDiagram-v2
     Idle --> Ready: home
     Ready --> Moving: move
     Moving --> Ready: done
-    Moving --> Stopped: stop byte, pulses cut at once
-    Ready --> Stopped: stop byte
+    Moving --> Stopped: Stop, pulses cut at once
+    Ready --> Stopped: Stop
     Moving --> Waiting: Pi silent for 1 s
     Ready --> Waiting: Pi silent for 1 s
     Waiting --> Ready: Pi is back, a person arms and homes
@@ -100,13 +159,19 @@ stateDiagram-v2
     end note
 ```
 
-If the firmware itself hangs, a watchdog resets the chip after about two seconds.
+## Cameras
 
-**None of this replaces a way to cut the power by hand.**
+Neither camera sends pictures to the main board, only positions and sizes. The pictures go straight to the two small screens on the front.
 
-## Camera checks
+| Nozzles over the up-camera's light ring | Up-camera (left) and down-camera (right) |
+|---|---|
+| ![Head over the up-camera](docs/images/photo-head-over-up-camera.jpg) | ![The two camera screens](docs/images/photo-camera-screens.jpg) |
 
-The stock camera reports the outline of whatever is bright, with no sign of how sure it is. So one answer is never trusted:
+**Down-camera: where is the board?** The job is corrected for shift and turn from two or three marks. Four real marks, read twice each, agreed within 0.023 mm.
+[How it works](docs/DOWN_CAMERA.md).
+
+**Up-camera: how does the part sit?** It reports the outline of whatever is bright and gives no sign of doubt. In the photo its yellow box
+runs from the bright corners to the nozzle, which fits the nRF9151 trouble. So one answer is never trusted:
 
 ```mermaid
 flowchart TD
@@ -114,159 +179,93 @@ flowchart TD
     V -->|no| L["Pause: find the lost part"]
     V -->|yes| K["Look at one threshold"]
     K --> Z{"Right size?"}
-    Z -->|yes| G{"3 looks agree on position and angle?"}
+    Z -->|yes| G{"3 looks agree?"}
     Z -->|no| N{"More looks left?"}
     G -->|no| N
     N -->|yes| K
-    N -->|no| R["Reject and try the next part"]
+    N -->|no| R["Small part: throw away, try the next<br/>Big part: hold it and ask"]
     G -->|yes| W{"Vacuum still holding?"}
     W -->|no| L
     W -->|yes| O["Correct the position and place"]
 ```
 
-| Head over the up-camera | What the cameras show |
-|---|---|
-| ![Head over the up-camera](docs/images/photo-head-over-up-camera.jpg) | ![Camera screens](docs/images/photo-camera-screens.jpg) |
-
-In the right photo the up-camera's yellow box runs from the bright corners of the view to the nozzle ring: it seems to join
-everything bright into one part. That fits the nRF9151 trouble, but it has not been seen with that part held yet.
-
 ## Bugs in the stock firmware
 
-Found by reading and emulating the firmware from SN 1645. The touchscreen, feeder and calibration code was only skimmed,
-so there may be more. Evidence for each is in [STOCK_FIRMWARE.md](docs/STOCK_FIRMWARE.md).
-The positions NeoDen stored for this machine, and how we reuse them: [STOCK_SETTINGS.md](docs/STOCK_SETTINGS.md).
-Placing a first real board, step by step: [FIRST_BOARD.md](docs/FIRST_BOARD.md).
+Found by reading and emulating the firmware from SN 1645. Parts of it were only skimmed, so there may be more. The evidence for each is in
+[STOCK_FIRMWARE.md](docs/STOCK_FIRMWARE.md). The ones that matter most:
 
-**Can move the machine wrongly or leave it running**
-
-| # | Bug | Shown by |
+| # | Bug | What it can do |
 |---|---|---|
-| 1 | A crash can leave motors running: no watchdog, and the step timers keep going | Test and code |
-| 2 | Homing never gives up if a switch is dead | Test and code |
-| 3 | Any 10 bytes count as an up-camera measurement, even the camera's start-up text | Test |
-| 4 | The size the camera measures is never checked | Code |
-| 5 | A move can reverse at full speed if its target changes | Test |
-| 6 | Camera modes 1 and 4 do not check the vacuum | Code |
-| 7 | "No loose parts found" can still cause a 9.6 mm move | Test |
-| 19 | A nozzle change with a wrong place number lowers the nozzle wherever the head is | Test |
+| 1 | No watchdog, and step timers keep running after a crash | Motors keep going |
+| 2 | Homing never gives up | A dead switch drives the motor into its end stop |
+| 3, 4 | Any 10 bytes count as an up-camera answer, and the size is never checked | Places a part far off |
+| 8 | Minus signs on X and Y are ignored | `-1.50` becomes `1.50` |
+| 9 | Names are cut to 10 characters | Different parts share feeder settings |
+| 19 | A wrong nozzle place number is accepted | Lowers the nozzle wherever the head is |
+| 23 | Only one board mark is used | A turned board is never corrected |
 
-**Can place the wrong part, or in the wrong place**
+<details>
+<summary><b>The other 18</b></summary>
 
-| # | Bug | Shown by |
-|---|---|---|
-| 8 | Minus signs on X and Y are ignored without warning: `-1.50` becomes `1.50` | Test |
-| 9 | Names are cut to 10 characters, so different parts can share feeder settings | Test and code |
-| 10 | With over 255 different parts, some share a group | Test |
-| 11 | Feeder numbers wrap at 256: 300 becomes 44 | Test |
-| 12 | A comma inside quotes shifts every later column | Test |
-| 13 | Coordinates are cut, not rounded, to 0.01 mm | Test |
-| 20 | A nozzle change is lost if its part is skipped | Test |
-| 21 | Of two nozzle changes before the same part, only the first is done | Test |
-| 22 | Any 8 bytes from the down-camera count as a board mark, even with size zero | Test |
-| 23 | Only one board mark is used, so a board lying slightly turned is never corrected | Code |
-| 24 | A loose part's angle is only used to choose 0 or 90 degrees | Test |
-| 25 | Setting up a mark ignores how far off-centre the camera saw it | Code |
+| # | Bug |
+|---|---|
+| 5 | A move can reverse at full speed if its target changes |
+| 6 | Camera modes 1 and 4 do not check the vacuum |
+| 7 | "No loose parts found" can still cause a 9.6 mm move |
+| 10 | With over 255 different parts, some share a group |
+| 11 | Feeder numbers wrap at 256: 300 becomes 44 |
+| 12 | A comma inside quotes shifts every later column |
+| 13 | Coordinates are cut, not rounded, to 0.01 mm |
+| 14 | Jobs over 1800 rows are cut short without a message |
+| 15 | Job files are recognised by single letters |
+| 16 | Unexpected camera data can overrun its buffer |
+| 17 | Too much queued display data overwrites the queue |
+| 18 | Losing power while saving settings loses all calibration |
+| 20 | A nozzle change is lost if its part is skipped |
+| 21 | Of two nozzle changes before the same part, only the first is done |
+| 22 | Any 8 bytes from the down-camera count as a board mark, even with size zero |
+| 24 | A loose part's angle is only used to choose 0 or 90 degrees |
+| 25 | Setting up a mark ignores how far off-centre the camera saw it |
+| 26 | More than four nozzle-change lines overwrite the job's file name |
 
-**Less serious**
+</details>
 
-| # | Bug | Shown by |
-|---|---|---|
-| 14 | Jobs over 1800 rows are cut short without a message | Test |
-| 15 | Job files are recognised by single letters | Test |
-| 16 | Unexpected camera data can overrun its buffer | Test |
-| 17 | Too much queued display data overwrites the queue | Test |
-| 18 | Losing power while saving settings loses all calibration | Code |
-| 22 | More than four nozzle-change lines overwrite the job's file name | Test |
-
-**On a stock YY1 today:** keep every coordinate positive, make the first 10 characters of each comment or footprint
-unique, use no commas inside values, and stay under 1800 rows and 255 different parts.
+**On a stock YY1 today:** keep every coordinate positive, make the first 10 characters of each comment or footprint unique, use no commas
+inside values, and stay under 1800 rows and 255 different parts.
 
 ## Hardware
 
-| Main board `TY309 v1.4` | Debug Probe on `D C G`, to be replaced by the Pi |
+| Main board `TY309 v1.4`, behind the rear cover | Feeder slots, chip tray and a board on the bed |
 |---|---|
-| ![Main board](docs/images/yy1-1645-main-board.jpg) | ![Debug probe](docs/images/photo-debug-probe.jpg) |
+| ![Main board](docs/images/yy1-1645-main-board.jpg) | ![Feeders and bed](docs/images/yy1-1645-left-feeders-board.jpg) |
 
-| Touchscreen plug | Camera screen plugs |
+- **Main board:** STM32F407. Its flash was readable on this machine. Yours may be locked, and unlocking erases it for good.
+- **Feeders:** numbered tape slots up both sides, plus trays on the bed.
+- **Also found:** [every connector](docs/CONNECTORS.md), [every part on the board](docs/ELECTRONICS.md), and [which real products they are](docs/PARTS.md).
+
+The positions NeoDen stored for this machine, drawn over our model. We reuse them, so only a few things need measuring:
+
+![Stored slot, camera and board positions over the model](docs/images/stock-positions.svg)
+
+## Printed parts and 3D models
+
+| Pi mount, held by one of the board's own screws | Tray for loose 4 x 4 mm chips, with magnets sealed inside |
 |---|---|
-| ![Touchscreen plug](docs/images/photo-main-display-back.jpg) | ![Camera screen plugs](docs/images/photo-camera-screens-back.jpg) |
+| ![Pi mount on the main board](docs/images/pi-mount-fit.jpg) | ![Chip tray cut open](docs/images/chip-tray-cut.jpg) |
 
-- **Main board:** STM32F407 with readable flash on this machine. Yours may be locked; unlocking erases it for good.
-- **Touchscreen:** `+5V TX2 RX2 GND`, one serial line. The voltage is from the label, not measured.
-- **Camera screens:** `3.3V SDA DC SCL RES GND`. The picture passes through this cable, so a small board could
-  [copy it](docs/CAMERA_IMAGES.md) without changing the camera's firmware. Not tried yet.
+*Renders. In the right one, green is cut plastic and blue-grey is a cut magnet.*
 
-| Up-camera and its light ring | Feeder slots and a board on the bed |
-|---|---|
-| ![Up-camera](docs/images/yy1-1645-up-camera.jpg) | ![Feeder slots](docs/images/yy1-1645-left-feeders-board.jpg) |
-
-Pinouts are in [CONNECTORS.md](docs/CONNECTORS.md) and [HARDWARE.md](docs/HARDWARE.md).
-
-## 3D models and printed parts
-
-**Pi mount.** One PETG part holds a Pi Zero W beside the `D C G` pads, using one of the main board's own screws. Two M2.5 nuts go in
-during a pause in the print.
-
-| On the main board | As printed: finished, and at the pause with both nuts in |
-|---|---|
-| ![Pi mount on the main board](docs/images/pi-mount-fit.jpg) | ![Pi mount print](docs/images/pi-mount-print.jpg) |
-
-*Renders. The mount's place comes from a photo of the board, so do a dry fit before soldering anything.*
-
-| Model | Files | State |
+| Part | Files | State |
 |---|---|---|
-| **Pi mount** | [View in 3D](hardware/pi-mount/pi-mount.stl) · [STEP](hardware/pi-mount/pi-mount.step) · [Core One print file](hardware/pi-mount/pi-mount_0.4n_0.2mm_PETG_COREONE_27m.bgcode) · [Guide](hardware/pi-mount/README.md) | Not fitted yet |
-| **Mount, Pi and board together** | [STEP](hardware/pi-mount/pi-mount-assembly.step) | No collisions in CAD |
-| **STM8 tray** | [View in 3D](hardware/chip-tray/chip-tray.stl) · [STEP](hardware/chip-tray/chip-tray.step) · [Core One print file](hardware/chip-tray/chip-tray_0.4n_0.2mm_PETG_COREONE_55m.bgcode) · [Guide](hardware/chip-tray/README.md) | Not printed yet |
-| **Nozzle gauge**, to size a larger nozzle holder | [View in 3D](hardware/nozzle-gauge/nozzle-gauge.stl) · [STEP](hardware/nozzle-gauge/nozzle-gauge.step) · [Guide](hardware/nozzle-gauge/README.md) | Not printed yet |
-| **Main board `TY309`** | [STEP](hardware/reference/yy1-main-board.step) | From a photo, about ±0.5 mm; heights are typical values |
-| **Pi Zero W** | [STEP](hardware/reference/pi-zero-w.step) | From Raspberry Pi's drawing |
-| **Whole YY1** | [Blender](model/yy1.blend) · [GLB](model/yy1.glb) · [Accuracy](docs/MODEL.md) | From photos and video |
+| **Pi mount** | [Guide](hardware/pi-mount/README.md) · [3D view](hardware/pi-mount/pi-mount.stl) · [STEP](hardware/pi-mount/pi-mount.step) · [Core One file](hardware/pi-mount/pi-mount_0.4n_0.2mm_PETG_COREONE_27m.bgcode) | Printed |
+| **Chip tray** | [Guide](hardware/chip-tray/README.md) · [3D view](hardware/chip-tray/chip-tray.stl) · [STEP](hardware/chip-tray/chip-tray.step) · [Core One file](hardware/chip-tray/chip-tray_0.4n_0.2mm_PETG_COREONE_55m.bgcode) | Ready to print |
+| **Nozzle gauge** | [Guide](hardware/nozzle-gauge/README.md) · [3D view](hardware/nozzle-gauge/nozzle-gauge.stl) · [STEP](hardware/nozzle-gauge/nozzle-gauge.step) | Not printed yet |
+| **Main board and Pi**, for reference | [Board](hardware/reference/yy1-main-board.step) · [Pi Zero W](hardware/reference/pi-zero-w.step) · [Mount assembly](hardware/pi-mount/pi-mount-assembly.step) | Board from a photo, about ±0.5 mm |
+| **Whole YY1** | [Blender](model/yy1.blend) · [GLB](model/yy1.glb) · [Accuracy](docs/MODEL.md) | From photos and video; some hidden parts are estimates |
 
-| Side | Rear |
+| Top | Back, with the cover off |
 |---|---|
-| ![Side of the YY1 model](docs/images/render-side.jpg) | ![Rear of the YY1 model](docs/images/render-rear.jpg) |
-
-## Touchscreen
-
-![Our text on the real job list](docs/images/photo-live-text.jpg)
-
-*Our text on NeoDen's own job list page, on the real machine. [All 37 of NeoDen's pages](docs/SCREENS.md) are pictured and numbered.*
-
-| Running a job (page 14) | Manual test (page 5) |
-|---|---|
-| ![Mount page](docs/images/screens/page-14.jpg) | ![Manual test page](docs/images/screens/page-05.jpg) |
-
-The display stores its own pages. The board only fills in values, changes page and hears touches. These are **our own
-pages**, drawn with example values. An earlier set [ran on the real display](docs/DISPLAY.md#new-screen-pages-without-opening-the-display); this one is waiting to be loaded.
-
-![Our job page](docs/images/own-job.svg)
-
-**Before the Pi is ready**, and whenever it goes quiet, the main board shows this page by itself:
-
-![Our start page](docs/images/own-start.svg)
-
-| Loading parts | When it needs you |
-|---|---|
-| ![Our loading page](docs/images/own-load.svg) | ![Our page when it needs you](docs/images/own-problem.svg) |
-| **Moving by hand** | **Machine** |
-| ![Our move page](docs/images/own-move.svg) | ![Our machine page](docs/images/own-machine.svg) |
-
-The [web page](yy1/page.html) has the same sections and works on a computer or phone.
-
-| What | Needs new screen files? | How sure |
-|---|---|---|
-| Text, numbers, icons and page changes on NeoDen's pages | No, but only where a page has a field | Text [tested on the real screen](docs/REAL_TESTS.md#live-text-on-the-touchscreen); the rest from the stock code |
-| Our own layout, buttons and colours | Yes | An earlier set was loaded on the real display, and its buttons worked under a finger |
-| Progress bars, slot map, part outline | Yes | The earlier set showed up on the real display; this set is not loaded yet |
-| Live camera video | Not realistic at 115200 baud | A 320 x 240 picture would take over 10 s |
-
-All of NeoDen's screen files are [backed up](docs/DISPLAY.md#backup-of-the-stock-screens) and our pages sit in space NeoDen left empty.
-The pages come from [tools/screens](tools/screens/build.py). The 1024 x 600 size is from the display's datasheet.
-
-**Screens load over the existing cable, without opening the display.** [DISPLAY.md](docs/DISPLAY.md) has the method, the risks,
-and how an ESP or a Pi could fit inside the display case.
+| ![Top of the model](docs/images/render-top.jpg) | ![Back of the model](docs/images/render-back-panel.jpg) |
 
 ## Try it
 
@@ -276,80 +275,54 @@ The simulator needs Python 3.11 or later and no hardware:
     .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
     .venv/bin/python -m yy1 --sim --sim-speed 5
 
-Open http://127.0.0.1:8010. Your access token is in `~/.config/yy1/token` (or set `YY1_TOKEN`). Add `examples/nrf9151.csv` or a [KiCad position file](docs/JOBS.md#kicad-files), then [review the board](docs/JOBS.md#running-a-job) and confirm the required slots on **Load**. Arm, home and start.
+1. Open http://127.0.0.1:8010 and enter the token from `~/.config/yy1/token`.
+2. On **Job**, add `examples/nrf9151.csv`, or your own [KiCad file](docs/JOBS.md#kicad-files).
+3. On **Load**, confirm the slots it needs. Then arm, home and start.
 
-- `--data FOLDER` keeps jobs, counts and measurements after a restart. Without it the simulator forgets them.
-- `--sim-camera stock` imitates the real cameras.
-- `--host 0.0.0.0` opens it to the network. Traffic is not encrypted, so use a network you trust.
+| Option | Does |
+|---|---|
+| `--data FOLDER` | Keeps jobs, counts and measurements after a restart |
+| `--sim-camera stock` | Imitates the real cameras |
+| `--host 0.0.0.0` | Opens it to the network. Traffic is not encrypted, so only use a network you trust |
 
-**On the real machine**, the service runs on the Pi. [PI_SETUP.md](docs/PI_SETUP.md) covers the card, the install script and starting our
-firmware from memory. Both work on the real board; since 26 December 2026 the firmware is in its flash.
+**On a real YY1,** start with [BRINGUP.md](docs/BRINGUP.md): make your own backup first. This has only been tried on one machine.
 
-**Connect an agent:**
+**Tests:** `.venv/bin/python -m pytest` (483 tests). The firmware tests need `make` and a C compiler. Two more run the ARM build if
+`arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 
-    claude mcp add --transport http yy1 http://127.0.0.1:8010/mcp --header "Authorization: Bearer <agent token>"
+## Safety
 
-Agents have **their own token**, in `~/.config/yy1/agent-token` (or `YY1_AGENT_TOKEN`). It can't arm the machine or lift the agent switch.
-Never give an agent your own token. An agent that runs under your account on the same computer could still read the file. `--sim-armed` skips arming, in the simulator only.
-
-**Run the tests:** `.venv/bin/python -m pytest`. The firmware tests need `make` and a C compiler. Two more run the ARM
-build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
-
-For the optional browser checks, run `.venv/bin/python tests/browser_check.py --capture firmware/build/browser`.
-Copy the resulting folder to Chimera and run `python browser_check.py` from it with Playwright and Edge available.
-The test uses simulated API responses at mobile and desktop widths and checks that previewing the board sends no commands.
-
-### Safety rules
-
-- Nothing moves until a person arms the machine: one tap on Arm on the touchscreen, or a confirmed warning on the web page. It stays armed until someone taps Disarm, Stop is used or the link is lost. Set `arm_idle_s` to make it lapse after a time.
-- A person can switch agents off at any time.
-- Stop always works and cuts into a move. After it, someone has to arm and home again.
-- A real machine is refused without a measured config, or if the firmware can't stop mid-move.
+- **None of this replaces a way to cut the power by hand.** The YY1 has no emergency stop or lid switch. Stay by the power switch.
+- Nothing moves until a person arms the machine, on the touchscreen or after a warning on the web page. It stays armed until someone
+  disarms it, Stop is used or the link is lost.
+- Stop cuts into a move. After it, a person has to arm and home again.
+- Until the setup is finished, homing, moves and looks are allowed, but no jobs, feeding, picking or pump.
+- A person can switch agents off at any time. Never give an agent your own token.
+- Tools in `tools/bench` and `tools/pi` can move the machine or write its flash. Each says so at the top.
 
 ## Documents
 
-| Read this | For |
+| | |
 |---|---|
-| [BRINGUP.md](docs/BRINGUP.md) | Wiring, backup and first power-up |
-| [STARTUP.md](docs/STARTUP.md) | What happens before the Pi is ready, and when it is lost |
-| [REAL_TESTS.md](docs/REAL_TESTS.md) | What has been tried on a real machine |
-| [DESIGN.md](docs/DESIGN.md) | The design and the order of work |
-| [STOCK_FIRMWARE.md](docs/STOCK_FIRMWARE.md) | How NeoDen's firmware works, and evidence for the bugs |
-| [IDEAS.md](docs/IDEAS.md) | What could come next: turning looks, calibration, work for the Pi |
-| [NOZZLE_CHANGE.md](docs/NOZZLE_CHANGE.md) | NeoDen's automatic nozzle change step by step, and ours |
-| [STOCK_PROTOCOL.md](docs/STOCK_PROTOCOL.md) | Camera and touchscreen messages |
-| [DOWN_CAMERA.md](docs/DOWN_CAMERA.md) | How NeoDen finds board marks and loose parts |
-| [SCREENS.md](docs/SCREENS.md) | NeoDen's touchscreen pages and their fields |
-| [CAMERA_IMAGES.md](docs/CAMERA_IMAGES.md) | Getting whole pictures from the up-camera |
-| [ELECTRONICS.md](docs/ELECTRONICS.md) | Every part on the main board, compared with both firmwares |
-| [JOBS.md](docs/JOBS.md) | KiCad files, restarts, part counts and measurements |
-| [PI_SETUP.md](docs/PI_SETUP.md) | Setting up the Raspberry Pi |
-| [LOADING.md](docs/LOADING.md) | Loading tapes: slots, tape details, steps, how far the needle pulls, the list of parts you have |
-| [MODEL.md](docs/MODEL.md) | The 3D model and its accuracy |
-| [PARTS.md](docs/PARTS.md) | Parts matched to real products, and photos still needed |
-| [DISPLAY.md](docs/DISPLAY.md) | Our own touchscreen pages, the backup, and Wi-Fi in the display case |
-| [BUTTONS.md](docs/BUTTONS.md) | Every button on NeoDen's screens and the address it sends |
+| **Set up** | [Bring-up and backup](docs/BRINGUP.md) · [Raspberry Pi](docs/PI_SETUP.md) · [Start-up behaviour](docs/STARTUP.md) · [First board](docs/FIRST_BOARD.md) |
+| **Use** | [Jobs and KiCad](docs/JOBS.md) · [Loading](docs/LOADING.md) · [Nozzle change](docs/NOZZLE_CHANGE.md) · [Touchscreen](docs/DISPLAY.md) |
+| **Results and plans** | [Tests on the real machine](docs/REAL_TESTS.md) · [Design](docs/DESIGN.md) · [Ideas](docs/IDEAS.md) |
+| **NeoDen's firmware** | [Design and bugs](docs/STOCK_FIRMWARE.md) · [Messages](docs/STOCK_PROTOCOL.md) · [Stored calibration](docs/STOCK_SETTINGS.md) · [Down-camera](docs/DOWN_CAMERA.md) · [Screen pages](docs/SCREENS.md) · [Buttons](docs/BUTTONS.md) |
+| **Hardware** | [Overview](docs/HARDWARE.md) · [Connectors](docs/CONNECTORS.md) · [Electronics](docs/ELECTRONICS.md) · [Real parts](docs/PARTS.md) · [Whole camera pictures](docs/CAMERA_IMAGES.md) · [3D model](docs/MODEL.md) |
 
 | Folder | Holds |
 |---|---|
-| `firmware/` | Main-board firmware, its desktop simulator and a build that runs from memory |
-| `yy1/` | The network service, job runner and simulated machine |
-| `hardware/` | Printed parts and reference models |
-| `tools/pi/` | Install script and services for the Pi |
-| `tools/screens/` | Source of our touchscreen pages |
-| `tools/bench/` | Tests on a real board. **These can move the machine** |
-| `tools/stock/` | Scripts that study the stock firmware |
-| `backup/` | Stock firmware from SN 1645. It is NeoDen's work, not covered by any licence here |
-| `model/` | 3D model source, `yy1.blend` and `yy1.glb` |
+| [`firmware/`](firmware) | Main-board firmware and its desktop simulator |
+| [`yy1/`](yy1) | Service, web page, job runner, simulated machine |
+| [`tools/`](tools) | Pi install, touchscreen pages, setup, bench tests, stock firmware study |
+| [`hardware/`](hardware), [`model/`](model) | Printed parts, reference models, the 3D machine and guide |
+| [`backup/`](backup) | Stock firmware and screen files from SN 1645. NeoDen's work, not covered by any licence here |
 
-## Not done yet
+## Not supported yet
 
-- Trying all of this together on the real machine: Pi, start page, feeders, nozzle change and a first placed part
-- Placing parts by the board marks. [Measuring them works](docs/REAL_TESTS.md#board-marks-with-the-down-camera)
+- Boards placed on their bottom side, panels, bulk feeders (81 to 99), and flexible feeders other than slot 53
 - Finding loose parts with the down-camera
-- KiCad boards placed on their bottom side, panels, bulk feeders (81-99) and flexible feeders other than slot 53
 - `Head` 0 in a job file is treated as head 1; its real meaning is unconfirmed
-- Measured positions: those in `yy1/config.py` are placeholders
 
 ## Thanks
 
