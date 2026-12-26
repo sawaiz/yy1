@@ -17,6 +17,7 @@ It is for understanding and checking the mechanism, **not for making spare parts
 - **Closed:** no parts overlap, with or without a film extender.
 - **Opening:** the arm turns on the lower rod. Only its upper clip is in the way, from about 2 to 18 degrees: that is the click. From 25 to 105 degrees it
   is free, then it rests against the upper rod. It clears the Y rail, the belt and the arms beside it.
+- **On the real machine:** an arm does open by pulling its curved top outwards (confirmed 26 December 2026). The angles above are from the model only.
 - **The other way doesn't work:** turned the opposite way, the wheel is pushed into the spool and the arm into the upper rod.
 - **Feeding:** the needle goes into a sprocket hole without touching anything else, and the tape moves one part (4 mm) each way. The used tape needs an
   open way out at the inner end of the slot, which the first version of the model lacked.

@@ -18,8 +18,8 @@ slides too easily, that strip needs more bend; for a very thick one, less. **The
 ![Pull the curved top outwards, lay the film over the spool, push the arm back until it clicks](images/tape-lock.svg)
 
 The arm has two clips. It hinges on the lower rod and snaps onto the upper one. Its shape is measured from spare parts, and the 3D model below turns
-that way without hitting anything, ending as in NeoDen USA's photo of an open arm. **Not tried on this machine yet**, so don't force an arm that won't
-move this way. An earlier version of this picture had the hinge and the direction wrong.
+that way without hitting anything, ending as in NeoDen USA's photo of an open arm. **Confirmed on this machine
+on 26 December 2026:** a real arm opens by pulling its curved top outwards. An earlier version of this picture had the hinge and the direction wrong.
 
 ### In 3D
 

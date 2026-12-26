@@ -181,7 +181,7 @@ y = 581
 p.text(40, y, "Good:", 17, GREEN, weight=700); p.text(100, y, "film flat, between the spool's flanges, no slack over the slot, a 2 to 3 cm tail, arm level with its neighbours.", 17)
 p.text(40, y + 28, "Bad:", 17, RED, weight=700); p.text(100, y + 28, "film twisted, folded, or caught beside the wheel; arm standing higher than the row.", 17)
 p.text(40, y + 62, "Shape measured from spare parts. How it turns was tested in the 3D model, and agrees with NeoDen USA's photo of an open arm.", 14, DIM)
-p.text(40, y + 82, "Not tried on this machine yet: if your arm doesn't want to move this way, don't force it.", 14, DIM)
+p.text(40, y + 82, "Confirmed on this YY1: a real arm opens by pulling its curved top outwards.", 14, DIM)
 p.save()
 
 # ---------------------------------------------------------------- 3: with a film extender
