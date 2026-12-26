@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Three steps: release the peeler arm, pass the film between the wheels, push the arm down until it clicks"><defs><marker id="a1f7a45" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a45"/></marker><marker id="ab3261e" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="a1a1a1a" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/></marker></defs><rect width="1100" height="640" fill="#fff"/><text x="40.0" y="44.0" font-size="26" fill="#1a1a1a" text-anchor="start" font-weight="700">Locking the film: the peeler arm</text>
+<text x="40.0" y="74.0" font-size="17" fill="#555" text-anchor="start" font-weight="400">Seen from the front, left side. Outside of the machine is on the left, the slots are on the right. Switch off first.</text>
+<rect x="40.0" y="100.0" width="330.0" height="370.0" rx="10" fill="#f7f8f8" stroke="#cfd4d8" stroke-width="1.5"/>
+<circle cx="74.0" cy="133.0" r="16" fill="#1f7a45" stroke="none" stroke-width="0"/>
+<text x="74.0" y="140.0" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">1</text>
+<text x="100.0" y="140.0" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="700">Release the arm</text>
+<polygon points="284.6,360.0 287.7,364.0 283.6,366.9 285.5,371.6 280.7,373.3 281.2,378.3 276.1,378.6 275.1,383.6 270.2,382.4 267.9,386.9 263.5,384.4 260.0,388.0 256.5,384.4 252.1,386.9 249.8,382.4 244.9,383.6 243.9,378.6 238.8,378.3 239.3,373.3 234.5,371.6 236.4,366.9 232.3,364.0 235.4,360.0 232.3,356.0 236.4,353.1 234.5,348.4 239.3,346.7 238.8,341.7 243.9,341.4 244.9,336.4 249.8,337.6 252.1,333.1 256.5,335.6 260.0,332.0 263.5,335.6 267.9,333.1 270.2,337.6 275.1,336.4 276.1,341.4 281.2,341.7 280.7,346.7 285.5,348.4 283.6,353.1 287.7,356.0" fill="#8f979e" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="260.0" cy="360.0" r="5.6000000000000005" fill="#b9bec3" stroke="#1a1a1a" stroke-width="1.5"/>
+<g transform="translate(190,290) rotate(0) scale(1.25)">
+<path d="M-70,-40 Q-62,-6 -24,-8 L44,-20 Q58,-20 58,-6 L58,4 L10,12 Q-60,20 -84,-34 Z" fill="#f3efe4" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="77.1,8.0 79.8,11.4 76.3,14.0 77.8,18.0 73.8,19.4 74.1,23.7 69.8,24.0 69.0,28.2 64.8,27.2 62.8,31.0 59.0,28.9 56.0,32.0 53.0,28.9 49.2,31.0 47.2,27.2 43.0,28.2 42.2,24.0 37.9,23.7 38.2,19.4 34.2,18.0 35.7,14.0 32.2,11.4 34.9,8.0 32.2,4.6 35.7,2.0 34.2,-2.0 38.2,-3.4 37.9,-7.7 42.2,-8.0 43.0,-12.2 47.2,-11.2 49.2,-15.0 53.0,-12.9 56.0,-16.0 59.0,-12.9 62.8,-15.0 64.8,-11.2 69.0,-12.2 69.8,-8.0 74.1,-7.7 73.8,-3.4 77.8,-2.0 76.3,2.0 79.8,4.6" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="56.0" cy="8.0" r="4.800000000000001" fill="#b9bec3" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="0.0" cy="0.0" r="9" fill="#b9bec3" stroke="#1a1a1a" stroke-width="2"/>
+</g>
+<path d="M216,185 V252" fill="none" stroke="#b3261e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ab3261e)"/>
+<text x="232.0" y="192.0" font-size="17" fill="#b3261e" text-anchor="start" font-weight="700">press here</text>
+<path d="M92.0,197.0 L102.0,242.0" fill="none" stroke="#777" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="102.0" cy="242.0" r="3.5" fill="#777" stroke="none" stroke-width="0"/>
+<text x="60.0" y="190.0" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">curved end</text>
+<path d="M302.0,393.0 L276.0,374.0" fill="none" stroke="#777" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="276.0" cy="374.0" r="3.5" fill="#777" stroke="none" stroke-width="0"/>
+<text x="290.0" y="408.0" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">driven</text>
+<text x="290.0" y="428.8" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">wheel</text>
+<path d="M310.0,252.0 L276.0,282.0" fill="none" stroke="#777" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="276.0" cy="282.0" r="3.5" fill="#777" stroke="none" stroke-width="0"/>
+<text x="296.0" y="226.0" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">toothed</text>
+<text x="296.0" y="246.8" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">wheel</text>
+<rect x="390.0" y="100.0" width="330.0" height="370.0" rx="10" fill="#f7f8f8" stroke="#cfd4d8" stroke-width="1.5"/>
+<circle cx="424.0" cy="133.0" r="16" fill="#1f7a45" stroke="none" stroke-width="0"/>
+<text x="424.0" y="140.0" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">2</text>
+<text x="450.0" y="140.0" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="700">Open it, film through</text>
+<polygon points="634.6,360.0 637.7,364.0 633.6,366.9 635.5,371.6 630.7,373.3 631.2,378.3 626.1,378.6 625.1,383.6 620.2,382.4 617.9,386.9 613.5,384.4 610.0,388.0 606.5,384.4 602.1,386.9 599.8,382.4 594.9,383.6 593.9,378.6 588.8,378.3 589.3,373.3 584.5,371.6 586.4,366.9 582.3,364.0 585.4,360.0 582.3,356.0 586.4,353.1 584.5,348.4 589.3,346.7 588.8,341.7 593.9,341.4 594.9,336.4 599.8,337.6 602.1,333.1 606.5,335.6 610.0,332.0 613.5,335.6 617.9,333.1 620.2,337.6 625.1,336.4 626.1,341.4 631.2,341.7 630.7,346.7 635.5,348.4 633.6,353.1 637.7,356.0" fill="#8f979e" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="610.0" cy="360.0" r="5.6000000000000005" fill="#b9bec3" stroke="#1a1a1a" stroke-width="1.5"/>
+<path d="M712,314.0 C670.0,320.0 640.0,330.0 610.0,330.0 S515,362.0 480,422.0" fill="none" stroke="#2f8fd0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M708,334.0 L658.0,346.0" fill="none" stroke="#1f7a45" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a1f7a45)"/>
+<g transform="translate(540,290) rotate(-62) scale(1.25)">
+<path d="M-70,-40 Q-62,-6 -24,-8 L44,-20 Q58,-20 58,-6 L58,4 L10,12 Q-60,20 -84,-34 Z" fill="#f3efe4" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="77.1,8.0 79.8,11.4 76.3,14.0 77.8,18.0 73.8,19.4 74.1,23.7 69.8,24.0 69.0,28.2 64.8,27.2 62.8,31.0 59.0,28.9 56.0,32.0 53.0,28.9 49.2,31.0 47.2,27.2 43.0,28.2 42.2,24.0 37.9,23.7 38.2,19.4 34.2,18.0 35.7,14.0 32.2,11.4 34.9,8.0 32.2,4.6 35.7,2.0 34.2,-2.0 38.2,-3.4 37.9,-7.7 42.2,-8.0 43.0,-12.2 47.2,-11.2 49.2,-15.0 53.0,-12.9 56.0,-16.0 59.0,-12.9 62.8,-15.0 64.8,-11.2 69.0,-12.2 69.8,-8.0 74.1,-7.7 73.8,-3.4 77.8,-2.0 76.3,2.0 79.8,4.6" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="56.0" cy="8.0" r="4.800000000000001" fill="#b9bec3" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="0.0" cy="0.0" r="9" fill="#b9bec3" stroke="#1a1a1a" stroke-width="2"/>
+</g>
+<path d="M638,270 Q644,216 614,186" fill="none" stroke="#b3261e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ab3261e)"/>
+<text x="566.0" y="418.0" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">film lies between</text>
+<text x="566.0" y="438.8" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">the two wheels</text>
+<rect x="740.0" y="100.0" width="330.0" height="370.0" rx="10" fill="#f7f8f8" stroke="#cfd4d8" stroke-width="1.5"/>
+<circle cx="774.0" cy="133.0" r="16" fill="#1f7a45" stroke="none" stroke-width="0"/>
+<text x="774.0" y="140.0" font-size="19" fill="#fff" text-anchor="middle" font-weight="700">3</text>
+<text x="800.0" y="140.0" font-size="20" fill="#1a1a1a" text-anchor="start" font-weight="700">Push down: click</text>
+<polygon points="984.6,360.0 987.7,364.0 983.6,366.9 985.5,371.6 980.7,373.3 981.2,378.3 976.1,378.6 975.1,383.6 970.2,382.4 967.9,386.9 963.5,384.4 960.0,388.0 956.5,384.4 952.1,386.9 949.8,382.4 944.9,383.6 943.9,378.6 938.8,378.3 939.3,373.3 934.5,371.6 936.4,366.9 932.3,364.0 935.4,360.0 932.3,356.0 936.4,353.1 934.5,348.4 939.3,346.7 938.8,341.7 943.9,341.4 944.9,336.4 949.8,337.6 952.1,333.1 956.5,335.6 960.0,332.0 963.5,335.6 967.9,333.1 970.2,337.6 975.1,336.4 976.1,341.4 981.2,341.7 980.7,346.7 985.5,348.4 983.6,353.1 987.7,356.0" fill="#8f979e" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="960.0" cy="360.0" r="5.6000000000000005" fill="#b9bec3" stroke="#1a1a1a" stroke-width="1.5"/>
+<path d="M1062,314.0 C1020.0,318.0 990.0,331.0 960.0,331.0 S850,350.0 810,412.0" fill="none" stroke="#2f8fd0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(890,290) rotate(0) scale(1.25)">
+<path d="M-70,-40 Q-62,-6 -24,-8 L44,-20 Q58,-20 58,-6 L58,4 L10,12 Q-60,20 -84,-34 Z" fill="#f3efe4" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<polygon points="77.1,8.0 79.8,11.4 76.3,14.0 77.8,18.0 73.8,19.4 74.1,23.7 69.8,24.0 69.0,28.2 64.8,27.2 62.8,31.0 59.0,28.9 56.0,32.0 53.0,28.9 49.2,31.0 47.2,27.2 43.0,28.2 42.2,24.0 37.9,23.7 38.2,19.4 34.2,18.0 35.7,14.0 32.2,11.4 34.9,8.0 32.2,4.6 35.7,2.0 34.2,-2.0 38.2,-3.4 37.9,-7.7 42.2,-8.0 43.0,-12.2 47.2,-11.2 49.2,-15.0 53.0,-12.9 56.0,-16.0 59.0,-12.9 62.8,-15.0 64.8,-11.2 69.0,-12.2 69.8,-8.0 74.1,-7.7 73.8,-3.4 77.8,-2.0 76.3,2.0 79.8,4.6" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="56.0" cy="8.0" r="4.800000000000001" fill="#b9bec3" stroke="#1a1a1a" stroke-width="1.5"/>
+<circle cx="0.0" cy="0.0" r="9" fill="#b9bec3" stroke="#1a1a1a" stroke-width="2"/>
+</g>
+<path d="M930,185 V252" fill="none" stroke="#b3261e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ab3261e)"/>
+<text x="948.0" y="206.0" font-size="17" fill="#b3261e" text-anchor="start" font-weight="700">until it clicks</text>
+<text x="916.0" y="418.0" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">a tail of 2 to 3 cm</text>
+<text x="916.0" y="438.8" font-size="16" fill="#1a1a1a" text-anchor="start" font-weight="400">hangs out below</text>
+<text x="40.0" y="510.0" font-size="17" fill="#1f7a45" text-anchor="start" font-weight="700">Good:</text>
+<text x="100.0" y="510.0" font-size="17" fill="#1a1a1a" text-anchor="start" font-weight="400">film flat and in line with its slot, no slack over the slot, arm level with its neighbours.</text>
+<text x="40.0" y="538.0" font-size="17" fill="#b3261e" text-anchor="start" font-weight="700">Bad:</text>
+<text x="100.0" y="538.0" font-size="17" fill="#1a1a1a" text-anchor="start" font-weight="400">film twisted, folded, or caught beside the wheel; arm standing higher than the row.</text>
+<text x="40.0" y="572.0" font-size="14" fill="#555" text-anchor="start" font-weight="400">Not confirmed: where to press is from NeoDen's manual, page 26; the open position is from NeoDen USA's photos. How the catch works inside is</text>
+<text x="40.0" y="592.0" font-size="14" fill="#555" text-anchor="start" font-weight="400">not shown anywhere, so the shape is simplified. If your arm moves differently, trust the machine and don't force it.</text></svg>

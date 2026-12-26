@@ -6,6 +6,28 @@ The **Load** page of the YY1's web page:
   draws the part in its tape, and gives the steps. If the job's own slot is taken, choose another: the job then uses that one.
 - **Loaded:** every slot that holds something, with its tape and the parts left.
 
+## Putting a tape in
+
+Shut the Pi down and switch the YY1 off first. In pictures, drawn by `tools/screens/tape_loading.py`:
+
+![The path of the tape and its film, from the side and from above](images/tape-path.svg)
+
+Two different things hold a tape. **The tape itself has no latch:** a spring strip in the slot presses on it **[NeoDen's manual, 5.2]**. If a tape
+slides too easily, that strip needs more bend; for a very thick one, less. **The cover film is what gets locked**, by the peeler's arm:
+
+![Release the arm, pass the film between the wheels, push down until it clicks](images/tape-lock.svg)
+
+Where to press to release it is from the manual, page 26, and the open position from NeoDen USA's photos. **Not checked on this machine yet.**
+
+### With a film extender
+
+![Five steps with a cover film extender](images/tape-extender.svg)
+
+- The film has to reach from the second window to the peeler. Without an extender the parts under that length are lost.
+- Extenders are sold as *cover tape extenders* or *film extensions*, some with a yellow sticky end under a paper liner. The steps follow
+  [Opulo's guide](https://docs.opulo.io/feeders/6-loading-tape/loading-tape), written for its own feeder. **Not tried on a YY1.**
+- They aren't *splice tape*, which joins two carrier tapes end to end.
+
 ## Tape details
 
 Each slot keeps its own: material, colour, width, spacing, pocket, part size, cathode direction and source. The drawings are made from them.
