@@ -121,11 +121,11 @@ columns, thin rules, empty space, one strong colour. No NASA logo is used, and n
 | Undo | `--restore` brought all 64 files back to NeoDen's originals, with an earlier set of our pages |
 | The earlier light pages | 47 of 47 buttons and a 12-step job by simulated touch. With a real finger the buttons worked, but **holding to arm did not**, so it is gone |
 | The black and green Console pages | Loaded through the Pi on 26 December 2026, each file verified |
-| **These pages** | Loaded on 26 December 2026, on the second try ([why](REAL_TESTS.md#version-010-flight-plan-and-night-poster-first-attempt)), each file verified. Not yet tried by touch |
+| **These pages** | Loaded on 26 December 2026, on the second try ([why](REAL_TESTS.md#version-010-flight-plan-and-night-poster-first-attempt)), each file verified. The board drawing shows; the buttons are not confirmed yet |
 
 ### The PCB map
 
-**Tap the board** on the Job page, or **Machine → See the board**, for page 51. Astra added the page; it draws live, so one page serves every board. **[simulated only]**
+**Tap the board** on the Job page, or **Machine → See the board**, for page 51. Astra added the page; it draws live, so one page serves every board. **The drawing is confirmed on the real display; tapping a part is simulated only.**
 
 ![The PCB map](images/own-pcb.svg)
 
@@ -139,7 +139,7 @@ The outline comes from [`yy1/boards`](../yy1/boards) when the job's parts match 
 
     python tools/setup/board_outline.py board.kicad_pcb yy1/boards/NAME.json
 
-The page uses two display functions not yet tried on the real screen through the Pi: line drawing (DWIN's basic graphics, command `000A`) and the last touch position (register `0016`).
+The page uses two display functions: line drawing (DWIN's basic graphics, command `000A`), which works on the real screen, and the last touch position (register `0016`), not yet confirmed there.
 The web's Place step has the same drawing.
 
 ### How it works
