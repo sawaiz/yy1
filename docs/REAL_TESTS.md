@@ -131,3 +131,25 @@ write to the chip's memory at `0x200004A8`. Only one program may use the pads at
 
 Not tested yet: anything that moves, the pump and valves, both cameras, the touch buttons of these pages, a power cycle, and putting
 NeoDen's firmware back. Arming stays locked until the measurements in Machine / Setup are complete.
+
+## Board marks with the down-camera
+
+26 December 2026, firmware 0.9 and the Pi. First homing with the head parking at the back, then a slow search for three marks on the HALO-90
+carrier (70 x 70 mm). Nothing was lowered.
+
+| Mark | Machine X | Machine Y | Expected | Off by |
+|---|---|---|---|---|
+| Lower left | 76.519 | 90.018 | 74.38, 91.91 | +2.14, -1.89 |
+| Lower right | 138.832 | 90.024 | 136.88, 91.71 | +1.95, -1.69 |
+| Upper right | 138.821 | 136.317 | 136.78, 138.11 | +2.04, -1.79 |
+
+| Between marks | Camera | From photos |
+|---|---|---|
+| Across | 62.313 mm | 62.40 mm |
+| Up | 46.293 mm | 46.40 mm |
+| Diagonal | 77.622 mm | 77.72 mm |
+
+- **They are the right marks:** all three distances agree with the photos to about 0.1 mm.
+- **The carrier lies straight** to about 0.02 degrees, and the corner is square to the same amount.
+- **It sits about 2.0 mm right and 1.8 mm forward** of where NeoDen's stored board corner puts it. Marks correct for that.
+- Not known yet: repeatability, and where the board itself sits between the marks (photos give about 0.4 mm, too coarse for 0402).

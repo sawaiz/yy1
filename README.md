@@ -35,7 +35,8 @@ It began with one problem: the YY1's up-camera kept rejecting a Nordic nRF9151 (
 | Loading page: which part goes in which slot | [Suggests a free slot, draws the part in its tape, shows how to fit it](docs/LOADING.md). Works in simulation. No feeder tried on the machine yet |
 | First board in 3D | [Step-through in the browser](docs/FIRST_BOARD.md), at `/guide` on the YY1 |
 | Pi mount | [Designed](#3d-models-and-printed-parts) and printed |
-| Down-camera (board marks), Wi-Fi inside the display | Not built |
+| Down-camera (board marks) | [Three real marks measured](docs/REAL_TESTS.md#board-marks-with-the-down-camera). Placing by them not tried yet |
+| Wi-Fi inside the display | Not built |
 
 The [0.9 operator controls](docs/DESIGN.md#decisions-26-december-2026) have been tested in simulation. [Real machine results](docs/REAL_TESTS.md) are kept separately.
 
@@ -344,7 +345,7 @@ The test uses simulated API responses at mobile and desktop widths and checks th
 ## Not done yet
 
 - Trying all of this together on the real machine: Pi, start page, feeders, nozzle change and a first placed part
-- Trying the down-camera on a real board mark ([how it works](docs/DOWN_CAMERA.md#what-ours-does), simulation only)
+- Placing parts by the board marks. [Measuring them works](docs/REAL_TESTS.md#board-marks-with-the-down-camera)
 - Finding loose parts with the down-camera
 - KiCad boards placed on their bottom side, panels, bulk feeders (81-99) and flexible feeders other than slot 53
 - `Head` 0 in a job file is treated as head 1; its real meaning is unconfirmed

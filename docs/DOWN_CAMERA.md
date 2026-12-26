@@ -95,7 +95,7 @@ Whether the camera ever really sends such answers isn't known. In our tests it s
 
 ## What ours does
 
-Written in firmware 0.8 (`M822`) and the Pi service (`yy1/marks.py`). **It has only run in simulation.** Loose parts are not done yet.
+Written in firmware 0.8 (`M822`) and the Pi service (`yy1/marks.py`). **It found three real marks on 26 December** ([result](REAL_TESTS.md#board-marks-with-the-down-camera)). Correcting parts by them has only run in simulation. Loose parts are not done yet.
 
 At every start and resume of a job:
 

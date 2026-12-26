@@ -73,5 +73,5 @@ The Load page lists what still has to go in, suggests a free slot that takes the
 ## Files
 
 - `examples/halo-90-0v6/design.csv`: part positions from the ring's centre.
-- `examples/halo-90-0v6/practice.csv`: with marks **estimated from photos** to about 0.4 mm. For the simulator only; on the machine the marks would not fit each other.
+- `examples/halo-90-0v6/practice.csv`: with marks **estimated from photos** to about 0.4 mm. For the simulator only. The real marks are now [measured](REAL_TESTS.md#board-marks-with-the-down-camera), but where the board sits between them is not.
 - `tools/setup/carrier.py`: turns camera readings into the real file.
