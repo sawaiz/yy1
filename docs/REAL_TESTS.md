@@ -246,5 +246,17 @@ On the Pi Zero W the web page took 1 min 40 s to come back after the installatio
 
 - Slots 13 and 34 were checked with the crosshair and saved, so every slot is corrected.
 - The needle found the sprocket hole of slot 13 and moved the tape one part forward and back. This was the first real pull with our firmware.
-- **The needle stayed down afterwards.** Cause as read from the code: our pull ended with the needle pressed against the hole's edge, where NeoDen's
-  backs off 0.2 mm. The fix is tested in simulation; not yet confirmed on the machine.
+- **The needle stayed down afterwards.** Two causes. Our pull ended with the needle pressed against the hole's edge, where NeoDen's backs off 0.2 mm.
+  And the stored hole was in the wrong place: with the back-off installed, the needle still stuck in three pulls, four tries each.
+- After the hole was moved by X +0.10, Y -0.50 with the camera, all three pulls went through without sticking.
+
+Slot 13, sprocket hole to part, against the KT-0603R datasheet (EIA-481, 8 mm tape):
+
+| | Datasheet | NeoDen's stored | Corrected by camera |
+|---|---|---|---|
+| Along the tape | 2.00 mm | 2.10 mm | 1.90 mm |
+| Across the tape | 3.50 mm | 3.81 mm | 3.41 mm |
+
+The rest is 0.1 mm each way, one step of the jog buttons. **NeoDen's stored holes of most other slots fit worse:** only 1, 2, 18 and 50 are within
+0.3 mm of the standard both ways, and 32 of the 45 are more than 0.5 mm off. Check the hole of each slot before its first pull. For the wide slots
+this assumes 12 mm tape.

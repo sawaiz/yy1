@@ -50,4 +50,5 @@ values start at 0.
 - **Left out:** 25 to 29, 51 and 52 share a position with another slot, so nobody ever set them up. The needle can't reach the hole of
   slot 24 within our travel limit: it is 0.7 mm too far back.
 - **Not in the data:** the board's size. Enter it on the touchscreen.
+- **Sprocket holes are rough:** most don't fit the tape standard, see [REAL_TESTS.md](REAL_TESTS.md#slot-check-and-first-tape-pulls-26-december-2026).
 - **Worth checking on a first part:** rotation, because the motor's direction was only compared in code, and depth.
