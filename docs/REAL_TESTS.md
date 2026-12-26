@@ -153,3 +153,17 @@ carrier (70 x 70 mm). Nothing was lowered.
 - **The carrier lies straight** to about 0.02 degrees, and the corner is square to the same amount.
 - **It sits about 2.0 mm right and 1.8 mm forward** of where NeoDen's stored board corner puts it. Marks correct for that.
 - Not known yet: repeatability, and where the board itself sits between the marks (photos give about 0.4 mm, too coarse for 0402).
+
+### Test pads on the board
+
+Right after the marks, with nothing touched in between. The search is made for round marks, not pads.
+
+| Pad | Result |
+|---|---|
+| TX | X 101.493, Y 112.022: 0.17 and 0.10 mm from the estimate |
+| GND | Refused: the reading moved with the camera |
+| SWIM | Refused: a different answer on each look |
+
+One pad is not enough for a job file, so none was made. If TX is right, the ring's centre is at X 107.693, Y 111.022. The marks then sit at
+-31.17 and +31.13 mm across and -21.00 mm down from it. Being that even suggests TX is right, but it is not proof.
+SWIM should then be at X 113.893, Y 110.022 and GND at X 110.493, Y 105.522.
