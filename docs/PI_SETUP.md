@@ -112,7 +112,8 @@ router:** whoever reaches them controls the machine.
     python tools/screens/build.py backup/display-20261225 firmware/build/pages
     scp -r firmware/build/pages sawaiz@yy1.local:
 
-On the Pi, in `tmux`, with the service stopped and the bed clear:
+**Everything in one go**, with `yy1ram.bin` copied over as well: `sudo tools/pi/bring_up.sh ~/pages ~/yy1ram.bin` installs the service,
+loads the pages, starts our firmware from memory and starts the web page. Or by hand, in `tmux`, with the service stopped and the bed clear:
 
     cd yy1 && python3 tools/bench/screen_install.py backup/display-20261225 ~/pages
 
