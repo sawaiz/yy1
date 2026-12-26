@@ -274,3 +274,6 @@ That is why the service now works the hole out from the pickup point, and the ne
 
 It was showing our start page at the time, which draws icons from file 61. That may be the cause, but it isn't proven. The loader now restarts the
 display first, so it shows NeoDen's pages while ours are written. It writes the file with the version last, and says so if the display has hung. Only a power cycle clears that.
+
+**Second attempt, after a power cycle:** all ten files written and verified in about four minutes, with NeoDen's pages showing. Service, main board and
+screen all report 0.10. Not yet tried by touch, and the live drawing of the board hasn't been seen on the real display yet.

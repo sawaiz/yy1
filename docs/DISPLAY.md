@@ -121,7 +121,7 @@ columns, thin rules, empty space, one strong colour. No NASA logo is used, and n
 | Undo | `--restore` brought all 64 files back to NeoDen's originals, with an earlier set of our pages |
 | The earlier light pages | 47 of 47 buttons and a 12-step job by simulated touch. With a real finger the buttons worked, but **holding to arm did not**, so it is gone |
 | The black and green Console pages | Loaded through the Pi on 26 December 2026, each file verified |
-| **These pages** | Built and simulated. **Not loaded on the display yet** |
+| **These pages** | Loaded on 26 December 2026, on the second try ([why](REAL_TESTS.md#version-010-flight-plan-and-night-poster-first-attempt)), each file verified. Not yet tried by touch |
 
 ### The PCB map
 

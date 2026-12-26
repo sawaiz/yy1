@@ -20,12 +20,12 @@ People run it from a browser or its touchscreen. AI agents can use it too, once 
 
 | | Real machine | Simulation |
 |---|---|---|
-| Firmware 0.9 in the main board's flash, reached from the Pi | ✅ | ✅ |
+| Firmware 0.10 in the main board's flash, reached from the Pi | ✅ | ✅ |
 | Homing, jogging, sideways moves | ✅ | ✅ |
 | Down-camera: board marks and pads, close and wide view | ✅ | ✅ |
 | Web page and access rules | ✅ | ✅ |
-| Our own touchscreen pages | An earlier set works. The night poster pages (0.10) are not loaded yet | ✅ |
-| Flight plan web page | Not installed on the Pi yet | ✅ |
+| Our own touchscreen pages | An earlier set works by touch. The night poster pages (0.10) are loaded and verified, not yet tried by touch | ✅ |
+| Flight plan web page | Installed, not used for a job yet | ✅ |
 | Tap a part on the PCB map to send the camera there | Installed, not tried yet | ✅ |
 | Up-camera: answers our firmware; size, agreement and vacuum checks | Answers only | ✅ |
 | Tape feeding with the needle | Slot 13 only | ✅ |
