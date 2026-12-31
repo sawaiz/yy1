@@ -107,6 +107,9 @@ The service checks completeness, ranges and board fit. It cannot verify that the
 second: the main board's chip does when it has power, and a loose wire, which picks up mains hum, did not in 474 tries. It
 lets go again within a few seconds of the YY1 going off. So the Pi can stay on all the time.
 
+**The access token** opens the web page. Show it in your own terminal with `sudo cat /home/yy1/.config/yy1/token`. Each browser remembers it, so you
+enter it once per device. *Machine, This browser, Forget token* removes it, which you should do on a device others use.
+
 ## 5. Start our firmware from memory
 
 The YY1 still starts NeoDen's firmware. Build ours on the computer and copy it over:
