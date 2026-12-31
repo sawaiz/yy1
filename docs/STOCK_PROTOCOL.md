@@ -113,7 +113,35 @@ What our own firmware can do with the stock camera unchanged:
 2. Require two or three answers that agree on X, Y and angle.
 3. Reject the part otherwise, instead of placing it.
 
-This helps only if the camera finds the outline at some threshold. Locking on to the pads still needs new camera firmware.
+It does: between 185 and 240 the real camera gives a steady outline of the nRF9151, and our checks accept it ([tests](REAL_TESTS.md)).
+
+### Why NeoDen's mode 4 rejects the nRF9151
+
+NeoDen looks **once**, at one fixed threshold **[code]**. With the settings stored on this machine (global 45, slot 53 at 10) that is **140**.
+At 105 to 140 the real camera gave our chip sizes from 10.8 to 15.9 mm, jumping centres, or no answer. It was steady from 185 to 240 **[live]**.
+
+- No answer within 1.5 s: rejected, with no second look.
+- An answer from the wrong outline: accepted, and the part is placed with that error.
+
+To try with NeoDen's own firmware: raise slot 53's threshold until the sum is about 220, which is 26 with the global setting at 45.
+Not tried, and whether its screen accepts 26 wasn't checked.
+
+### How long NeoDen's head waits at the up-camera
+
+Read from the code, with the 60 ms delay stored on this machine. Timers count milliseconds.
+
+| Step | Small part, modes 1 and 3 | Big part, mode 4 |
+|---|---|---|
+| Standing still before asking | 60 ms | 160 ms, change view, 150 ms, change brightness: 310 ms in all |
+| Standing still after asking | **30 ms, then it drives off** | 810 ms, then back to the close view: 300 ms more |
+| At the camera in all | **about 0.09 s** | about 1.4 s |
+| Looks | 1 | 1 |
+
+The camera needs about 0.2 s to answer, the same for both firmwares. NeoDen spends that time driving to the board and reads the answer on the way.
+Ours stands still until the answer is in, then looks again for a second opinion: about 1 s for a small part (calculated).
+NeoDen never asks twice in a row, so it doesn't meet the [lost second look](REAL_TESTS.md#every-second-look-was-lost).
+
+The 30 ms suggest that the picture is taken almost at once, so ours could probably leave early too. That needs a test, and a separate "ask" and "collect" in our firmware.
 
 ## Touchscreen [code]
 

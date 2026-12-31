@@ -93,7 +93,7 @@ class Config:
     vision_attempts: int = 2
     # Stock up-camera. With nothing held, the real one still saw things at 105 and below.
     up_thresholds: tuple = (140, 120, 160, 130, 180, 200)
-    up_rest_s: float = 0.3        # pause after each answer, or the camera ignores the next request; 0.1 was enough in every look
+    up_rest_s: float = 0.15       # pause after each answer, or the camera ignores the next request; 0.1 was enough in every look
     size_tolerance_mm: float = 0.6
     agree_looks: int = 3
     agree_looks_small: int = 2    # parts seen in the close view; a third look only if two disagree

@@ -52,7 +52,7 @@ under both nozzles. Asked one at a time, about 1.4 s apart, the camera answered 
 soon, not from the picture.
 
 **A wait of 0.1 s after each answer cured it:** eight looks in a row at each wait from 0.1 to 1 s, and none was lost except sometimes the first one in the
-close view. The light has only just come on then, which may be why. With no wait, every second look was lost again. The service now waits 0.3 s.
+close view. The light has only just come on then, which may be why. With no wait, every second look was lost again. The service waited 0.3 s from then on, and 0.15 s since later that day (not yet timed on the machine).
 
 Until then our own part check lost about half its looks. It could only make the check refuse too often, never accept wrongly.
 
