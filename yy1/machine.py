@@ -158,6 +158,8 @@ class Machine:
         self.actuators = dict.fromkeys(ACTUATORS, False)
         self.held = {1: None, 2: None}
         self.used = collections.Counter()     # parts taken per tray feeder
+        self.lowering = {"speed": cfg.lower_speed, "accel": cfg.lower_accel}
+        self.z_edge = None                    # motor steps from level to the height switch's edge, since homing
         self.pitch = lambda slot: None        # mm between the parts on the tape in a slot, if someone said
         self.shifted = set()                  # slots whose needle starts 2 mm further on next time, see feed()
         self.on_shift = None                  # told after `shifted` changed
@@ -463,7 +465,27 @@ class Machine:
 
     def _level(self):
         if abs(self.position["Z"]) > 1e-6:
-            self._go(self.cfg.feed_z, Z=0.0)
+            self._plunge(0.0)
+
+    def _plunge(self, z):
+        """Up or down to z: slowly within slow_end_mm of the lowest point, faster above it."""
+        cfg, now = self.cfg, self.position["Z"]
+        fast = self.lowering["speed"] * 60
+        if fast > cfg.feed_z and abs(z - now) > cfg.slow_end_mm:
+            low = z if abs(z) > abs(now) else now
+            between = low - math.copysign(cfg.slow_end_mm, low)
+            down = low == z
+            self._go(fast if down else cfg.feed_z, Z=between)
+            self._go(cfg.feed_z if down else fast, Z=z)
+        else:
+            self._go(cfg.feed_z, Z=z)
+
+    def _z_limits(self, speed, accel):
+        """The height motor's limits. It turns a cam, so the board wants degrees: 2.7 per mm where it is steepest."""
+        if "shaper" in self.caps:
+            degrees = 133.2 * 360 / 12800
+            self._send("M203 Z%.0f" % (max(speed, 94) * 60 * degrees))
+            self._send("M204 Z%.0f" % (accel * degrees))
 
     def _travel(self, x, y, speed=100, **turn):
         self._level()
@@ -494,7 +516,7 @@ class Machine:
 
     def _lower(self, nozzle, height):
         depth = self.cfg.touch_depth - height
-        self._go(self.cfg.feed_z, Z=-depth if nozzle == 1 else depth)
+        self._plunge(-depth if nozzle == 1 else depth)
 
     def _switch(self, name, on):
         self._send("M800 %s%d" % (ACTUATORS[name], on))
@@ -543,12 +565,15 @@ class Machine:
             with nozzle_errors():
                 self.rack.require_known()
         self._top_speed(self.cfg.homing)
+        self._z_limits(94, 300)
+        self.z_edge = None
         self.board_marks = None               # two homings differ by up to 0.08 mm
         at_back = "back" in self.caps         # the switch is there; older firmware goes to the front first
         self._send("G28 B1" if at_back else "G28", timeout=120)
         self.position = {**dict.fromkeys("XYZIJ", 0.0), "Y": self.cfg.y_max if at_back else 0.0}
         self.homed = True
         self._top_speed(self.cfg.fastest)
+        self._z_limits(**self.lowering)
         self._travel(*self.cfg.park)
         self.log("home", "homed, head parked at the back")
         return self.status()
@@ -556,6 +581,74 @@ class Machine:
     def _top_speed(self, limits):
         if "shaper" in self.caps:             # our firmware; others have their own limits
             self._send("M203 X%.0f Y%.0f" % tuple(limits))
+
+    @operation
+    def set_lowering(self, speed, accel=300.0):
+        """How fast nozzles go up and down away from contact, in mm/s and mm/s2, until the service restarts."""
+        finite(speed=speed, accel=accel)
+        if not (25 <= speed <= 150 and 300 <= accel <= 1200):
+            raise MachineError("lowering takes 25 to 150 mm/s and 300 to 1200 mm/s2")
+        if "shaper" not in self.caps:
+            raise MachineError("this needs our own main-board firmware")
+        self._level()
+        self._z_limits(speed, accel)
+        self.lowering = {"speed": float(speed), "accel": float(accel)}
+        self.log("speed", "up and down: %g mm/s, %g mm/s2" % (speed, accel))
+        return dict(self.lowering)
+
+    def _find_z_edge(self):
+        """Motor steps from level to where the height switch opens: about 50 after homing, or None if it isn't there."""
+        def closed(steps):
+            self._go(self.cfg.feed_z, Z=15.3 * (1 - math.cos(steps * math.pi / 6400)))
+            for line in self._send("M119"):
+                match = re.search(r"\bZ:([01])", line)
+                if match:
+                    return match.group(1) == "1"
+            raise MachineError("no reading from the height switch")
+        try:
+            if not closed(0):
+                return None
+            return next((n for n in range(10, 121, 10) if not closed(n)), None)
+        finally:
+            if self.homed:
+                self._go(self.cfg.feed_z, Z=0.0)
+
+    def _check_height(self):
+        """Has the height motor lost steps since homing? 10 steps are 0.08 mm or less."""
+        self._level()
+        edge = self._find_z_edge()
+        if self.z_edge is None and edge is not None:
+            self.z_edge = edge
+        if edge is None or abs(edge - self.z_edge) > 10:
+            self.homed = False
+            self.lowering = {"speed": 25.0, "accel": 300.0}
+            self.log("error", "the height motor lost steps (switch edge at %s, was %s): slowed down, home again" % (edge, self.z_edge))
+            raise MachineError("the height motor lost steps; up and down is slow again, so home the YY1 first")
+        return edge
+
+    @operation
+    def check_height(self):
+        """Compare the height switch's edge with where it was after homing. Refuses to go on if steps were lost."""
+        return {"edge": self._check_height()}
+
+    @operation
+    def try_lowering(self, slot, nozzle, strokes=3, clearance=4.0):
+        """Up and down over a slot without touching it, at the speed set by set_lowering, checking for lost steps every time."""
+        self._check_nozzle(nozzle)
+        finite(clearance=clearance)
+        if type(strokes) is not int or not 1 <= strokes <= 10 or not 4 <= clearance <= 12:
+            raise MachineError("1 to 10 strokes, 4 to 12 mm above the bed")
+        f = self._feeder(slot)
+        self._nozzle_to(nozzle, f.x, f.y)
+        self._check_height()
+        seconds = []
+        for _ in range(strokes):
+            begin = time.monotonic()
+            self._lower(nozzle, clearance)
+            self._level()
+            seconds.append(round(time.monotonic() - begin, 3))
+            self._check_height()
+        return {**self.lowering, "seconds": seconds, "edge": self.z_edge}
 
     @operation
     def move(self, x, y, speed=100):

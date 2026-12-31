@@ -185,6 +185,18 @@ class Pick(BaseModel):
     pocket: int | None = None
 
 
+class Lowering(BaseModel):
+    speed: float
+    accel: float = 300.0
+
+
+class TryLowering(BaseModel):
+    slot: int
+    nozzle: int
+    strokes: int = 3
+    clearance: float = 4.0
+
+
 class PutBack(BaseModel):
     pocket: int | None = None
 
@@ -708,6 +720,18 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/look_up")
     def look_up(b: LookUp):
         return machine.look_up(b.nozzle, b.thresholds, b.wide, b.turn, b.off_x, b.off_y, b.pause)
+
+    @app.post("/api/lowering")
+    def lowering(b: Lowering):
+        return machine.set_lowering(b.speed, b.accel)
+
+    @app.post("/api/lowering/try")
+    def try_lowering(b: TryLowering):
+        return machine.try_lowering(b.slot, b.nozzle, b.strokes, b.clearance)
+
+    @app.post("/api/lowering/check")
+    def check_height():
+        return machine.check_height()
 
     @app.post("/api/actuator")
     def actuator(b: Actuate):

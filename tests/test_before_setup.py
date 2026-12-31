@@ -85,9 +85,12 @@ def test_homing_never_runs_at_the_raised_limits(rig):
     m.arm_by_person("test")
     m.home()
     m.move(100, 100)
+    m.lowering = {"speed": 150, "accel": 1200}
+    rig.sent.clear()
     m.home()
-    order = [s for s in rig.sent if s.startswith(("G28", "M203"))]
-    assert order == ["M203 X10000 Y4000", "G28", "M203 X15000 Y15000"] * 2
+    order = [s for s in rig.sent if s.startswith(("G28", "M203", "M204"))]
+    assert order == ["M203 X10000 Y4000", "M203 Z21129", "M204 Z1124", "G28",
+                     "M203 X15000 Y15000", "M203 Z33716", "M204 Z4495"]
 
 
 def test_each_axis_keeps_to_its_own_top_speed(rig):

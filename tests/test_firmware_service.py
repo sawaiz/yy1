@@ -35,7 +35,7 @@ class Twin(Link):
     def command(self, line, timeout=60.0):
         real = self.link.command(line, timeout)
         self.lines.append(line)
-        if line in ("M115", "M122") or line.startswith("M203"):
+        if line in ("M115", "M122") or line.startswith(("M203", "M204")):
             return real
         simulated = self.board.command(line)
         if line.startswith(("M105", "M820")):
@@ -167,3 +167,23 @@ def test_service_stop_reaches_the_firmware(tmp_path):
         machine.close()
         fw.process.kill()
         fw.process.wait()
+
+
+def test_faster_lowering_through_the_firmware(tmp_path):
+    """The real firmware takes the new limits, keeps its place, and shows the height switch's edge where we expect it."""
+    cfg = Config(calibrated=True, settle_s=0)
+    world = SimWorld(cfg, speed=5000)
+    fw = Firmware(tmp_path, speed=100)
+    codes = []
+    machine = Machine(cfg, Twin(fw.link, SimBoard(world, ("stop", "watchdog", "upcam", "holder"))), None, codes.append)
+    try:
+        machine.arm(codes[-1])
+        machine.home()
+        for speed, accel in ((25, 300), (90, 300), (150, 1200)):
+            machine.set_lowering(speed, accel)
+            assert 40 <= machine.try_lowering(53, 2, 2)["edge"] <= 60
+        machine.pick(53, 2, check_vacuum=False)
+        machine.put_back(2)
+        assert 40 <= machine.check_height()["edge"] <= 60
+    finally:
+        machine.close()

@@ -160,6 +160,10 @@ and the drivers are soldered on.
 ## 7. Plan moves better
 
 Today every move stops completely, X and Y are tied to one straight line, and Z waits for both. Jobs ask for 50 mm/s.
+
+**Faster up and down** can be set until the service restarts: `POST /api/lowering` takes 25 to 150 mm/s and 300 to 1200 mm/s2, and the last 2 mm
+before contact stay at 25 mm/s. `POST /api/lowering/try` runs it over a slot, at least 4 mm above the bed. After each stroke it finds the edge of the
+height switch again: if that moved, the motor lost steps, and the YY1 slows down and has to be homed. The switch can't show steps lost and regained within a stroke.
 Calculated times, without settling:
 
 | Limits | X, 150 mm | Y, 100 mm |

@@ -46,6 +46,7 @@ class SimWorld:
         self.held = {1: None, 2: None}
         self.placed, self.wasted, self.dropped, self.crashes = [], [], [], []
         self.returned = []            # put back in a tray
+        self.z_lost = 0               # motor steps the height motor has lost
         self.fail_picks = 0           # injected faults
         self.fail_vision = 0
         self.cling = 0                # dips a part survives with the vacuum off
@@ -115,7 +116,7 @@ class SimBoard(Link):
             code, args = "%s%d" % (words[0][0], words[0][1]), dict(words[1:])
             handler = {"G0": self._move, "G28": self._home, "M114": self._position,
                        "M105": self._sensor, "M800": self._actuate, "M820": self._look, "M822": self._mark, "M823": self._shapes, "M824": self._view,
-                       "M115": self._identify, "M830": self._holder, "M831": self._swap, "M832": self._free, "M18": self._off}.get(code)
+                       "M115": self._identify, "M830": self._holder, "M831": self._swap, "M832": self._free, "M18": self._off, "M119": self._inputs}.get(code)
             return (handler(args) or []) if handler else []
 
     def realtime(self, byte):
@@ -146,6 +147,12 @@ class SimBoard(Link):
         self.pos = dict.fromkeys("XYZIJ", 0.0)
         self.pos["Y"] = self.world.cfg.y_max if args.get("B") == 1 else 0.0
         self.homed = True
+
+    def _inputs(self, _):
+        """The height switch is closed within 50 motor steps of level."""
+        z = self.pos["Z"]
+        steps = math.copysign(math.acos(1 - min(abs(z), 20) / 15.3) * 6400 / math.pi, z) + self.world.z_lost
+        return ["ok X:0 YL:0 YR:0 Z:%d NEEDLE:0 S1:0 S2:0" % (-150 <= round(steps) < 50)]
 
     def _off(self, _):
         self.homed = False
