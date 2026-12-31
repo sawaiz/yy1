@@ -280,7 +280,25 @@ So acceleration is what stops Y. It homed again without the two sides disagreein
 
 Nothing was lost, so the Z limit is still higher. The stroke is short, so the fastest speeds may never have been reached.
 
-**The normal settings have not changed yet.** Not tested: whether a held part stays put at these accelerations, turning a nozzle faster, X and Y together, warm motors, nozzle 1, and
+### Checked with the camera on a board mark
+
+The home switches only show whether an axis kept its place. A mark on the board (lower right, about X 138.8, Y 89.9) also checks X and Y moving together,
+where parts are really placed. Approached slowly from six sides, the reading spread over 0.027 mm in X and 0.038 mm in Y. The table gives the shift
+from the middle of those six readings, after fast trips out and back:
+
+| Trip | X 350 and 5000, Y 300 and 4000 | X 450 and 6000, Y 400 and 5000 |
+|---|---|---|
+| X only, 6 trips | +0.018, +0.018 mm | -0.006, +0.023 mm |
+| Y only, 6 trips | -0.002, +0.010 mm | -0.016, +0.015 mm |
+| Diagonal, 6 trips | +0.013, +0.012 mm | -0.005, +0.023 mm |
+| Zigzag of four points, 6 trips | +0.004, +0.019 mm | -0.016, +0.029 mm |
+
+**No lost steps in 48 trips,** and no shift larger than the camera's own spread. Y crept from about +0.01 to +0.03 mm over the 2.5 minutes. That is too
+small to be sure of; warming parts could do it, so it is worth repeating over half an hour.
+
+The camera can't show shaking right after a stop: one look takes about 0.2 s, and the search waits first.
+
+**The normal settings have not changed yet.** Not tested: whether a held part stays put at these accelerations, turning a nozzle faster, warm motors, nozzle 1, and
 shaking. More motor current wasn't tried.
 
 ## Live text on the touchscreen
