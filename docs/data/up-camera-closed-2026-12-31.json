@@ -1,0 +1,1053 @@
+{
+ "label": "31 December 2026, closed camera, empty nozzles",
+ "looks": [
+  {
+   "wide": true,
+   "thresholds": [
+    40,
+    60,
+    80,
+    105,
+    120,
+    140,
+    170,
+    200
+   ],
+   "nozzle": 1,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 40,
+     "x": -2.09,
+     "y": 3.493,
+     "turn": -29.38,
+     "size": [
+      12.95,
+      6.72
+     ]
+    },
+    {
+     "threshold": 60,
+     "x": -0.393,
+     "y": 8.071,
+     "turn": 0.0,
+     "size": [
+      5.36,
+      0.71
+     ]
+    },
+    {
+     "threshold": 80,
+     "x": -0.429,
+     "y": 8.107,
+     "turn": -0.05,
+     "size": [
+      0.36,
+      5.0
+     ]
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 120,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 170,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 200,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "wide": true,
+   "thresholds": [
+    40,
+    60,
+    80,
+    105,
+    120,
+    140,
+    170,
+    200
+   ],
+   "nozzle": 1,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 40,
+     "x": -2.1,
+     "y": 3.487,
+     "turn": -29.15,
+     "size": [
+      12.96,
+      6.76
+     ]
+    },
+    {
+     "threshold": 60,
+     "x": -0.393,
+     "y": 8.071,
+     "turn": 0.0,
+     "size": [
+      5.36,
+      0.71
+     ]
+    },
+    {
+     "threshold": 80,
+     "x": 1.964,
+     "y": 8.107,
+     "turn": 0.0,
+     "size": [
+      0.36,
+      0.36
+     ]
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 120,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 170,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 200,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "wide": false,
+   "thresholds": [
+    40,
+    60,
+    80,
+    105,
+    120,
+    140,
+    170,
+    200
+   ],
+   "nozzle": 1,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 40,
+     "x": -0.218,
+     "y": 1.241,
+     "turn": -29.38,
+     "size": [
+      2.17,
+      0.58
+     ]
+    },
+    {
+     "threshold": 60,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 80,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 120,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 170,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 200,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "wide": false,
+   "thresholds": [
+    40,
+    60,
+    80,
+    105,
+    120,
+    140,
+    170,
+    200
+   ],
+   "nozzle": 1,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 40,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 60,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 80,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 120,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 170,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 200,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "off_x": 2,
+   "off_y": 0,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 1,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": 2.726,
+     "y": 2.461,
+     "turn": -7.72,
+     "size": [
+      4.55,
+      1.31
+     ]
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "off_x": -2,
+   "off_y": 0,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 1,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": 3.466,
+     "y": 1.149,
+     "turn": 43.77,
+     "size": [
+      14.15,
+      14.08
+     ]
+    },
+    {
+     "threshold": 105,
+     "x": -5.164,
+     "y": 0.993,
+     "turn": 36.84,
+     "size": [
+      1.36,
+      0.87
+     ]
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "off_x": 0,
+   "off_y": 2,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 1,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": 1.519,
+     "y": -0.523,
+     "turn": 40.16,
+     "size": [
+      8.86,
+      14.56
+     ]
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "off_x": 0,
+   "off_y": -2,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 1,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": 0.468,
+     "y": 5.581,
+     "turn": 34.03,
+     "size": [
+      13.63,
+      13.52
+     ]
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "turn": 45,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 1,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": -2.093,
+     "y": 2.144,
+     "turn": 30.94,
+     "size": [
+      1.46,
+      4.63
+     ]
+    },
+    {
+     "threshold": 105,
+     "x": -1.25,
+     "y": 0.821,
+     "turn": 0.0,
+     "size": [
+      0.5,
+      1.21
+     ]
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "turn": 90,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 1,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": -0.393,
+     "y": 8.036,
+     "turn": 0.0,
+     "size": [
+      5.36,
+      0.64
+     ]
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 1,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": -0.833,
+     "y": 2.426,
+     "turn": -14.6,
+     "size": [
+      4.72,
+      1.4
+     ]
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "wide": true,
+   "thresholds": [
+    40,
+    60,
+    80,
+    105,
+    120,
+    140,
+    170,
+    200
+   ],
+   "nozzle": 2,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 40,
+     "x": 2.0,
+     "y": 1.357,
+     "turn": -0.05,
+     "size": [
+      14.29,
+      13.0
+     ]
+    },
+    {
+     "threshold": 60,
+     "x": 2.036,
+     "y": 1.429,
+     "turn": -0.05,
+     "size": [
+      14.14,
+      12.93
+     ]
+    },
+    {
+     "threshold": 80,
+     "x": 2.107,
+     "y": 1.929,
+     "turn": -0.05,
+     "size": [
+      13.14,
+      12.79
+     ]
+    },
+    {
+     "threshold": 105,
+     "x": 7.039,
+     "y": 2.189,
+     "turn": 2.69,
+     "size": [
+      3.36,
+      12.79
+     ]
+    },
+    {
+     "threshold": 120,
+     "x": 7.274,
+     "y": 2.693,
+     "turn": 6.25,
+     "size": [
+      3.23,
+      12.01
+     ]
+    },
+    {
+     "threshold": 140,
+     "x": 5.821,
+     "y": 7.5,
+     "turn": 0.0,
+     "size": [
+      1.07,
+      2.0
+     ]
+    },
+    {
+     "threshold": 170,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 200,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "wide": true,
+   "thresholds": [
+    40,
+    60,
+    80,
+    105,
+    120,
+    140,
+    170,
+    200
+   ],
+   "nozzle": 2,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 40,
+     "x": 0.036,
+     "y": 0.607,
+     "turn": -0.05,
+     "size": [
+      15.79,
+      16.93
+     ]
+    },
+    {
+     "threshold": 60,
+     "x": -0.524,
+     "y": 0.026,
+     "turn": 35.35,
+     "size": [
+      15.8,
+      17.61
+     ]
+    },
+    {
+     "threshold": 80,
+     "x": -0.821,
+     "y": 0.786,
+     "turn": 0.0,
+     "size": [
+      15.21,
+      15.43
+     ]
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 120,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "x": -0.924,
+     "y": 0.764,
+     "turn": 4.07,
+     "size": [
+      15.1,
+      15.21
+     ]
+    },
+    {
+     "threshold": 170,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 200,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "wide": false,
+   "thresholds": [
+    40,
+    60,
+    80,
+    105,
+    120,
+    140,
+    170,
+    200
+   ],
+   "nozzle": 2,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 40,
+     "x": -0.411,
+     "y": 0.375,
+     "turn": 0.0,
+     "size": [
+      7.61,
+      7.75
+     ]
+    },
+    {
+     "threshold": 60,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 80,
+     "x": -0.472,
+     "y": 0.418,
+     "turn": 44.06,
+     "size": [
+      7.42,
+      7.67
+     ]
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 120,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 170,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 200,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "wide": false,
+   "thresholds": [
+    40,
+    60,
+    80,
+    105,
+    120,
+    140,
+    170,
+    200
+   ],
+   "nozzle": 2,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 40,
+     "x": -0.411,
+     "y": 0.375,
+     "turn": 0.0,
+     "size": [
+      7.61,
+      7.75
+     ]
+    },
+    {
+     "threshold": 60,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 80,
+     "x": -0.52,
+     "y": 0.246,
+     "turn": -13.57,
+     "size": [
+      7.25,
+      7.68
+     ]
+    },
+    {
+     "threshold": 105,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 120,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 170,
+     "nothing": "nothing seen"
+    },
+    {
+     "threshold": 200,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "off_x": 2,
+   "off_y": 0,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 2,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": 2.786,
+     "y": 2.143,
+     "turn": -0.05,
+     "size": [
+      12.71,
+      11.43
+     ]
+    },
+    {
+     "threshold": 105,
+     "x": 7.871,
+     "y": 2.687,
+     "turn": 7.22,
+     "size": [
+      2.27,
+      11.97
+     ]
+    },
+    {
+     "threshold": 140,
+     "x": 6.568,
+     "y": 7.748,
+     "turn": 3.15,
+     "size": [
+      0.23,
+      1.51
+     ]
+    }
+   ]
+  },
+  {
+   "off_x": -2,
+   "off_y": 0,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 2,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": 1.286,
+     "y": 1.357,
+     "turn": -0.05,
+     "size": [
+      14.29,
+      14.43
+     ]
+    },
+    {
+     "threshold": 105,
+     "x": 6.286,
+     "y": 1.571,
+     "turn": 0.0,
+     "size": [
+      4.43,
+      13.86
+     ]
+    },
+    {
+     "threshold": 140,
+     "x": 6.041,
+     "y": 2.895,
+     "turn": 6.88,
+     "size": [
+      2.69,
+      11.57
+     ]
+    }
+   ]
+  },
+  {
+   "off_x": 0,
+   "off_y": 2,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 2,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": 2.036,
+     "y": 1.964,
+     "turn": -0.05,
+     "size": [
+      13.07,
+      12.93
+     ]
+    },
+    {
+     "threshold": 105,
+     "x": 6.821,
+     "y": 2.75,
+     "turn": 0.0,
+     "size": [
+      3.36,
+      11.5
+     ]
+    },
+    {
+     "threshold": 140,
+     "nothing": "nothing seen"
+    }
+   ]
+  },
+  {
+   "off_x": 0,
+   "off_y": -2,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 2,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": 2.071,
+     "y": 0.893,
+     "turn": -0.05,
+     "size": [
+      15.21,
+      12.86
+     ]
+    },
+    {
+     "threshold": 105,
+     "x": 6.786,
+     "y": 1.714,
+     "turn": 0.0,
+     "size": [
+      3.43,
+      13.57
+     ]
+    },
+    {
+     "threshold": 140,
+     "x": 6.214,
+     "y": 6.929,
+     "turn": 0.0,
+     "size": [
+      2.0,
+      3.14
+     ]
+    }
+   ]
+  },
+  {
+   "turn": 45,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 2,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": 2.036,
+     "y": 1.429,
+     "turn": -0.05,
+     "size": [
+      14.14,
+      12.93
+     ]
+    },
+    {
+     "threshold": 105,
+     "x": 7.037,
+     "y": 2.155,
+     "turn": 2.69,
+     "size": [
+      3.37,
+      12.86
+     ]
+    },
+    {
+     "threshold": 140,
+     "x": 5.821,
+     "y": 7.5,
+     "turn": 0.0,
+     "size": [
+      1.07,
+      2.0
+     ]
+    }
+   ]
+  },
+  {
+   "turn": 90,
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 2,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": 2.036,
+     "y": 1.393,
+     "turn": -0.05,
+     "size": [
+      14.21,
+      12.93
+     ]
+    },
+    {
+     "threshold": 105,
+     "x": 7.036,
+     "y": 2.191,
+     "turn": 2.69,
+     "size": [
+      3.37,
+      12.79
+     ]
+    },
+    {
+     "threshold": 140,
+     "x": 5.786,
+     "y": 7.5,
+     "turn": -0.05,
+     "size": [
+      2.0,
+      1.0
+     ]
+    }
+   ]
+  },
+  {
+   "thresholds": [
+    60,
+    105,
+    140
+   ],
+   "nozzle": 2,
+   "wide": true,
+   "vacuum": false,
+   "looks": [
+    {
+     "threshold": 60,
+     "x": 2.036,
+     "y": 1.429,
+     "turn": -0.05,
+     "size": [
+      14.14,
+      12.93
+     ]
+    },
+    {
+     "threshold": 105,
+     "x": 7.037,
+     "y": 2.155,
+     "turn": 2.69,
+     "size": [
+      3.37,
+      12.86
+     ]
+    },
+    {
+     "threshold": 140,
+     "x": 5.857,
+     "y": 7.5,
+     "turn": 0.0,
+     "size": [
+      1.14,
+      2.0
+     ]
+    }
+   ]
+  }
+ ]
+}

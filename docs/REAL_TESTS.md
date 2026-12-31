@@ -49,8 +49,10 @@ seems to join everything bright into one part. **Why Mode 4 rejects the nRF9151 
 
 31 December 2026, nothing held, both nozzles raised. Seven looks in a row at one threshold gave an answer, silence, an answer, silence, to the end,
 under both nozzles. Asked one at a time, about 1.4 s apart, the camera answered every time and with the same numbers. So the silence came from asking too
-soon, not from the picture. The service now waits 1 s after each answer. **Not measured yet:** how short that wait can be, and if the light command
-between single looks helped.
+soon, not from the picture.
+
+**A wait of 0.1 s after each answer cured it:** eight looks in a row at each wait from 0.1 to 1 s, and none was lost except sometimes the first one in the
+close view. The light has only just come on then, which may be why. With no wait, every second look was lost again. The service now waits 0.3 s.
 
 Until then our own part check lost about half its looks. It could only make the check refuse too often, never accept wrongly.
 
@@ -67,6 +69,13 @@ Three single looks each, wide view:
 **Something shines about 6 to 7 mm beside nozzle 2, up to a threshold of 140.** Turning the nozzle doesn't change it, so it isn't the nozzle or its disc. It could
 be the down-camera, which sits on that side. The camera seems to join everything bright into one outline. If so, this strip would stretch and shift
 the outline of an nRF9151 on nozzle 2. That could be why Mode 4 has trouble with it, but it is **not proven** until a part is held there.
+
+The full set, taken with the camera board still closed: [`data/up-camera-closed-2026-12-31.json`](data/up-camera-closed-2026-12-31.json). Take it again with
+`tools/bench/up_camera_baseline.py` if the camera has been opened, and compare.
+
+**Still open: sometimes the whole set looks brighter.** Four times in about 40 sets, nozzle 2 gave an outline of about 15 x 15 mm, once or twice even at 140,
+while the sets before and after were normal. Each time it came after looks that saw nothing and began at threshold 40, but the first of those alone doesn't cause it. So
+agreement within one set is not enough to trust an outline. The part check also compares it with the part's real size.
 
 ## Live text on the touchscreen
 

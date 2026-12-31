@@ -59,7 +59,7 @@ def test_the_camera_gets_its_pause_after_an_answer_but_not_after_silence(monkeyp
         now[0] += .2
         if "S200" in line:
             return ["ok NONE"]
-        free[0] = now[0] + .8
+        free[0] = now[0] + .1
         return ["ok X:12000 Y:12000 W:16940 H:15540 A:0"]
     cam = upcam.StockUpCamera(send, Config())
     assert all(isinstance(cam.look(140, True), dict) for _ in range(4))
