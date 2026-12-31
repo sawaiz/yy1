@@ -202,5 +202,8 @@ service restarts, and `POST /api/tune/try` tries it:
 2. Fast away from the switch, slowly back, and the switches again. Then slowly away, fast back, and again. A stall in either direction is found while the way back is slow.
 3. Then back and forth at full speed, and once more.
 
+The X switch can only close with the gantry within about 4 mm of the back, measured 31 December. So X is tried at Y 368, and the main board's guard against lost
+steps protects X only there; for Y it works everywhere.
+
 More than 0.06 mm off counts as lost steps: the axis goes back to its old speed and the YY1 has to home. **If only one Y motor stalls, the gantry twists.** Homing refuses
 when its sides differ by over 3 mm, and a person has to straighten it with the motors off. So raise Y in small steps.

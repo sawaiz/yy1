@@ -155,6 +155,7 @@ class SimBoard(Link):
         steps = math.copysign(math.acos(1 - min(abs(z), 20) / 15.3) * 6400 / math.pi, z) + self.world.z_lost
         far = {"X": self.pos["X"], "YL": self.world.cfg.y_max - self.pos["Y"], "YR": self.world.cfg.y_max - self.pos["Y"]}
         shut = tuple(round(far[n] + self.world.lost.get(n, 0), 4) <= 1 for n in ("X", "YL", "YR"))
+        shut = (shut[0] and far["YL"] < 4, *shut[1:])       # the X switch is out of reach unless the gantry is at the back
         return ["ok X:%d YL:%d YR:%d Z:%d NEEDLE:0 S1:0 S2:0" % (*shut, -150 <= round(steps) < 50)]
 
     def _off(self, _):

@@ -144,7 +144,7 @@ switch_at(int input)
     switch (input) {                            /* switches close 1 mm before zero */
     case IN_NO_PART1: return !is_fault("held1");
     case IN_NO_PART2: return !is_fault("held2");
-    case IN_HOME_X: return is_fault("x-stuck") || (!is_fault("x-dead") && at[M_X] <= 160);
+    case IN_HOME_X: return is_fault("x-stuck") || (!is_fault("x-dead") && at[M_X] <= 160 && at[M_YL] < 640);   /* out of reach further forward */
     case IN_HOME_YL: return !is_fault("y-dead") && !is_fault("y-none") && at[M_YL] <= 160;
     case IN_HOME_YR: return !is_fault("y-none") && at[M_YR] <= 160;
     case IN_HOME_Z: return !is_fault("z-dead") && at[M_Z] >= -150 && at[M_Z] <= 50;

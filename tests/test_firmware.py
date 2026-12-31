@@ -516,14 +516,14 @@ def test_full_speed_moves_arrive_and_homing_keeps_its_own_speed(fw):
 
 
 @pytest.mark.parametrize("stall,out,back", [
-    ("0,1,60000", "G0 X330", "G0 X15 F3000"),            # X slips on the way out
+    ("0,1,60000", "G0 X330", "G0 X15 F3000"),            # X slips on the way out; its switch only works at the back
     ("1,1,60000", "G0 Y38", "G0 Y353 F3000"),            # one side of the gantry slips on the way out
 ])
 def test_lost_steps_on_the_way_out_stop_the_way_back(fw, stall, out, back):
     """The home switch closes while the counts say there is far to go."""
     f = fw(speed=500, stall=stall)
     f("G28 B1", 120)
-    f("G0 X15 Y353")
+    f("G0 X15 Y%d" % (368 if stall[0] == "0" else 353))
     f("M203 X30000 Y30000")
     f("M204 X6000 Y6000")
     f(out + " F30000")

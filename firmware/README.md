@@ -24,7 +24,7 @@ protocol the Pi service uses.
 - A home switch counts only after three equal readings in a row.
 - The last events survive a crash, and `M122` lists them.
 - Both Y motors get every pulse.
-- A move towards a home switch stops if that switch closes more than 3 mm too early: steps were lost, and the frame is near.
+- A move towards a home switch stops if that switch closes more than 3 mm too early: steps were lost, and the frame is near. X has this only with the gantry at the very back, where its switch is.
 - Nothing moves at power-up. The first `G28` has to be asked for.
 
 After a stop the motors stay powered so the head does not drop, vacuum stays on so a part is not lost,

@@ -645,8 +645,11 @@ class Machine:
                 self._limits(was)
 
     def _away(self, axis, distance):
-        """To a distance from an axis's home switch end; the other axis stays."""
-        self._travel(*((distance, self.position["Y"]) if axis == "X" else (self.position["X"], self.cfg.y_max - distance)))
+        """To a distance from an axis's home switch end.
+
+        X stays at the very back: its switch can only close there, and the board's guard against lost steps needs it.
+        """
+        self._travel(*((distance, self.cfg.y_max) if axis == "X" else (self.position["X"], self.cfg.y_max - distance)))
 
     def _find_edges(self, axis):
         """Where this axis's home switches close, always coming from the open side. Y has one on each side of the gantry."""
@@ -660,6 +663,8 @@ class Machine:
                     return {n for n in names if found[n] == "1"}
             raise MachineError("no reading from the home switches")
 
+        if axis == "X":
+            self._travel(self.position["X"], self.cfg.y_max)
         self._away(axis, 5)
         if closed(2.0):
             return {}
