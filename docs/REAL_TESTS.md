@@ -201,8 +201,28 @@ Where the chip sat on the nozzle, by the pocket it was picked from, in mm:
 | 5 | -0.12 | -0.11 | -0.18 | -0.14 |
 | 6 | -0.18 | -0.17 | -0.18 | -0.17 |
 
-X repeats within 0.01 mm in both directions, so it belongs to the pocket and not to the trip: the pockets seem to guide the chip, and the row is about 0.1 mm shorter
-and slightly skewed compared with our numbers. That is too small to matter, because the camera measures it before a part is placed.
+X repeats within 0.01 mm in both directions, which looked like the pockets guiding the chip. **The next test does not support that:** after a new homing,
+the same chip in pocket 1 sat at X -0.17, Y -0.14 six times running, close to where it had last been put down (-0.17, -0.17). Homing differences or a small shift on every
+trip could explain it too, so the cause is open. The camera measures the offset before a part is placed.
+
+### Faster up and down
+
+Nozzle 2 over pocket 1, empty, down to 4 mm above the bed and back. The last 2 mm stay at 25 mm/s. After every stroke the edge of the height switch was looked for again.
+
+| Top speed, mm/s | Acceleration, mm/s2 | Down and up, s | Switch edge, steps |
+|---|---|---|---|
+| 25 (before) | 300 | 2.09 | 60 |
+| 40 | 300 | 1.63 | 60 |
+| 60 | 300 | 1.38 | 60 |
+| 90 | 300 | 1.32 | 60 |
+| 90 | 450 | 1.13 | 60 |
+| 90 | 600 | 1.02 | 60 |
+| 110 | 800 | 0.90 | 60 |
+
+**No lost steps in 21 strokes.** Then with the chip, in pocket 1: twice at 90 mm/s and 300 mm/s2, four times at 90 and 600. All 6 were accepted, the switch edge stayed at 60, and the
+measured position varied by less than 0.02 mm. A cycle of pick, check and put back took 10.5 to 10.6 s at the faster setting, of which **the camera check was 6.7 s**.
+
+The setting went back to 25 mm/s afterwards. Not tested: nozzle 1, a long run with a warm motor, and steps lost and regained within one stroke.
 
 ## Live text on the touchscreen
 
