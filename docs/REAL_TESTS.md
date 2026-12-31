@@ -280,6 +280,24 @@ So acceleration is what stops Y. It homed again without the two sides disagreein
 
 Nothing was lost, so the Z limit is still higher. The stroke is short, so the fastest speeds may never have been reached.
 
+### Thirty minutes at the 70 % speeds
+
+31 December 2026: 1,488 moves of X, Y and Z with turning, at X 350 mm/s and 5000 mm/s2, Y 300 and 4000. The board mark was measured every minute.
+At the end it read 0.021 mm off in X and 0.020 mm in Y, at most 0.03 mm on the way, without growing. The height switch closed at the same step throughout. These speeds are now the
+normal ones. Felt by hand directly afterwards, the motors were barely warm. No temperature was measured.
+
+### Where the camera check loses time
+
+Same day, nRF9151 on nozzle 2, 20 sets of looks in three pick-ups, three of them whole checks, the chip put back in pocket 1 each time:
+
+| First threshold | Sets | First look |
+|---|---|---|
+| 200 or 210 | 14 | Never answered: 1.5 s lost. The next one, higher, did |
+| 220 or 230 | 6 | Always answered. In the two sets that went **lower** straight after, that look was lost and the third answered |
+
+So the low thresholds seem to need the light to have been on for about 2 seconds; why isn't known. The nRF9151 now starts at 220, and the light stays on during a job.
+A whole check took 6.4 to 6.8 s before this. The new time has not been measured yet.
+
 ### Checked with the camera on a board mark
 
 The home switches only show whether an axis kept its place. A mark on the board (lower right, about X 138.8, Y 89.9) also checks X and Y moving together,

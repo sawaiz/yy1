@@ -476,5 +476,26 @@
   86.06728261728784,
   177.92428902077862,
   59.88002366861582
- ]
+ ],
+ "video": {
+  "about": "Two frames of the video of 31 December, 1920 x 1080. Position in mm, rotation vector from world to camera (x right, y down, z ahead), focal length in pixels",
+  "front low": [
+   172.5971,
+   -150.8245,
+   173.9906,
+   1.923,
+   0.4398,
+   -0.2858,
+   1790.9
+  ],
+  "front high": [
+   121.5467,
+   -149.137,
+   210.5106,
+   2.072,
+   0.4115,
+   -0.2002,
+   1808.9
+  ]
+ }
 }

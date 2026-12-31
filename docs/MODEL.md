@@ -103,8 +103,44 @@ So the photo model was right to 2.7 mm at these places. `python3 model/fit_machi
 | ![Bed](images/render-bed.jpg) | ![From above, with the reach](images/render-top.jpg) |
 |---|---|
 
-Only slots 13 and 34 were checked with the crosshair; the others are NeoDen's stored places moved by the same correction. The waste box and nozzle station were
-not measured. The up-camera's LEDs and housing were also corrected from photos.
+Only slots 13 and 34 were checked with the crosshair; the others are NeoDen's stored places moved by the same correction. The nozzle station was
+not measured by the machine. The up-camera's LEDs and housing were also corrected from photos.
+
+## From the video of 31 December
+
+The owner filmed the bed during the 30-minute speed test. Two sharp frames were solved together. Three board marks, the chip in pocket 1, the up-camera and
+the slots fixed the camera, because the machine knows where those are; they fit to about 2 pixels, the chip to 5. All eight starting guesses gave the same answer, and the heights
+came out right without being given. Positions agree between the frames to about 1 mm at the front and 3 mm at the back.
+
+| Part | Before | Now |
+|---|---|---|
+| Pink tray, 2 x 3 | Back left | Back right, behind the blue side tray. Its right edge is hidden |
+| Black block with six cells | Missing | Right, x 84 to 98, y 278 to 373 |
+| Waste box | x 121 to 182, y 197 to 218 | x 127 to 187, y 198 to 230, hollow. The machine's drop point, 154, 210, is inside |
+| Right strip holder | x 95 to 108 | x 104.5 to 114, 9 mm shorter |
+| Blue and black side trays | | About 3 mm to the right, with the posts and screws |
+| Right and left feeders | Recess from x 121 to 153 | x 133.5 to 157.5, with a sloped edge. The pick points at about 155 now lie inside it |
+| Black trays | Solid | Open, with dividers every 16 mm |
+| Two "needle stations" | On the bed at the back right | Not there. Two pins stand behind the board clamp instead |
+
+These parts can be moved by hand, so this is how the bed looked that day. The left feeders were seen less well; their recess is taken as the mirror of the right one.
+
+## Photorealistic renders
+
+`blender -b -P model/photoreal.py -- OUTDIR machine,bed,close` draws the model with real materials and studio light. All light comes from Blender's own HDR pictures and lamps; nothing is downloaded.
+Slot shapes and the raised slot numbers follow the close-up photos. The screens show our own ready page and redrawn camera pictures.
+
+| ![Whole machine](images/render-studio.jpg) | ![Bed, close](images/render-studio-close.jpg) |
+|---|---|
+
+![Bed from the front](images/render-studio-bed.jpg)
+
+The view `photo` uses the camera position worked out from a real photo, so the two can be compared directly:
+
+![Photo on the left, render on the right](images/compare-photo-render.jpg)
+
+Still different: the hinges, lid handles and warning label, the wiring on the head, the slots and lettering of the stick feeder, and the vents in the front.
+The render shows the bed as it was on 31 December, so the trays and the board differ from the photo of 25 December.
 
 ## From the close-up photos of 26 December
 

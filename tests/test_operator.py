@@ -154,8 +154,8 @@ def test_preview_and_rejection_history(make_rig):
         looks = c.get("/api/jobs/1").json()["looks"]
         assert [l["designator"] for l in looks] == ["C1","C2","R1","U1","U1"]
         assert looks[-1]["attempt"] != looks[-2]["attempt"]
-        assert looks[-1]["samples"][0]["error"] == "nothing seen"
-        assert looks[-1]["samples"][1]["threshold"] == 210
+        assert any(sample.get("error") == "nothing seen" for sample in looks[-1]["samples"])
+        assert [s["threshold"] for s in looks[-1]["samples"]][:2] == [220, 230]
 
 
 def test_recalibration_after_import(make_rig, tmp_path):

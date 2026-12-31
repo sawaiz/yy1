@@ -353,7 +353,7 @@ def test_disconnected_part_after_rotation_rests(fw, head):
     f = fw(speed=150, fault="held%d" % head)
     f("M800 P1 V1 W1")
     f.link.realtime(b"\x05")
-    assert wait_for(lambda: "Vacuum off in" in text_on(f.screen, "boot_controller"), 5)
+    assert wait_for(lambda: "Vacuum off in" in text_on(f.screen, "boot_controller"), 30)     # 2 s on a quiet computer, 8 s on a busy one
     # The host may simulate fewer than 150 seconds per wall second under load.
     # Check the firmware clock through the trace, separately from the wall timeout.
     assert wait_for(lambda: f.replay() and f.power.get(3) == 0, 15)

@@ -5,10 +5,10 @@ People run it from a browser or its touchscreen. AI agents can use it too, once 
 
 | The machine, SN 1645 | Our model of it |
 |---|---|
-| ![The YY1 with its lid closed](docs/images/yy1-1645-front-left-low.jpg) | ![Render of the 3D model](docs/images/render-front.jpg) |
+| ![The YY1 with its lid closed](docs/images/yy1-1645-front-left-low.jpg) | ![Studio render of the 3D model](docs/images/render-studio.jpg) |
 
 > **Work in progress.** Our firmware is installed on a real YY1. It homes, moves and measures a board with the down-camera.
-> **It has not picked or placed a part yet.** NeoDen does not support this project.
+> It has picked an nRF9151 from its tray, checked it with the up-camera and put it back, many times. **It has not placed a part on a board yet.** NeoDen does not support this project.
 
 **Contents:** [Where it stands](#where-it-stands) · [The story so far](#the-story-so-far) · [How it fits together](#how-it-fits-together) ·
 [Using it](#using-it) · [Firmware](#firmware) · [Cameras](#cameras) · [Stock firmware bugs](#bugs-in-the-stock-firmware) ·
@@ -280,7 +280,7 @@ slots are NeoDen's stored places with the same small correction.
 
 | Bed with the HALO-90 carrier and the nRF9151 tray | Back, with the cover off |
 |---|---|
-| ![Bed of the model](docs/images/render-bed.jpg) | ![Back of the model](docs/images/render-back-panel.jpg) |
+| ![Bed of the model](docs/images/render-studio-close.jpg) | ![Back of the model](docs/images/render-back-panel.jpg) |
 
 ## Try it
 

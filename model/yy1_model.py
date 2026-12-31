@@ -121,7 +121,7 @@ cyl("example reel hub", "y", (-155, -129), 30, 151.5, 160, "grey", g, "estimate"
 # ---- displays
 g = "Displays"
 tilted("main bezel", 6, 208, (-27, -14), (-76, -120), 9, "white", g)
-tilted("main glass", 24.2, 189.2, (-31.5, -22), (-72.6, -113.2), 2, "glass", g)
+tilted("main glass", 24.2, 189.2, (-31.5, -22), (-73.7, -113.2), 2, "glass", g)
 tilted("camera bezel", -196, -37, (-18, -14.5), (-51.5, -65), 9, "white", g)
 tilted("camera display 1", -186.4, -128.8, (-22.8, -21.6), (-48.1, -59.4), 2, "glass", g)
 tilted("camera display 2", -111.8, -53.4, (-22.8, -21.6), (-48.1, -59.4), 2, "glass", g)
@@ -194,14 +194,18 @@ OX, OY = OFF["x"], OFF["y"]
 pick = lambda a, b: [M["slots"][str(n)][1] for n in range(a, b + 1) if str(n) in M["slots"]]
 def bank(name, s, y0, y1, picks):
     X = lambda a, b: sorted((s * a, s * b))
-    box(name + " base", *X(111, 246), y0, y1, 0, TOP - 7, "dark", g)
-    for a, b, n in ((111, 121, "label edge"), (153, 195.5, "centre")): box(f"{name} {n}", *X(a, b), y0, y1, TOP - 7, TOP, "dark", g)
+    prism(name + " base", [(s * a, z) for a, z in ((113, 0), (113, 2), (122, TOP - 7), (246, TOP - 7), (246, 0))], "y", y0, y1, "dark", g)
+    prism(name + " slope", [(s * a, z) for a, z in ((122, TOP - 7), (127, TOP), (127, TOP - 7))], "y", y0, y1, "dark", g)
+    for a, b, n in ((127, 133.5, "label edge"), (157.5, 195.5, "centre")): box(f"{name} {n}", *X(a, b), y0, y1, TOP - 7, TOP, "dark", g)
     box(name + " outer edge", *X(236, 246), y0, y1, TOP - 7, TOP, "dark", g)
     ys = [p + OY for p in picks]
     edges = [y0] + [(a + b) / 2 for a, b in zip(ys, ys[1:])] + [min(y1, ys[-1] + 6)]
     for i, y in enumerate(edges):
-        for a, b in ((121, 153), (195.5, 236)):
-            box(f"{name} rib {i} {a}", *X(a, b), max(y0, y - 1.6), min(y1, y + 1.6), TOP - 7, TOP, "dark", g)
+        lo, hi = max(y0, y - 2.4), min(y1, y + 2.4)
+        box(f"{name} rib {i} outer", *X(195.5, 236), max(y0, y - 1.6), min(y1, y + 1.6), TOP - 7, TOP, "dark", g)
+        # towards the numbers each rib ends in a narrow neck, and its front carries a lower ledge
+        prism(f"{name} rib {i}", [(s * u, v) for u, v in ((157.5, lo), (138.5, lo), (136, max(lo, y - 1.5)), (133.5, max(lo, y - 1.5)), (133.5, min(hi, y + 1.5)), (136, min(hi, y + 1.5)), (138.5, hi), (157.5, hi))], "z", TOP - 7, TOP, "dark", g)
+        if lo - y0 > 2: box(f"{name} ledge {i}", *X(141, 157.5), lo - 1.3, lo, TOP - 7, TOP - 2.5, "dark", g)
     if y1 - edges[-1] > 3: box(name + " end", *X(111, 246), edges[-1], y1, TOP - 7, TOP, "dark", g)
 bank("slots 1-13", -1, 32, 201, pick(1, 13))      # ends moved with the slots, 0.6 to 2.7 mm
 bank("slots 14-26", -1, 226, 401, pick(14, 26))
@@ -209,40 +213,55 @@ bank("slots 30-39", 1, 71.2, 193.6, pick(30, 39))
 bank("slots 40-50", 1, 229.3, 388.6, pick(40, 50))
 box("left strip holder", -111, -98.5, 105, 412, 0, 21, "black", g)
 box("left strip holder step", -98.5, -91.5, 105, 412, 0, 13, "black", g, "estimate")
-box("right strip holder back", 95, 108, 288, 396, 0, 20, "black", g, "single")
+box("right strip holder back", 104.5, 114, 287, 382, 0, 20, "black", g)
 box("stick feeder base", 111.5, 226, 21, 62, 0, 14, "grey", g)
 box("stick feeder tray", 131, 184, 24, 70, 13, 17, "grey", g, "single")
 box("stick feeder plate", 184, 228, 24, 66, 11, 13, "alu", g, "single")
 cyl("stick feeder knob", "z", (120.7, 45.8), 7, 14, 27, "alu", g)
-box("waste box", 121, 182, 197, 218, 2, 21, "grey", g)
+box("waste box floor", 127, 187, 198, 230, 2, 5, "grey", g)
+for n, a in (("left", (127, 129.5, 198, 230)), ("right", (184.5, 187, 198, 230)), ("front", (129.5, 184.5, 198, 200.5)), ("back", (129.5, 184.5, 227.5, 230))): box("waste box wall " + n, *a, 5, 21, "grey", g)
+for n, a, b in (("left", 124.5, 127), ("right", 187, 189)): box("waste box handle " + n, a, b, 205, 223, 17, 21, "grey", g)
 
 g = "Trays and board"
-box("blue strip tray base", -82, 83, 18, 50, 0, 6, "blue", g)
-for y in (18, 26.5, 35, 43.5): box(f"blue wall {y}", -82, 83, y, y + 2.6, 6, 22.5, "blue", g)
-for y0 in (50.3, 68.8):
-    box(f"front black tray {y0}", -95, 93, y0, y0 + 17, 0, 15, "black", g)
-    for i in range(11): box(f"front tray cell wall {y0} {i}", -84 + 15.4 * i - .8, -84 + 15.4 * i + .8, y0, y0 + 17, 15, 17.5, "dark", g)
+box("blue strip tray base", -80.5, 86, 16, 50, 0, 6, "blue", g)
+for y in (16, 26.4, 36.8, 47.2): box(f"blue wall {y}", -80.5, 86, y, y + 2.8, 6, 22.5, "blue", g)
+def cells(name, x0, x1, y0, y1, lip, walls, along, end, c="black", top_z=20.5, deep=6):     # an open tray; walls: where its dividers stand
+    box(name + " floor", x0, x1, y0, y1, 0, top_z - deep, c, g)
+    for n, a in (("front", (x0, x1, y0, y0 + lip)), ("back", (x0, x1, y1 - lip, y1)), ("left", (x0, x0 + lip, y0 + lip, y1 - lip)), ("right", (x1 - lip, x1, y0 + lip, y1 - lip))):
+        box(f"{name} {n}", *a, top_z - deep, top_z, c, g)
+    for i, w in enumerate(walls):
+        box(f"{name} divider {i}", *((w - .6, w + .6, y0 + lip, y1 - lip) if along == "x" else (x0 + lip, x1 - lip, w - .6, w + .6)), top_z - deep, top_z, "dark", g)
+    if end: box(name + " solid end", *end, top_z - deep, top_z, c, g)
+for n, y0, y1 in (("front", 52.5, 70.8), ("back", 71.2, 86.6)): cells(f"front black tray, {n} row", -89, 92.5, y0, y1, 1.4, [80.3 - 16.1 * i for i in range(11)], "x", (80.3, 91.1, y0 + 1.4, y1 - 1.4))
 # the 70 x 70 x 0.8 mm carrier lies in the corner of the rail; its top is what Z 20 touches
 bx0, by0 = M["board_centre"][0] - 34.7 + OX, M["board_centre"][1] - 32.75 + OY
 box("board rail", -92, 90, by0 - 3.7, by0, 0, 20.8, "alu", g)
-box("blue side tray base", 58, 92, 92, 278, 0, 5, "blue", g)
-for x in (58, 73, 89): box(f"blue side wall {x}", x, x + 2.6, 92, 278, 5, 22, "blue", g)
-box("black side tray", 93, 109, 96, 278, 0, 18, "black", g)
+# These stand elsewhere than in the photos of 25 December; places from the video of 31 December
+box("blue side tray base", 60.5, 96.4, 93, 277, 0, 5, "blue", g)
+for n, a, b in (("A", 60.5, 63.7), ("B", 78.5, 82), ("C", 93.5, 96.4)):
+    box(f"blue side wall {n}", a, b, 116, 273, 5, 22, "blue", g); box(f"blue side wall {n} front", a, b, 98, 116, 5, 20, "blue", g)
+for n, x in (("B", 77.1), ("C", 91.8)):
+    box(f"blue side post {n}", x - 2.5, x + 2.5, 101.5, 107.5, 5, 20, "blue", g); cyl(f"blue side screw {n}", "z", (x, 104.7), 1.2, 20, 21, "steel", g)
+cells("black side tray", 96.5, 111.6, 94, 270, 1.4, [103.6 + 15.9 * i for i in range(11)], "y", (97.9, 110.2, 95.4, 103.6))
+box("black cell block", 84, 98, 277.5, 373, 0, 16, "black", g)
+for i in range(7): y = 279 + 15.4 * i; box(f"cell block wall {i}", 84, 98, y - 1, y + 1, 16, 18, "dark", g)
 TIP = 40.0                              # a raised nozzle's tip, so Z 20 is 20 mm above the bed
 top = TIP - M["touch"]["board and tape"]
-box("board clamp", -91, 0, by0 + 70, by0 + 75, 0, 22, "black", g)
+box("board clamp", -92, 3, by0 + 70, by0 + 74, 0, 22.5, "black", g)
+box("board clamp ledge", -92, 5.5, by0 + 60.5, by0 + 73, 0, top - 1, "black", g)
 box("circuit board", bx0, bx0 + 70, by0, by0 + 70, top - .8, top, "pcb", g, "machine")
 for i, (x, y) in enumerate(M["board_marks"]): cyl(f"board mark {i + 1}", "z", (x + OX, y + OY), .5, top, top + .05, "led", g, "machine")
 # The nRF9151 tray: pocket centres and chip height from the machine, outside from photos. What it stands on was not measured.
 tx, ty, chip = M["tray"][0] + OX, M["tray"][1] + OY, TIP - M["touch"]["nRF9151 in its tray"]
-box("board clamp foot", -91, 0, by0 + 75, ty + 10, 0, chip - 6.5, "black", g, "estimate")
-box("pink tray 1x6", tx - 10.5, tx + 5 * M["tray_pitch"] + 10.5, ty - 7.5, ty + 7.5, chip - 6.5, chip - 1.04, "pink", g, "machine")
-for i in range(7): x = tx + (i - .5) * M["tray_pitch"]; box(f"pink tray wall {i}", x - 1.2, x + 1.2, ty - 7.5, ty + 7.5, chip - 1.04, chip - .1, "pink", g)
-for i, y in enumerate((ty - 7.5, ty + 6)): box(f"pink tray side {i}", tx - 8.7, tx + 5 * M["tray_pitch"] + 8.7, y, y + 1.5, chip - 1.04, chip - .1, "pink", g)
+box("board clamp foot", -91, -7, by0 + 74, ty + 8, 0, chip - 6.5, "black", g, "estimate")
+for i, (x, y) in enumerate(((-75, 191.6), (-20.3, 190.6))): cyl(f"clamp pin {i + 1}", "z", (x, y), 1.8, 0, 19, "black", g); cyl(f"clamp pin tip {i + 1}", "z", (x, y), .8, 19, 22.5, "steel", g)
+box("pink tray 1x6", tx - 7.9, tx + 5 * M["tray_pitch"] + 7.9, ty - 7, ty + 7, chip - 6.5, chip - 1.04, "pink", g, "machine")
+for i in range(7): x = tx + (i - .5) * M["tray_pitch"]; box(f"pink tray wall {i}", x - .6, x + .6, ty - 7, ty + 7, chip - 1.04, chip - .1, "pink", g)
+for i, y in enumerate((ty - 7, ty + 5.8)): box(f"pink tray side {i}", tx - 7.9, tx + 5 * M["tray_pitch"] + 7.9, y, y + 1.2, chip - 1.04, chip - .1, "pink", g)
 box("nRF9151 in pocket 1", tx - 6.05, tx + 6.05, ty - 5.55, ty + 5.55, chip - 1.04, chip, "steel", g, "machine")
-prism("pink tray 2x3", [(-98, 264), (-47, 266.5), (-47.5, 296.5), (-102, 292)], "z", 0, 6, "pink", g)
-for x, y in ((70, 346), (74, 310)):
-    box(f"needle station {y}", x - 7, x + 11, y - 8, y + 8, 0, 9, "black", g, "single"); cyl(f"needle station pin {y}", "z", (x + 2, y), 1.5, 9, 24, "black", g, "single")
+box("pink tray 2x3", 52, 85, 307, 354, 0, 4, "pink", g)       # the right edge is hidden: taken as even about its middle wall
+for i, x in enumerate((52, 67.4, 82.8)): box(f"pink tray 2x3 wall {i}", x, x + 2.2, 307, 354, 4, 6, "pink", g)
+for i, y in enumerate((307, 321.9, 336.9, 351.8)): box(f"pink tray 2x3 rib {i}", 52, 85, y, y + 2.2, 4, 6, "pink", g)
 # Nozzle station, solved from three close photos and scaled by the 30 and 17.5 mm between places in NeoDen's firmware.
 # hx, hy: nozzle centre of place 1. Good to about 1 mm; heights about 1.5 mm.
 hx, hy = -173.2, 19.7

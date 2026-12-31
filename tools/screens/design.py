@@ -70,12 +70,13 @@ def art(name, cx, cy, size, colour=WHITE):
 def face(w, h, text, symbol=None, fill=RAISED, ink=None, size=26):
     """A button face at 0, 0. Words start at the left, as on a sign, unless the button is small."""
     ink = ink or (BLACK if fill == WHITE else WHITE)
+    weight = 500 if ink == WHITE else 700     # on the real display white bleeds into black letters, which left thin ones hard to read
     out = rect(0, 0, w, h, fill)
     if not text:
         return out + art(symbol, w / 2, h / 2, 40, ink)
     if w < 200:
-        return out + label(w / 2, h / 2 + size * .36, text, size, ink, 500, "middle")
-    return out + label(24, h / 2 + size * .36, text, size, ink, 500) + (art(symbol, w - 24 - size * .6, h / 2, size * 1.2, ink) if symbol else "")
+        return out + label(w / 2, h / 2 + size * .36, text, size, ink, weight, "middle")
+    return out + label(24, h / 2 + size * .36, text, size, ink, weight) + (art(symbol, w - 24 - size * .6, h / 2, size * 1.2, ink) if symbol else "")
 
 
 def place(x, y, body):
