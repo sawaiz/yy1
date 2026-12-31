@@ -224,6 +224,65 @@ measured position varied by less than 0.02 mm. A cycle of pick, check and put ba
 
 The setting went back to 25 mm/s afterwards. Not tested: nozzle 1, a long run with a warm motor, and steps lost and regained within one stroke.
 
+## Speed and acceleration limits
+
+31 December 2026, nozzles raised, stock motor current (X 85 %, Y 90 %). Each step: 300 mm out and back, each direction on its own, then twice back and
+forth. The home switches are measured to 0.01 mm after each part. Times are for one 300 mm stroke, with the Pi's delay.
+
+**X, at Y 368:**
+
+| Speed, mm/s | Acceleration, mm/s2 | One stroke, s | Result |
+|---|---|---|---|
+| 250 (before) | 1500 | 1.38 | Held, 0.00 mm |
+| 250 | 3000 | 1.29 | Held, 0.00 mm |
+| 300 | 3000 | 1.11 | Held, 0.00 mm |
+| 350 | 4000 | 0.95 | Held, 0.00 mm |
+| 400 | 5000 | 0.84 | Held, 0.00 mm |
+| 450 | 6000 | 0.75 | Held, 0.00 mm |
+| **500** | **8000** | **0.67** | **Held, 0.00 mm** |
+| 550 | 10000 | | **Lost more than 1 mm**, but only going back and forth. Each direction alone was fine |
+
+Whether speed or acceleration broke it isn't known; both were raised together. It homed again without trouble.
+
+**The X home switch only works at the very back.** The first try stopped before any fast move, because at Y 360 that switch never closes. Recorded during homing, it
+closes 0.97 mm before zero and opens once the gantry has moved between 1.3 and 4.2 mm forward. The two Y switches close 0.97 and 1.04 mm before zero.
+
+**Y, with the head in the middle at X 180.** Both sides are measured:
+
+| Speed, mm/s | Acceleration, mm/s2 | One stroke, s | Result |
+|---|---|---|---|
+| 250 (before) | 800 | 1.51 | Held, 0.01 mm |
+| 250 | 1200 | 1.42 | Held, 0.00 mm |
+| 250 | 1800 | 1.35 | Held, 0.00 mm |
+| 300 | 2400 | 1.13 | Held, 0.00 mm |
+| 300 | 3200 | 1.10 | Held, 0.00 mm |
+| 350 | 4000 | 0.95 | Held, 0.00 mm |
+| 400 | 5000 | 0.84 | Held, 0.00 mm |
+| 400 | 6000 | 0.83 | Held, -0.01 mm |
+| **450** | **6000** | **0.75** | **Held, -0.01 mm** |
+| 450 | 7000 | | **Lost more than 1 mm** on the first stroke forward |
+
+So acceleration is what stops Y. It homed again without the two sides disagreeing.
+
+**Longer proof, about 70 % of the limits:** 22 strokes of 325 mm each. X at 350 mm/s and 5000 mm/s2, Y at 300 and 4000. Both came back to within 0.01 mm.
+
+**Up and down,** nozzle 2 empty over pocket 1, 4 strokes each, 4 mm above the bed at the lowest, the last 2 mm at 25 mm/s:
+
+| Speed, mm/s | Acceleration, mm/s2 | Down and up, s | Switch edge, steps |
+|---|---|---|---|
+| 25 (before) | 300 | 2.09 | 60 |
+| 110 | 800 | 0.90 | 60 |
+| 130 | 1200 | 0.78 | 60 |
+| 150 | 1800 | 0.69 | 60 |
+| 180 | 2500 | 0.60 | 60 |
+| 210 | 3500 | 0.55 | 60 |
+| 250 | 5000 | 0.49 | 60 |
+
+Nothing was lost, so the Z limit is still higher. The stroke is short, so the fastest speeds may never have been reached.
+
+**The normal settings have not changed yet.** Not tested: whether a held part stays put at these accelerations, turning a nozzle faster, X and Y together, warm motors, nozzle 1, and
+shaking. More motor current wasn't tried.
+
 ## Live text on the touchscreen
 
 Done on NeoDen's own job list (page 2), with the main board held still and its motors off. No screen files were loaded.

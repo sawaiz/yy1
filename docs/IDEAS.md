@@ -107,9 +107,8 @@ can shift the frequency.
 before. A shift means lost steps. First repeat it ten times at 50 mm/s: that spread is the smallest shift that counts.
 A second look at a board mark checks the same thing without the switch.
 
-**Since 26 December the service travels at up to 250 mm/s on both axes**, at the user's request, with the old accelerations. Homing keeps its old
-speed. Lost steps at these speeds haven't been tested, so step 2 now checks a speed already in use. For Y it is
-26 % above NeoDen's fastest.
+**Done on 31 December for X, Y and Z:** [results](REAL_TESTS.md#speed-and-acceleration-limits). X held at 500 mm/s and 8000 mm/s2, Y at 450 and 6000, at NeoDen's current.
+Homing keeps its old speed. Still open: turning, a held part, warm motors, current and shaking.
 
 | Step | Change | Hold | Stop when |
 |---|---|---|---|
@@ -125,8 +124,7 @@ speed. Lost steps at these speeds haven't been tested, so step 2 now checks a sp
   about 67 mm/s.
 - **Nozzle motors** have no switch: turn a held part under the up-camera before and after. The part slipping on the nozzle may be the real limit.
 - **Z** is a cam. Test it with both nozzles over empty bed and never near the bottom.
-- The firmware allows at most 250 mm/s and 5000 mm/s2 on X and Y. NeoDen's X goes faster, so these caps have to go up to test that far.
-  Changes are lost at a reset.
+- Changes are lost at a reset.
 - A person has to be at the power switch: after lost steps the machine is not where it thinks it is.
 - **NeoDen's limits are the reference:** [297 mm/s on X and 198 mm/s on Y](STOCK_FIRMWARE.md#speed-and-acceleration). They were probably set with a
   margin, so going past them is reasonable for speed and acceleration, in 10 % steps and with the lost-step test after each. Not for current:
@@ -134,10 +132,10 @@ speed. Lost steps at these speeds haven't been tested, so step 2 now checks a sp
 
 **Which current to test.** Keep NeoDen's percentages until the amps at 100 % are known ([why](ELECTRONICS.md#motor-drivers)). Then the ceiling is the
 lowest of the motor's rated current and 1.5 A peak, which leaves the driver room for heat. A motor's label usually gives the current per phase as RMS or
-peak without saying which; assume peak, the safer reading. The firmware refuses to go above NeoDen's percentages until this is settled.
+peak without saying which; assume peak, the safer reading. The firmware accepts up to 100 %, so this is for the person testing to keep to.
 
-**First acceleration to test:** 2900 mm/s2 on X and 1290 on Y. NeoDen averages that at its highest setting, on the same motors and at the same
-current, and briefly reaches 7473 and 3321. Ours uses 1500 and 800. Calculated at 250 mm/s:
+**For comparison,** NeoDen averages 2900 mm/s2 on X and 1290 on Y at its highest setting, on the same motors and at the same
+current, and briefly reaches 7473 and 3321. Ours normally uses 1500 and 800. Calculated at 250 mm/s:
 
 | Move | Now | At NeoDen's average |
 |---|---|---|
