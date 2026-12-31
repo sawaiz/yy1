@@ -192,7 +192,7 @@ def test_real_machine_feeds_and_picks_like_neoden(make_rig, setup, monkeypatch):
     assert rig.world.tape_ready[30]
     m.pick(30, 1)
     down = [s for s in sent if " Z-" in s]
-    assert m.held[1] and down and "Z-20.0000" in down[0]
+    assert m.held[1] and down and any("Z-20.0000" in s for s in down)
     with pytest.raises(MachineError, match="slot 25 isn't measured"):
         m.pick(25, 2)
 

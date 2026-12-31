@@ -90,7 +90,7 @@ def test_homing_never_runs_at_the_raised_limits(rig):
     m.home()
     order = [s for s in rig.sent if s.startswith(("G28", "M203", "M204"))]
     assert order == ["M203 X10000 Y4000", "M203 Z21129", "M204 Z1124", "G28",
-                     "M203 X15000 Y15000", "M203 Z33716", "M204 Z4495"]
+                     "M203 X15000 Y15000", "M203 Z24725", "M204 Z2997"]
 
 
 def test_each_axis_keeps_to_its_own_top_speed(rig):

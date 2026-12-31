@@ -12,6 +12,16 @@ Everything here is tested in simulation only. No real part has been placed with 
 
 If the service cannot save progress, it pauses before another placement. Free space or fix the storage problem and choose **Retry save**. Saving does not move the machine. Check the job before continuing. If the service restarted, follow the recovery instructions below.
 
+### Two parts per trip
+
+If both heads carry the same nozzle, small parts go on whichever head is free: the YY1 picks two, then checks and places both. Press **Same nozzle on both heads** next to
+Start (only a person can). With a measured nozzle holder it knows by itself, and fetches another nozzle when a part needs one. Changing a nozzle by hand
+switches this off again. If the heads differ, a second part is still picked early when the file puts it on the other head.
+
+- Parts over 5 mm always travel alone, on the head the file gives.
+- If the second pick fails, the first part is still placed, and the second gets its own turn.
+- Tested in simulation only.
+
 ## Saved jobs
 
 Every job you add is saved on the Pi. Choose one on the touchscreen under **Job → Jobs**, or in the list on the web's **Job** page. After a job is

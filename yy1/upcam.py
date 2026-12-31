@@ -60,6 +60,7 @@ class StockUpCamera:
         self.pause = pause or (lambda: cfg.up_rest_s)
         self.samples = []
         self.answered = None
+        self.stay_lit = False          # during a job: the real camera is silent on the first look after its light comes on, which costs 1.5 s
 
     def look(self, threshold, wide, pause=None):
         """One measurement: a dict, or the reason there is none."""
@@ -92,6 +93,7 @@ class StockUpCamera:
         thresholds = cfg.up_thresholds
         if taught:
             size, thresholds, tolerance = taught["size"], taught["thresholds"], cfg.taught_tolerance_mm
+        enough = cfg.agree_looks if wide or taught else cfg.agree_looks_small
         good, notes, outline = [], [], None
         for sweep in range(2):
             for threshold in thresholds:
@@ -113,7 +115,7 @@ class StockUpCamera:
                 group = [g for g in good
                          if math.hypot(g["x"] - seen["x"], g["y"] - seen["y"]) <= cfg.agree_mm
                          and turn_gap(g["turn"], seen["turn"]) <= cfg.agree_deg]
-                if len(group) >= cfg.agree_looks and len({g["threshold"] for g in group}) > 1:
+                if len(group) >= enough and len({g["threshold"] for g in group}) > 1:
                     first = group[0]["turn"]
                     turn = first + statistics.median(
                         (g["turn"] - first + 45) % 90 - 45 for g in group)
@@ -132,7 +134,9 @@ class StockUpCamera:
         raise Rejected(text, outline)
 
     def rest(self):
-        """Light off. After a stop the board refuses this, which is fine."""
+        """Light off, unless it is to stay on. After a stop the board refuses this, which is fine."""
+        if self.stay_lit:
+            return
         try:
             self.send("M821")
         except Exception:

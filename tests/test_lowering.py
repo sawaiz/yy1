@@ -25,8 +25,13 @@ def rig(make_rig):
     return make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
 
 
-def test_as_before_until_someone_changes_it(rig):
-    assert heights(rig, lambda: rig.machine.pick(53, 2, 1.0)) == [(11, 1500), (0, 1500)]
+def test_usual_speed_depends_on_the_board(rig, make_rig):
+    """What older firmware takes, and as slow as ever on a board that isn't ours."""
+    assert heights(rig, lambda: rig.machine.pick(53, 2, 1.0)) == [(9, 6600), (11, 1500), (9, 1500), (0, 6600)]
+    new = make_rig(speed=5000, caps=(*CAPS, "guard"), stock_camera=True).ready()
+    assert heights(new, lambda: new.machine.pick(53, 2, 1.0))[0] == (9, 10800)
+    other = make_rig(speed=5000).ready()
+    assert heights(other, lambda: other.machine.pick(53, 2, 1.0)) == [(11, 1500), (0, 1500)]
 
 
 @pytest.mark.parametrize("nozzle,sign", [(1, -1), (2, 1)])
@@ -71,7 +76,7 @@ def test_lost_steps_stop_everything(rig, lost):
 def test_limits(rig, speed, accel):
     with pytest.raises(MachineError):
         rig.machine.set_lowering(speed, accel)
-    assert rig.machine.lowering == {"speed": 25.0, "accel": 300.0}
+    assert rig.machine.lowering == {"speed": 110.0, "accel": 800.0}
 
 
 def test_over_the_web(rig):

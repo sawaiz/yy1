@@ -51,7 +51,7 @@ def test_a_stall_is_caught_in_either_direction(real, axis, stall):
     m.set_motion(axis, 420, 6000)
     with pytest.raises(MachineError, match="lost"):
         m.try_axis(axis, 200, 1)
-    assert not m.homed and m.motion[axis][0] == 250
+    assert not m.homed and m.motion[axis] == {"X": [350, 5000], "Y": [300, 4000]}[axis]
     if axis == "Y":                               # only one side stalled, so the gantry is twisted: a person has to look
         with pytest.raises(MachineError, match="disagree"):
             m.home()

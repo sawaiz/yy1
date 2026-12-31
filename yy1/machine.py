@@ -162,6 +162,7 @@ class Machine:
         self._tuned = False                   # have the board's accelerations been changed since it started?
         self.edges = {}                       # where the home switches closed after homing, in mm from zero
         self.lowering = {"speed": cfg.lower_speed, "accel": cfg.lower_accel}
+        self.touch = None                     # how the nozzle that is down now touched: see _touch_for
         self.z_edge = None                    # motor steps from level to the height switch's edge, since homing
         self.pitch = lambda slot: None        # mm between the parts on the tape in a slot, if someone said
         self.shifted = set()                  # slots whose needle starts 2 mm further on next time, see feed()
@@ -469,19 +470,40 @@ class Machine:
     def _level(self):
         if abs(self.position["Z"]) > 1e-6:
             self._plunge(0.0)
+        self.touch = None
+
+    def _touch_for(self, footprint):
+        """(mm of slow travel before contact, mm/s there, seconds for the vacuum to grip or let go) for a part."""
+        cfg = self.cfg
+        return cfg.touchdown.get(str(footprint or "").upper()) or (cfg.slow_end_mm, cfg.feed_z / 60, cfg.grip_s)
+
+    @operation
+    def set_touchdown(self, footprint, slow_mm, speed, grip_s):
+        """How one kind of part is touched, until the service restarts."""
+        finite(slow_mm=slow_mm, speed=speed, grip_s=grip_s)
+        name = str(footprint or "").upper()
+        if name not in self.cfg.footprints:
+            raise MachineError("unknown footprint %s" % footprint)
+        if not (0.3 <= slow_mm <= 5 and 5 <= speed <= 100 and 0.01 <= grip_s <= 2):
+            raise MachineError("touchdown takes 0.3 to 5 mm, 5 to 100 mm/s and 0.01 to 2 s")
+        self.cfg.touchdown = {**self.cfg.touchdown, name: (float(slow_mm), float(speed), float(grip_s))}
+        self.log("speed", "%s touches down at %g mm/s for the last %g mm, waits %g s" % (name, speed, slow_mm, grip_s))
+        return {"footprint": name, "slow_mm": slow_mm, "speed": speed, "grip_s": grip_s}
 
     def _plunge(self, z):
         """Up or down to z: slowly within slow_end_mm of the lowest point, faster above it."""
         cfg, now = self.cfg, self.position["Z"]
+        slow, contact, _ = self.touch or self._touch_for(None)
+        contact *= 60
         fast = self.lowering["speed"] * 60
-        if fast > cfg.feed_z and abs(z - now) > cfg.slow_end_mm:
+        if fast > contact and abs(z - now) > slow:
             low = z if abs(z) > abs(now) else now
-            between = low - math.copysign(cfg.slow_end_mm, low)
+            between = low - math.copysign(slow, low)
             down = low == z
-            self._go(fast if down else cfg.feed_z, Z=between)
-            self._go(cfg.feed_z if down else fast, Z=z)
+            self._go(fast if down else contact, Z=between)
+            self._go(contact if down else fast, Z=z)
         else:
-            self._go(cfg.feed_z, Z=z)
+            self._go(contact, Z=z)
 
     def _z_limits(self, speed, accel):
         """The height motor's limits. It turns a cam, so the board wants degrees: 2.7 per mm where it is steepest."""
@@ -517,8 +539,9 @@ class Machine:
         if nozzle not in (1, 2):
             raise MachineError("nozzle must be 1 or 2")
 
-    def _lower(self, nozzle, height):
+    def _lower(self, nozzle, height, footprint=None):
         depth = self.cfg.touch_depth - height
+        self.touch = self._touch_for(footprint)
         self._plunge(-depth if nozzle == 1 else depth)
 
     def _switch(self, name, on):
@@ -568,7 +591,12 @@ class Machine:
             with nozzle_errors():
                 self.rack.require_known()
         self._limits({"X": [self.cfg.homing[0] / 60, 1500.0], "Y": [self.cfg.homing[1] / 60, 800.0]})
-        self.edges = {}
+        self.edges, self.touch = {}, None
+        if "guard" not in self.caps:          # older firmware refuses more
+            self.motion = {**self.motion, "X": [min(self.motion["X"][0], 250.0), min(self.motion["X"][1], 1500.0)],
+                           "Y": [min(self.motion["Y"][0], 250.0), min(self.motion["Y"][1], 800.0)], "I": [351.5, 1125.0], "J": [351.5, 1125.0]}
+            top, most = (110.0, 800.0) if "shaper" in self.caps else (25.0, 300.0)      # not our firmware: as gentle as ever
+            self.lowering = {"speed": min(self.lowering["speed"], top), "accel": min(self.lowering["accel"], most)}
         self._z_limits(94, 300)
         self.z_edge = None
         self.board_marks = None               # two homings differ by up to 0.08 mm
@@ -1017,7 +1045,7 @@ class Machine:
         return index, f.x + (index % f.columns) * f.pitch_x, f.y + (index // f.columns) * f.pitch_y
 
     @operation
-    def pick(self, slot, nozzle, height=0.0, speed=100, check_vacuum=True, pocket=None):
+    def pick(self, slot, nozzle, height=0.0, speed=100, check_vacuum=True, pocket=None, footprint=None):
         """Pick the next part, or the one in a numbered tray pocket. A pick by number is tried once and does not
         change which pocket a job takes next."""
         self._check_nozzle(nozzle)
@@ -1047,16 +1075,16 @@ class Machine:
             if not self.actuators["pump"]:
                 self._switch("pump", True)
             self._nozzle_to(nozzle, x, y, speed, angle=0.0)
-            self._lower(nozzle, height)
+            self._lower(nozzle, height, footprint)
             self._switch("vacuum%d" % nozzle, True)
-            self._wait(self.cfg.grip_s)
+            self._wait(self.touch[2])
             self._level()
             if f.kind != "tape" and pocket is None:
                 self.used[slot] += 1
                 self._taken(slot, 1)
             if not check_vacuum or self._has_part(nozzle):
                 self.held[nozzle] = {"feeder": slot, "feeder_angle": f.angle, "measured": None,
-                                     "check_vacuum": check_vacuum, "big": False,
+                                     "check_vacuum": check_vacuum, "big": False, "footprint": footprint,
                                      "tray": None if index is None else {"index": index, "x": x, "y": y, "height": height, "counted": pocket is None}}
                 if pocket is not None:
                     self._taken(slot, 1)
@@ -1166,7 +1194,7 @@ class Machine:
         bx, by = on_board(self.board_fit, x, y)
         self._nozzle_to(nozzle, cfg.board_origin[0] + bx - dx, cfg.board_origin[1] + by - dy, speed, angle=turn)
         self._check_still_held(nozzle, "on the way to the board")
-        self._lower(nozzle, height)
+        self._lower(nozzle, height, part["footprint"])
         self._release(nozzle)
         self._level()
         self._rest_rotation()
@@ -1178,7 +1206,7 @@ class Machine:
         # Keep the nozzle angle powered while the part lets go.
         self._send("M800 E1")
         self._switch("vacuum%d" % nozzle, False)
-        self._wait(self.cfg.grip_s)
+        self._wait(self._touch_for((self.held[nozzle] or {}).get("footprint"))[2])
         self.held[nozzle] = None
 
     def _wait(self, seconds):
@@ -1259,9 +1287,9 @@ class Machine:
         index, x, y = tray["index"], tray["x"], tray["y"]
         if pocket is not None:
             index, x, y = self._pocket(self._feeder(slot), slot, pocket)
-        self._nozzle_to(nozzle, x, y, 50, angle=0.0)
+        self._nozzle_to(nozzle, x, y, angle=0.0)
         self._check_still_held(nozzle, "on the way back to the tray")
-        self._lower(nozzle, tray["height"])
+        self._lower(nozzle, tray["height"], part["footprint"])
         self._release(nozzle)
         self._level()
         self._rest_rotation()
@@ -1610,6 +1638,12 @@ class Machine:
         except CameraError as error:
             raise MachineError("down-camera: %s" % error) from error
         return {"shapes": [{**s, "x": round(x + s["x"], 3), "y": round(y + s["y"], 3)} for s in seen]}
+
+    def keep_up_light(self, on):
+        """Leave the up-camera's light on between checks, or switch it off now."""
+        if isinstance(self.camera, StockUpCamera):
+            self.camera.stay_lit = bool(on)
+            self.camera.rest()
 
     @operation
     def look_up(self, nozzle, thresholds=(60, 105, 140, 200), wide=True, turn=0.0, off_x=0.0, off_y=0.0, pause=None):

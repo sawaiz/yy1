@@ -125,6 +125,7 @@ class JobRunner:
         self.records, self.loading = records or Records(), loading
         self.pace = None
         self.next_id = None
+        self.twins = False             # a person said both heads carry the same nozzle; not needed with a measured holder
         self.saved = SavedJobs(self.folder and self.folder.parent / "saved")
         self.rebuild = None            # turns a saved KiCad file into a placement file, with today's heights
         self._lock = threading.Lock()
@@ -502,6 +503,7 @@ class JobRunner:
             # At every start and resume: the board may have been moved, or another job run, in between.
             machine.clear_nozzles([p.head or 1 for p in job.file.placements[job.index:job.index + 1] if machine.needs_vacuum(p.footprint)])
             machine.forget_board()
+            machine.keep_up_light(True)
             if job.file.marks:
                 job.board = None
                 job.board = machine.locate_board(job.file.marks)
@@ -514,12 +516,12 @@ class JobRunner:
                 if change:
                     return self._finish(job, "paused", change, "nozzle")
                 part = job.file.placements[job.index]
-                if not part.skip and self._fit_nozzle(job, part.head or 1):
+                if not part.skip and self._fit_nozzle(job, self._head(job, job.index)):
                     raise NozzleError(machine.rack.check)
                 if part.skip:
                     job.skipped.append(part.designator)
                 else:
-                    self._place(job, part)
+                    self._place(job, part, self._head(job, job.index))
                     job.placed.append(part.designator)
                 job.index += 1
                 job.placing = False
@@ -543,6 +545,7 @@ class JobRunner:
                 machine.job_owner = None
 
     def _finish(self, job, state, reason, problem=None):
+        self.machine.keep_up_light(False)     # while the job still owns the machine
         with self._lock:
             if job.began:
                 job.worked += time.monotonic() - job.began[0]
@@ -563,8 +566,8 @@ class JobRunner:
                 self._warned.add(key)
                 self.machine.log("stock", text)
 
-    def _record(self, job, part, result, misses, measured=None, size=None):
-        machine, head = self.machine, part.head or 1
+    def _record(self, job, part, result, misses, measured=None, size=None, head=None):
+        machine, head = self.machine, head or part.head or 1
         row = {"job": job.name, "designator": part.designator, "part": part.comment, "footprint": part.footprint, "slot": part.feeder,
                "head": head, "nozzle": (machine.rack and machine.rack.fitted[head]) or "Head %d" % head, "result": result, "misses": misses,
                **as_picked(measured)}
@@ -646,12 +649,65 @@ class JobRunner:
         for n, (before, head, drop, pick) in enumerate(job.file.nozzle_changes):
             if before == job.index + 1 and n not in job.changes_done:
                 job.changes_done.add(n)
+                self.twins = False
                 return ("change the nozzle on head %d by hand (leave it in place %d, take the one from place %d), then resume"
                         % (head, drop, pick))
 
-    def _place(self, job, part):
+    # -- two parts per trip
+    def set_twins(self, same):
+        if any(j.state in ("running", "pausing") for j in self.jobs.values()):
+            raise MachineError("a job is running")
+        self.twins = bool(same)
+        self.machine.log("nozzle", "both heads carry the same nozzle" if same else "the heads carry different nozzles")
+
+    def same_nozzles(self):
+        rack = self.machine.rack
+        if rack:
+            return bool(rack.confirmed and rack.fitted[1] and rack.fitted[1] == rack.fitted[2])
+        return self.twins
+
+    def _head(self, job, index, besides=None):
+        """Which head takes a part. With the same nozzle on both, small parts go on whichever is free."""
+        part, machine = job.file.placements[index], self.machine
+        for n, held in machine.held.items():
+            if held and held.get("for") == (job.id, index):
+                return n
+        own = part.head or 1                  # head 0 means unassigned
+        if not self.same_nozzles() or machine.needs_vacuum(part.footprint):
+            return own
+        want = job.nozzle_for(index, own)
+        if want and machine.rack and want[0] != machine.rack.fitted[own]:
+            return own                        # this one needs a nozzle change
+        if besides:
+            return 3 - besides
+        return next((n for n in (own, 3 - own) if not machine.held[n]), own)
+
+    def _pick_next_too(self, job, nozzle):
+        """While one part is held, also pick the one after it if the other head can. It is never a reason to stop:
+        if this fails, that part gets its own turn."""
+        machine, parts = self.machine, job.file.placements
+        index = next((i for i in range(job.index + 1, len(parts)) if not parts[i].skip), None)
+        if index is None or job.pause or machine.needs_vacuum(parts[job.index].footprint):
+            return
+        part, other = parts[index], 3 - nozzle
+        if machine.held[other] or machine.needs_vacuum(part.footprint) or self._head(job, index, besides=nozzle) != other:
+            return
+        if machine.rack:
+            want = job.nozzle_for(index, other if not self.same_nozzles() else part.head or 1)
+            if machine.rack.check or want and want[0] != machine.rack.fitted[other]:
+                return
+        elif any(job.index + 1 < before <= index + 1 and n not in job.changes_done
+                 for n, (before, *_) in enumerate(job.file.nozzle_changes)):
+            return
+        try:
+            got = machine.pick(part.feeder, other, part.pick_height, part.speed, check_vacuum=part.uses_vacuum_check, footprint=part.footprint)
+        except (PickFailed, FeederEmpty) as error:
+            machine.log("retry", "%s has to wait for its own turn: %s" % (part.designator, error))
+            return
+        machine.held[other].update({"for": (job.id, index), "misses": got["attempts"] - 1})
+
+    def _place(self, job, part, nozzle):
         machine = self.machine
-        nozzle = part.head or 1               # head 0 means unassigned
         big, misses = machine.needs_vacuum(part.footprint), 0
         for attempt in range(1, machine.cfg.pick_attempts + 1):
             job.attempt += 1
@@ -660,7 +716,7 @@ class JobRunner:
             if mine and held.get("angle_lost") and not big and not part.uses_camera:
                 machine.discard(nozzle)       # it may have turned during a long pause
             elif mine:
-                pass                          # kept from before the pause: look at it again
+                misses = held.get("misses", misses)      # picked with the part before it, or kept from before a pause
             elif held and held["big"]:
                 raise MachineError("nozzle %d still holds a big part: put it back or throw it away first" % nozzle)
             elif held:
@@ -668,11 +724,13 @@ class JobRunner:
             if not machine.held[nozzle]:
                 try:
                     misses = machine.pick(part.feeder, nozzle, part.pick_height, part.speed,
-                                          check_vacuum=part.uses_vacuum_check or big)["attempts"] - 1
+                                          check_vacuum=part.uses_vacuum_check or big, footprint=part.footprint)["attempts"] - 1
                 except PickFailed:
-                    self._record(job, part, "not picked", machine.cfg.pick_attempts)
+                    self._record(job, part, "not picked", machine.cfg.pick_attempts, head=nozzle)
                     raise
                 machine.held[nozzle].update({"big": big, "for": (job.id, job.index)})
+                if attempt == 1:              # still at the feeders: a part already held means this trip was two for one
+                    self._pick_next_too(job, nozzle)
             try:
                 if part.uses_camera:
                     try:
@@ -684,7 +742,7 @@ class JobRunner:
                             job.looks = (job.looks + [machine.last_look])[-100:]
             except VisionRejected as error:
                 machine.log("reject", str(error))
-                self._record(job, part, "rejected", misses, size=(machine.last_look or {}).get("size"))
+                self._record(job, part, "rejected", misses, size=(machine.last_look or {}).get("size"), head=nozzle)
                 if big:                       # costly: keep it, and let a person decide
                     raise
                 job.rejects += 1
@@ -701,5 +759,5 @@ class JobRunner:
                 raise
             machine.place(nozzle, part.x + job.file.offset[0], part.y + job.file.offset[1],
                           part.rotation, part.place_height, part.speed)
-            self._record(job, part, "placed", misses, measured)
+            self._record(job, part, "placed", misses, measured, head=nozzle)
             return

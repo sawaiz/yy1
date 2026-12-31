@@ -183,6 +183,22 @@ class Pick(BaseModel):
     speed: float = 100
     check_vacuum: bool = True
     pocket: int | None = None
+    footprint: str | None = None
+
+
+class Touchdown(BaseModel):
+    footprint: str
+    slow_mm: float
+    speed: float
+    grip_s: float
+
+
+class UpLight(BaseModel):
+    stay: bool
+
+
+class Twins(BaseModel):
+    same: bool
 
 
 class Lowering(BaseModel):
@@ -517,7 +533,7 @@ class Guard:
     A person's token opens everything. An agent's token cannot arm the machine, lift the agent switch or
     vouch for the nozzles, or start the movement calibration, which someone has to film.
     """
-    people_only = ("/api/arm", "/api/agent", "/api/nozzles", "/api/nozzles/checked", "/api/nozzles/free", "/api/nozzles/rehearse", "/api/shake", "/api/setup/check", "/api/setup/correct")
+    people_only = ("/api/arm", "/api/agent", "/api/nozzles", "/api/nozzles/checked", "/api/nozzles/free", "/api/nozzles/rehearse", "/api/nozzles/same", "/api/shake", "/api/setup/check", "/api/setup/correct")
 
     def __init__(self, app, token, agent_token, machine):
         self.app, self.machine = app, machine
@@ -621,7 +637,7 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
         current = jobs.current()
         needs = loading.needs(current)
         slots = [n["slot"] for n in needs]
-        return {**machine.status(), "current_job": current.id if current else None, "next_job": jobs.next_id,
+        return {**machine.status(), "current_job": current.id if current else None, "next_job": jobs.next_id, "same_nozzles": jobs.same_nozzles(),
                 "slots_used": slots, "slots_missing": [n["slot"] for n in needs if n["to_go"] and not n["loaded"]],
                 "slots_unchecked": {n: why for n in slots if (why := machine.slot_problem(n))},
                 "stock": loading.warnings(jobs.current()), "choices": jobs.choices(), "jobs": [j.as_dict() for j in list(jobs.jobs.values())]}
@@ -745,6 +761,12 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     def look_for_shapes(b: Shapes):
         return machine.look_for_shapes(b.x, b.y, b.wide, b.threshold, b.lamp)
 
+    @app.post("/api/up_light")
+    def up_light(b: UpLight):
+        """Leave the up-camera's light on between checks."""
+        machine.keep_up_light(b.stay)
+        return {"stays_on": b.stay}
+
     @app.post("/api/look_up")
     def look_up(b: LookUp):
         return machine.look_up(b.nozzle, b.thresholds, b.wide, b.turn, b.off_x, b.off_y, b.pause)
@@ -768,6 +790,16 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/tune/turning")
     def try_turning(b: TryTurning):
         return machine.try_turning(b.nozzle, b.repeats)
+
+    @app.post("/api/touchdown")
+    def touchdown(b: Touchdown):
+        return machine.set_touchdown(b.footprint, b.slow_mm, b.speed, b.grip_s)
+
+    @app.post("/api/nozzles/same")
+    def same_nozzles(b: Twins):
+        """A person says both heads carry the same nozzle, so small parts can go on either."""
+        jobs.set_twins(b.same)
+        return {"same": jobs.twins}
 
     @app.post("/api/lowering")
     def lowering(b: Lowering):
@@ -799,7 +831,7 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
 
     @app.post("/api/pick")
     def pick(b: Pick):
-        return machine.pick(b.feeder, b.nozzle, b.height, b.speed, b.check_vacuum, b.pocket)
+        return machine.pick(b.feeder, b.nozzle, b.height, b.speed, b.check_vacuum, b.pocket, b.footprint)
 
     @app.post("/api/inspect")
     def inspect(b: Inspect):

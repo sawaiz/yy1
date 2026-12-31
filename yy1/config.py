@@ -60,15 +60,17 @@ class Config:
     y_max: float = 368.0
     park: tuple = (0.0, 360.0)    # where the head waits after homing: at the back, clear of the board
     z_max: float = 20.3
-    fastest: tuple = (15000.0, 15000.0)   # mm/min for X and Y at 100 %: our firmware's cap. NeoDen: 17800 and 11900
-    accel: tuple = (1500.0, 800.0)        # mm/s2 for X and Y
-    turning: tuple = (351.5, 1125.0)      # nozzles: degrees/s and degrees/s2
+    fastest: tuple = (21000.0, 18000.0)   # mm/min for X and Y at 100 %: about 70 % of where steps were lost. NeoDen: 17800 and 11900
+    accel: tuple = (5000.0, 4000.0)       # mm/s2 for X and Y
+    turning: tuple = (1000.0, 10000.0)    # nozzles: degrees/s and degrees/s2
     homing: tuple = (10000.0, 4000.0)     # the firmware's own limits; homing runs at the switches with them
     feed_turn: float = 3000.0     # degrees/min, turning a nozzle on the spot
     feed_z: float = 1500.0        # mm/min near contact
-    lower_speed: float = 25.0     # mm/s up and down, away from contact; 25 is as slow as near contact
-    lower_accel: float = 300.0    # mm/s2 up and down: the firmware's own
+    lower_speed: float = 180.0    # mm/s up and down, away from contact
+    lower_accel: float = 2500.0   # mm/s2 up and down
     slow_end_mm: float = 2.0      # this close to the lowest point a faster nozzle slows to feed_z
+    # Parts tuned on the real machine: footprint -> (slow_end_mm, mm/s near contact, grip_s) instead of the usual ones.
+    touchdown: dict = field(default_factory=dict)
     feed_drag: float = 1200.0
     nozzle_offsets: dict = field(default_factory=lambda: {1: (-45.0, 0.0), 2: (-24.0, 0.0)})
     needle_offset: tuple = (-55.0, 0.0)
@@ -94,6 +96,7 @@ class Config:
     up_rest_s: float = 0.3        # pause after each answer, or the camera ignores the next request; 0.1 was enough in every look
     size_tolerance_mm: float = 0.6
     agree_looks: int = 3
+    agree_looks_small: int = 2    # parts seen in the close view; a third look only if two disagree
     agree_mm: float = 0.08
     agree_deg: float = 1.5
     wide_view_mm: float = 6.0     # longest side above this uses the wide view
