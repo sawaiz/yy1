@@ -1193,15 +1193,9 @@ class Machine:
             raise MachineError("height must be 0 to 12 mm")
         if part.get("angle_lost"):
             raise MachineError("the nozzle motors rested, so the part may have turned: check it with the camera or throw it away")
-        dx = dy = 0.0
-        lies = rotation + self.board_fit["turn"]
-        turn = wrap(lies - part["feeder_angle"])
         seen = part["measured"]
-        if seen:
-            turn = wrap(seen["nozzle_angle"] + lies - seen["angle"])
-            dx, dy = rotate(seen["x"], seen["y"], turn - seen["nozzle_angle"])
-        bx, by = on_board(self.board_fit, x, y)
-        self._nozzle_to(nozzle, cfg.board_origin[0] + bx - dx, cfg.board_origin[1] + by - dy, speed, angle=turn)
+        mx, my, turn = self._spot(part, x, y, rotation)
+        self._nozzle_to(nozzle, mx, my, speed, angle=turn)
         self._check_still_held(nozzle, "on the way to the board")
         self._lower(nozzle, height, part["footprint"])
         self._release(nozzle)
@@ -1210,6 +1204,65 @@ class Machine:
         self.log("place", "placed at x %.2f, y %.2f, %g deg%s" % (x, y, rotation, "" if seen else
                                                       " (not inspected)"))
         return {"x": x, "y": y, "rotation": rotation, "corrected": bool(seen)}
+
+    def _spot(self, part, x, y, rotation):
+        """Where the nozzle has to be, and its angle, to put a held part at board coordinates."""
+        dx = dy = 0.0
+        lies = rotation + self.board_fit["turn"]
+        turn, seen = wrap(lies - part["feeder_angle"]), part["measured"]
+        if seen:
+            turn = wrap(seen["nozzle_angle"] + lies - seen["angle"])
+            dx, dy = rotate(seen["x"], seen["y"], turn - seen["nozzle_angle"])
+        bx, by = on_board(self.board_fit, x, y)
+        return self.cfg.board_origin[0] + bx - dx, self.cfg.board_origin[1] + by - dy, turn
+
+    @operation
+    def photo(self, nozzle, footprint, angle, x, y, speed=100, identity=None):
+        """One up-camera photo, then straight on to the part's place on the board, judging the answer there.
+
+        Never lowers anything. True: measured, ready to place. False: in doubt, so `inspect` has to look again.
+        None: no photo taken, because this part, camera or firmware can't do it yet.
+        """
+        self._check_nozzle(nozzle)
+        finite(angle=angle, x=x, y=y)
+        part, camera, cfg = self.held[nozzle], self.camera, self.cfg
+        if not part:
+            raise MachineError("nozzle %d holds nothing" % nozzle)
+        size, taught = cfg.footprints.get(str(footprint or "").upper()), self._taught(footprint)
+        if not (cfg.photo_then_go and "ask" in self.caps and isinstance(camera, StockUpCamera) and camera.stay_lit and camera.warm
+                and size and 0 <= x <= cfg.board_size[0] and 0 <= y <= cfg.board_size[1]):
+            return None
+        part["measured"] = None
+        part["check_vacuum"] = part["check_vacuum"] or self.needs_vacuum(footprint)
+        turn = wrap(angle - part["feeder_angle"])
+        look = {**(identity or {}), "samples": [], "nozzle": nozzle, "footprint": footprint, "angle": angle,
+                "expected": taught["size"] if taught else size, "verdict": "looking"}
+        self._nozzle_to(nozzle, *cfg.up_camera, angle=turn)
+        self._check_still_held(nozzle, "on the way to the camera")
+        self._wait(cfg.settle_s)
+        self.last_look, camera.samples = look, look["samples"]
+        try:
+            camera.ask(size, taught)
+            mx, my, there = self._spot(part, x, y, angle)
+            self._nozzle_to(nozzle, mx, my, speed, angle=there)
+            seen = camera.answer(size, angle, taught)
+        except CameraError as error:
+            raise MachineError("up-camera: %s" % error) from error
+        if not isinstance(seen, str):
+            off, error = math.hypot(seen["x"], seen["y"]), wrap(seen["angle"] - angle)
+            if off > cfg.max_correction_mm or abs(error) > cfg.max_correction_deg:
+                seen = "%.2f mm and %.1f deg off" % (off, error)
+        if isinstance(seen, str):
+            self.last_look = {**look, "verdict": "unsure", "note": seen}
+            self.log("vision", "one photo of the part on nozzle %d wasn't enough: %s. Going back to look again" % (nozzle, seen))
+            return False
+        self._check_still_held(nozzle, "on the way to the board")
+        part["measured"] = {"x": seen["x"], "y": seen["y"], "angle": wrap(seen["angle"]), "nozzle_angle": turn,
+                            "confidence": 1.0, "size": seen["size"], "looks": seen["looks"]}
+        part.pop("angle_lost", None)
+        self.last_look = {**look, "verdict": "good", "x": seen["x"], "y": seen["y"], "size": seen["size"], "turned": error}
+        self.log("vision", "measured part on nozzle %d on the way: x %.3f, y %.3f, off by %.2f deg" % (nozzle, seen["x"], seen["y"], error))
+        return True
 
     def _release(self, nozzle):
         # Keep the nozzle angle powered while the part lets go.

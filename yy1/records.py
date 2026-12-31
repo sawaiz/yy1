@@ -10,7 +10,7 @@ from pathlib import Path
 from .sim import rotate
 
 COLUMNS = ("time", "job", "designator", "part", "footprint", "slot", "head", "nozzle", "result", "misses",
-           "x", "y", "turn", "width", "height", "confidence")
+           "x", "y", "turn", "width", "height", "confidence", "doubt")   # doubt: one photo wasn't enough
 KEEP = 5000                      # rows in memory
 MAX_FILE = 5_000_000             # bytes; then the file becomes the .old one
 RECENT, ENOUGH = 50, 20          # picks looked at per slot, and how many it takes to say anything
@@ -50,6 +50,15 @@ class Records:
             handle.seek(-1, os.SEEK_END)
             return handle.read(1) == b"\n"
 
+    def many_looks(self, part, footprint, cfg):
+        """Does this part need the full check too often for one photo to be worth trying?"""
+        with self._lock:
+            return doubts(self.rows, cfg).get((part, footprint), (0, 0, False))[2]
+
+    def trust_again(self, part, footprint):
+        """Start counting afresh, for example after the camera was cleaned."""
+        self.add(part=part, footprint=footprint, result="looks reset")
+
     def latest(self, count=200):
         with self._lock:
             return list(self.rows)[-count:]
@@ -64,6 +73,21 @@ class Records:
         return found
 
 
+def doubts(rows, cfg):
+    """{(part, footprint): (photos in doubt, photos, full check by default)} of the latest photos.
+
+    A part on full checks takes no more photos, so it stays there until a person starts its count again.
+    """
+    seen = collections.defaultdict(lambda: collections.deque(maxlen=RECENT))
+    for r in rows:
+        key = r.get("part"), r.get("footprint")
+        if r["result"] == "looks reset":
+            seen[key].clear()
+        elif r.get("doubt") is not None:
+            seen[key].append(r["doubt"])
+    return {k: (sum(v), len(v), len(v) >= cfg.doubt_least and sum(v) > cfg.doubt_share * len(v)) for k, v in seen.items()}
+
+
 def trends(rows, cfg):
     """Warnings, each saying whether the nozzle or the feeder is the likelier cause.
 
@@ -74,7 +98,9 @@ def trends(rows, cfg):
         if r["slot"] is not None:
             pairs[r["nozzle"], r["slot"]].append(r)
     pairs = {k: v[-RECENT:] for k, v in pairs.items() if len(v) >= ENOUGH}
-    out = []
+    out = [{"what": "looks", "part": part, "footprint": footprint, "slots": [],
+            "text": "%s (%s) is now always checked with several looks: one photo wasn't enough for %d of the last %d" % (part, footprint, bad, n)}
+           for (part, footprint), (bad, n, many) in doubts(rows, cfg).items() if many]
 
     def judge(values, too_much, of_slot, of_nozzle):
         for nozzle in sorted({n for n, _ in values}):

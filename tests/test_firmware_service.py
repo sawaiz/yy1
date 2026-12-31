@@ -38,7 +38,7 @@ class Twin(Link):
         if line in ("M115", "M122") or line.startswith(("M203", "M204")):
             return real
         simulated = self.board.command(line)
-        if line.startswith(("M105", "M820")):
+        if line.startswith(("M105", "M820", "M825")):
             return simulated                     # only the simulator has parts
         if line.startswith("M822"):              # both have the marks, and the firmware counts its own steps
             got, meant = ([int(n) for n in re.findall(r":(\d+)", r[0])] for r in (real, simulated))
@@ -65,12 +65,12 @@ def test_whole_job_through_the_firmware(tmp_path, stock_camera):
     world.board_turn = 0.8
     spots = [(3.0, 3.0), (150.0, 3.0), (3.0, 180.0)]
     fw = Firmware(tmp_path, speed=100, marks=[world.on_bed(*m) for m in spots])
-    board = SimBoard(world, ("stop", "watchdog", "upcam", "downcam", "holder"))
+    board = SimBoard(world, ("stop", "watchdog", "upcam", "downcam", "holder", "ask"))
     codes = []
     machine = Machine(cfg, Twin(fw.link, board), None if stock_camera else SimCamera(board),
                       codes.append)
     try:
-        assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "view", "holder", "checksum", "health", "screen", "back", "guard", "valve"}
+        assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "view", "holder", "checksum", "health", "screen", "back", "guard", "valve", "ask"}
         machine.arm(codes[-1])
         machine.home()
         machine.screen_version = RELEASE  # simulated display, real M115
@@ -114,7 +114,7 @@ def test_job_with_a_nozzle_change_through_the_firmware(tmp_path):
     fw = Firmware(tmp_path, speed=100)
     cfg = Config(calibrated=True, settle_s=0, holder=(20.0, 6.0), nozzle_check="trust")
     world = SimWorld(cfg, speed=5000)
-    board = SimBoard(world, ("stop", "watchdog", "upcam", "holder"))
+    board = SimBoard(world, ("stop", "watchdog", "upcam", "holder", "ask"))
     codes = []
     machine = Machine(cfg, Twin(fw.link, board), SimCamera(board), codes.append)
     try:
@@ -175,7 +175,7 @@ def test_faster_lowering_through_the_firmware(tmp_path):
     world = SimWorld(cfg, speed=5000)
     fw = Firmware(tmp_path, speed=100)
     codes = []
-    machine = Machine(cfg, Twin(fw.link, SimBoard(world, ("stop", "watchdog", "upcam", "holder"))), None, codes.append)
+    machine = Machine(cfg, Twin(fw.link, SimBoard(world, ("stop", "watchdog", "upcam", "holder", "ask"))), None, codes.append)
     try:
         machine.arm(codes[-1])
         machine.home()

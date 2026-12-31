@@ -566,10 +566,10 @@ class JobRunner:
                 self._warned.add(key)
                 self.machine.log("stock", text)
 
-    def _record(self, job, part, result, misses, measured=None, size=None, head=None):
+    def _record(self, job, part, result, misses, measured=None, size=None, head=None, doubt=None):
         machine, head = self.machine, head or part.head or 1
         row = {"job": job.name, "designator": part.designator, "part": part.comment, "footprint": part.footprint, "slot": part.feeder,
-               "head": head, "nozzle": (machine.rack and machine.rack.fitted[head]) or "Head %d" % head, "result": result, "misses": misses,
+               "head": head, "nozzle": (machine.rack and machine.rack.fitted[head]) or "Head %d" % head, "result": result, "misses": misses, "doubt": doubt,
                **as_picked(measured)}
         if measured:
             row["turn"] = round(wrap(measured["angle"] - part.rotation), 2)
@@ -711,7 +711,7 @@ class JobRunner:
         big, misses = machine.needs_vacuum(part.footprint), 0
         for attempt in range(1, machine.cfg.pick_attempts + 1):
             job.attempt += 1
-            held = machine.held[nozzle]
+            doubt, held = None, machine.held[nozzle]      # doubt: one photo was taken, and it was not enough
             mine = held and held.get("for") == (job.id, job.index)
             if mine and held.get("angle_lost") and not big and not part.uses_camera:
                 machine.discard(nozzle)       # it may have turned during a long pause
@@ -734,15 +734,20 @@ class JobRunner:
             try:
                 if part.uses_camera:
                     try:
-                        machine.inspect(nozzle, part.footprint, part.rotation,
-                                        identity={"job": job.id, "designator": part.designator, "attempt": job.attempt})
+                        who, good = {"job": job.id, "designator": part.designator, "attempt": job.attempt}, None
+                        if not self.records.many_looks(part.comment, part.footprint, machine.cfg):
+                            good = machine.photo(nozzle, part.footprint, part.rotation, part.x + job.file.offset[0], part.y + job.file.offset[1],
+                                                 part.speed, identity=who)
+                            doubt = None if good is None else not good
+                        if not good:
+                            machine.inspect(nozzle, part.footprint, part.rotation, identity=who)
                     finally:
                         if (machine.last_look and machine.last_look.get("job") == job.id
                                 and machine.last_look.get("attempt") == job.attempt):
                             job.looks = (job.looks + [machine.last_look])[-100:]
             except VisionRejected as error:
                 machine.log("reject", str(error))
-                self._record(job, part, "rejected", misses, size=(machine.last_look or {}).get("size"), head=nozzle)
+                self._record(job, part, "rejected", misses, size=(machine.last_look or {}).get("size"), head=nozzle, doubt=doubt)
                 if big:                       # costly: keep it, and let a person decide
                     raise
                 job.rejects += 1
@@ -759,5 +764,5 @@ class JobRunner:
                 raise
             machine.place(nozzle, part.x + job.file.offset[0], part.y + job.file.offset[1],
                           part.rotation, part.place_height, part.speed)
-            self._record(job, part, "placed", misses, measured, head=nozzle)
+            self._record(job, part, "placed", misses, measured, head=nozzle, doubt=doubt)
             return

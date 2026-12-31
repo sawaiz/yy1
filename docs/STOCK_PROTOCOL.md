@@ -141,7 +141,8 @@ The camera needs about 0.2 s to answer, the same for both firmwares. NeoDen spen
 Ours stands still until the answer is in, then looks again for a second opinion: about 1 s for a small part (calculated).
 NeoDen never asks twice in a row, so it doesn't meet the [lost second look](REAL_TESTS.md#every-second-look-was-lost).
 
-The 30 ms suggest that the picture is taken almost at once, so ours could probably leave early too. That needs a test, and a separate "ask" and "collect" in our firmware.
+The 30 ms suggest that the picture is taken almost at once. Ours can now leave early too: it stands still for 50 ms, drives to the board, and judges
+the size and offset there before anything is lowered. In doubt it goes back for the full check. **In simulation only so far.**
 
 ## Touchscreen [code]
 

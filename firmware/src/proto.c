@@ -458,11 +458,29 @@ do_look(const struct words *w)
     uint16_t answer[5];
     float s = get(w, 'S');
 
-    if (!only(w, "SW") || !has(w, 'S') || !has(w, 'W'))
+    if (!only(w, "SWQ") || !has(w, 'S') || !has(w, 'W'))
         return "bad gcode";
     if (!(s >= 1 && s <= 255))
         return "S must be 1 to 255";
+    if (has(w, 'Q')) {
+        if (!(get(w, 'Q') >= 0 && get(w, 'Q') <= 500))
+            return "Q must be 0 to 500";
+        return camera_ask((uint8_t)s, get(w, 'W') != 0, (uint32_t)get(w, 'Q')) ? NULL : "stopped";
+    }
     return say_look(camera_measure((uint8_t)s, get(w, 'W') != 0, answer), answer, "XYWHA");
+}
+
+/* M825: the answer to M820 with Q, which only stands still for Q ms and can be driven away from. */
+static const char *
+do_answer(const struct words *w)
+{
+    uint16_t answer[5];
+
+    if (!only(w, ""))
+        return "bad gcode";
+    if (!camera_asked())
+        return "nothing was asked";
+    return say_look(camera_answer(answer), answer, "XYWHA");
 }
 
 /* M822 S<threshold> K<kind> L<last>: look for one board mark with the down-camera. K and L are passed on as
@@ -640,7 +658,7 @@ execute(char *line)
         case 105: return do_sensor(&w);
         case 114: do_position(); return NULL;
         case 115:
-            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,shapes,view,holder,checksum,health,screen,back,guard,valve RESET:");
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,shapes,view,holder,checksum,health,screen,back,guard,valve,ask RESET:");
             put(hal_reset_cause());
             put("\n");
             return NULL;
@@ -657,6 +675,7 @@ execute(char *line)
         case 906: return do_current(&w);
         case 800: return do_actuate(&w);
         case 820: return do_look(&w);
+        case 825: return do_answer(&w);
         case 821: return camera_rest() ? NULL : "stopped";
         case 822: return do_mark(&w);
         case 823: return do_shapes(&w);

@@ -53,6 +53,7 @@ A line may end in `*HH`, the exclusive-or of all characters before it. A wrong o
 | `M906 X Y Z E` | Show or set motor current in percent, E for both nozzle motors. 30 to 100. Above NeoDen's highest (X85 Y90 Z85 E70) for short tests only: nothing measures how hot a motor or its driver gets. Starts at 85, 90, 85, 55. Lost at reset |
 | `M810 A S` | Turn one motor by up to 160 steps. A: 0 X, 1 Y left, 2 Y right, 3 Z, 4 and 5 nozzles |
 | `M820 S W` | One look by the stock up-camera. S: threshold 1 to 255. W: 1 wide, 0 close. Replies `X Y W H A` in camera counts, or `NONE`, `GARBLED`, `RESTARTED` |
+| `M820 S W Q`, `M825` | The same in two halves: ask and stand still for Q ms (0 to 500), then collect the answer later, after driving on. An answer nobody collects is thrown away before the next request |
 | `M821` | Up-camera light off, the head's back on |
 | `M822 S K L` | Look for one board mark with the stock down-camera. S: threshold. K: NeoDen's search kind, 8, 10, 17 or 23. L: 69. Replies `X Y P Q` in camera counts, or `NONE`, `GARBLED`, `RESTARTED` |
 | `M823 S W [L]` | Every bright shape the down-camera sees. S: threshold. W: 1 wide, 0 close (its zoom). L0: with its lamp off. One `SHAPE X Y W H A B` line each, at most 8, then `N` for how many it saw |

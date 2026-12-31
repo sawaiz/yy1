@@ -99,6 +99,7 @@ class SimBoard(Link):
         self.pos = dict.fromkeys("XYZIJ", 0.0)
         self.on = dict.fromkeys(ACTUATORS, False)
         self.pressed, self.sticky = 0, 0        # needle against the edge of a hole; how often it refuses to lift
+        self.photo = None                       # when a photo was taken, and what it showed
         self.homed = False
         self.holder, self.stuck = None, False
         self._stop = threading.Event()
@@ -116,7 +117,7 @@ class SimBoard(Link):
                 raise LinkError("bad gcode")
             code, args = "%s%d" % (words[0][0], words[0][1]), dict(words[1:])
             handler = {"G0": self._move, "G28": self._home, "M114": self._position,
-                       "M105": self._sensor, "M800": self._actuate, "M820": self._look, "M822": self._mark, "M823": self._shapes, "M824": self._view,
+                       "M105": self._sensor, "M800": self._actuate, "M820": self._look, "M825": self._answer, "M822": self._mark, "M823": self._shapes, "M824": self._view,
                        "M115": self._identify, "M830": self._holder, "M831": self._swap, "M832": self._free, "M18": self._off, "M119": self._inputs}.get(code)
             return (handler(args) or []) if handler else []
 
@@ -226,7 +227,23 @@ class SimBoard(Link):
         """The stock up-camera's raw counts for what is really over it."""
         if "upcam" not in self.caps:
             raise LinkError("unknown command")
+        if "Q" in args and "ask" in self.caps:
+            self.photo = time.monotonic(), self._shown(args)
+            self._run(args["Q"] / 1000)
+            return []
+        self.photo = None
         self._run(0.2)
+        return self._shown(args)
+
+    def _answer(self, _):
+        """What an earlier M820 with Q saw, worked out while the head was driving."""
+        if not self.photo:
+            raise LinkError("nothing was asked")
+        (taken, shown), self.photo = self.photo, None
+        self._run(max(0, 0.2 - (time.monotonic() - taken)))
+        return shown
+
+    def _shown(self, args):
         world, wide, threshold = self.world, bool(args["W"]), args["S"]
         cx, cy = world.cfg.up_camera
         seen = None

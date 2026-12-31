@@ -184,6 +184,12 @@ lookahead for corners alone gains little. In order of use:
 A queue makes stopping harder to get right: Stop, a lost Pi and a lost part must all empty it, and the position must stay known. The present
 one-move-at-a-time design is simple for that reason, so 4 comes after a whole job has run.
 
+## 8. More looks only for the parts that need them
+
+**Rule from the owner, 31 December 2026, and built the same day:** every part gets one photo and the head drives on. A kind of part that needs
+a second look more than about 20 % of the time gets several looks by default. It is judged over its last 50 photos, from the 10th on, and shown
+on the web page, where "Trust one photo again" starts the count afresh. The numbers are `doubt_share` and `doubt_least` in `yy1/config.py`.
+
 ## Order I would do them in
 
 1. Record boxes from a held nRF9151 while turning it (1), together with the nozzle axis (2)

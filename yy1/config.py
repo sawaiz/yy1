@@ -70,7 +70,7 @@ class Config:
     lower_accel: float = 2500.0   # mm/s2 up and down
     slow_end_mm: float = 2.0      # this close to the lowest point a faster nozzle slows to feed_z
     # Parts tuned on the real machine: footprint -> (slow_end_mm, mm/s near contact, grip_s) instead of the usual ones.
-    touchdown: dict = field(default_factory=dict)
+    touchdown: dict = field(default_factory=lambda: {n: (2.0, 25.0, 0.05) for n in ("NRF9151", "LGA-NRF9151")})
     feed_drag: float = 1200.0
     nozzle_offsets: dict = field(default_factory=lambda: {1: (-45.0, 0.0), 2: (-24.0, 0.0)})
     needle_offset: tuple = (-55.0, 0.0)
@@ -95,6 +95,11 @@ class Config:
     up_thresholds: tuple = (140, 120, 160, 130, 180, 200)
     up_rest_s: float = 0.15       # pause after each answer, or the camera ignores the next request; 0.1 was enough in every look
     size_tolerance_mm: float = 0.6
+    # Photo, then go: one photo, judged while the head drives to the board. In doubt it comes back for the full check.
+    photo_then_go: bool = True
+    exposure_s: float = 0.05      # stand still this long after asking; NeoDen: 0.03
+    doubt_share: float = 0.2      # a part that needs the full check more often than this gets it by default
+    doubt_least: int = 10         # photos before that is judged
     agree_looks: int = 3
     agree_looks_small: int = 2    # parts seen in the close view; a third look only if two disagree
     agree_mm: float = 0.08

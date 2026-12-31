@@ -30,6 +30,8 @@ static struct port {
     uint8_t view;
 } port[2];
 static uint8_t light;
+static bool asked;                              /* the up-camera still owes an answer, asked for at asked_at */
+static uint32_t asked_at;
 
 void
 camera_rx(int camera, uint8_t byte)
@@ -124,10 +126,29 @@ forget(int camera)
     light = LIGHT_UNKNOWN;
 }
 
+static enum cam_result listen(int camera, uint32_t patience);
+
+/* An old answer must never pass for the next part's. */
+static bool
+drain(void)
+{
+    uint32_t gone = hal_ms() - asked_at;
+
+    if (!asked)
+        return true;
+    if (listen(CAM_UP, gone < ANSWER_MS ? ANSWER_MS - gone : 0) == CAM_STOPPED)
+        return false;
+    asked = false;
+    port[CAM_UP].count = 0;
+    return true;
+}
+
 /* Light and view as wanted, and nothing left over from before. */
 static bool
 prepare(int camera, bool wide, uint8_t wanted)
 {
+    if (!drain())
+        return false;
     if (port[camera].count)                     /* spoke unasked: its settings may be gone */
         forget(camera);
     if (!set_light(wanted) || !set_view(camera, wide))
@@ -190,6 +211,34 @@ camera_measure(uint8_t threshold, bool wide, uint16_t answer[5])
     return collect(CAM_UP, answer, 5, ANSWER_MS);
 }
 
+bool
+camera_ask(uint8_t threshold, bool wide, uint32_t hold)
+{
+    if (!prepare(CAM_UP, wide, LIGHT_UP))
+        return false;
+    send(CAM_UP, 0x02, threshold);
+    asked = true;
+    asked_at = hal_ms();
+    return wait_ms(hold);
+}
+
+bool
+camera_asked(void)
+{
+    return asked;
+}
+
+enum cam_result
+camera_answer(uint16_t answer[5])
+{
+    uint32_t gone = hal_ms() - asked_at;
+    enum cam_result result = collect(CAM_UP, answer, 5, gone < ANSWER_MS ? ANSWER_MS - gone : 0);
+
+    if (result != CAM_STOPPED)
+        asked = false;
+    return result;
+}
+
 enum cam_result
 camera_mark(uint8_t kind, uint8_t threshold, uint8_t last, uint16_t answer[4])
 {
@@ -235,5 +284,5 @@ camera_view(bool wide, bool lamp)
 bool
 camera_rest(void)
 {
-    return set_view(CAM_UP, false) && set_light(LIGHT_DOWN);
+    return drain() && set_view(CAM_UP, false) && set_light(LIGHT_DOWN);
 }

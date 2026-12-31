@@ -305,18 +305,24 @@ A whole check took 6.4 to 6.8 s before this. The new time has not been measured 
 | Switched on for each check | 5.4 to 5.5 s |
 | Left on, as during a job | 4.8 s for the first, then 4.0 s |
 
-### A quicker touchdown gains nothing for the nRF9151
+### Quicker touchdown: not tested yet
 
-Same day, from pocket 1 and back into it. Eight settings, two rounds each, from the usual one (last 2 mm at 25 mm/s, 0.05 s wait) to 0.5 mm at 50 mm/s with 0.02 s.
-All 16 pick-ups held, and the chip stayed within about 0.03 mm. Then the two extremes in turn, eight times each:
+Same day, eight touchdown settings were compared over pocket 1 and seemed to gain nothing. **That comparison was wrong:** the test never told the pick
+which part it was, so every row ran with the usual settings (last 2 mm at 25 mm/s). On top of that, our firmware then added a fixed 0.25 s to every
+valve wait. All it shows is that the usual settings held the chip in 32 of 32 picks, within about 0.03 mm.
 
-| Touchdown | Pick, median | Put back, median |
-|---|---|---|
-| 2 mm at 25 mm/s, 0.05 s | 1.14 s | 1.14 s |
-| 0.5 mm at 50 mm/s, 0.02 s | 1.14 s | 1.12 s |
+### A short grip holds the nRF9151
 
-The difference is smaller than the scatter, so a harder touch isn't worth it. **The waits in this table were not what the nozzle got:** our firmware added a fixed 0.25 s
-after every valve switch, so 0.05 s was really 0.30 s, and 0.02 s was 0.27 s. A short grip was not tested here.
+Same day, repeated with the part named, reading back the wait really sent to the board. Pocket 1, three rounds each, the last 2 mm at 25 mm/s, no vacuum check:
+
+| Wait after the valve | Pick | Put back | Off its first place |
+|---|---|---|---|
+| 0.30 s | 1.15 to 1.17 s | 1.44 to 1.45 s | - |
+| 0.10 s | 0.93 to 0.96 s | 1.22 to 1.27 s | under 0.01 mm |
+| 0.05 s | 0.91 to 0.93 s | 1.20 s | under 0.01 mm |
+| 0.02 s | 0.83 to 0.89 s | 1.12 to 1.16 s | under 0.01 mm |
+
+All 24 picks at eight waits held. The nRF9151 now uses 0.05 s. **Still to check:** that the vacuum sensor already reports the part after so short a wait.
 
 ### Where a pick spends its time
 

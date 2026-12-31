@@ -186,6 +186,20 @@ class Pick(BaseModel):
     footprint: str | None = None
 
 
+class Photo(BaseModel):
+    nozzle: int
+    footprint: str
+    angle: float = 0.0
+    x: float
+    y: float
+    speed: float = 100
+
+
+class PartKind(BaseModel):
+    part: str
+    footprint: str
+
+
 class Touchdown(BaseModel):
     footprint: str
     slow_mm: float
@@ -836,6 +850,17 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/inspect")
     def inspect(b: Inspect):
         return machine.inspect(b.nozzle, b.footprint, b.angle)
+
+    @app.post("/api/photo")
+    def photo(b: Photo):
+        """One camera photo, then on to x, y on the board. Never lowers. result: true good, false in doubt, null not possible."""
+        return {"result": machine.photo(b.nozzle, b.footprint, b.angle, b.x, b.y, b.speed), "look": machine.last_look}
+
+    @app.post("/api/looks/again")
+    def looks_again(b: PartKind):
+        """Trust one photo of this kind of part again, and count afresh."""
+        records.trust_again(b.part, b.footprint)
+        return {"trends": records.trends(machine.cfg)}
 
     @app.post("/api/place")
     def place(b: Place):

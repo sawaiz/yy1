@@ -132,6 +132,7 @@ def test_the_camera_light_stays_on_through_a_job_and_goes_off_after(make_rig):
 def test_valve_wait_follows_the_part(make_rig):
     for caps, usual, quick in (((), "M800 W1", "M800 W1"), (("valve",), "M800 W1 Q300", "M800 W1 Q20")):
         rig = make_rig(speed=1000, caps=("stop", "upcam", "shaper", "guard", *caps)).ready()
+        rig.machine.cfg.touchdown = {}
         m, sent = rig.machine, []
         send = m._send
         m._send = lambda line, *a, **k: (sent.append(line), send(line, *a, **k))[1]

@@ -60,19 +60,63 @@ class StockUpCamera:
         self.pause = pause or (lambda: cfg.up_rest_s)
         self.samples = []
         self.answered = None
+        self.asked = None              # threshold and view of a photo whose answer is still to come
+        self.warm = False              # it has answered since its light came on
         self.stay_lit = False          # during a job: the real camera is silent on the first look after its light comes on, which costs 1.5 s
 
     def look(self, threshold, wide, pause=None):
         """One measurement: a dict, or the reason there is none."""
+        self._rest_first(pause)
+        return self._read(self.send("M820 S%d W%d" % (threshold, wide)), wide)
+
+    def _rest_first(self, pause=None):
+        self.asked = None              # the board throws an old answer away itself
         if self.answered is not None:
             time.sleep(max(0, self.answered + (self.pause() if pause is None else pause) - time.monotonic()))
             self.answered = None
-        for line in self.send("M820 S%d W%d" % (threshold, wide)):
+
+    def ask(self, size, taught=None):
+        """Take one photo. The head may leave as soon as this returns; `answer` judges it."""
+        wide, _, thresholds, _ = self._expect(size, taught)
+        self._rest_first()
+        self.send("M820 S%d W%d Q%d" % (thresholds[0], wide, round(1000 * self.cfg.exposure_s)))
+        self.asked = thresholds[0], wide
+
+    def answer(self, size, angle, taught=None):
+        """What the photo showed, like `inspect`, or the reason to look again."""
+        if not self.asked:
+            raise CameraError("no photo was taken")
+        (threshold, wide), self.asked = self.asked, None
+        _, size, _, tolerance = self._expect(size, taught)
+        seen = self._read(self.send("M825"), wide)
+        if isinstance(seen, str):
+            self.samples.append({"threshold": threshold, "error": seen})
+            return seen
+        turn = (seen["turn"] - angle + 45) % 90 - 45
+        self.samples.append({**seen, "threshold": threshold, "turn": turn})
+        if not right_size(seen, size, tolerance):
+            return "%.1f x %.1f mm instead of %g x %g" % (*seen["size"], *size)
+        return {"x": seen["x"], "y": seen["y"], "angle": angle + turn, "confidence": 1.0,
+                "size": [round(v, 2) for v in seen["size"]], "looks": ["%d: size ok" % threshold]}
+
+    def _expect(self, size, taught):
+        """Wide view or not, the outline to see, the thresholds to try and how exact it has to be."""
+        cfg = self.cfg
+        if not size:
+            raise CameraError("the camera check needs the part's size; add it to footprints")
+        wide = max(size) > cfg.wide_view_mm
+        if taught:
+            return wide, taught["size"], taught["thresholds"], cfg.taught_tolerance_mm
+        return wide, size, cfg.up_thresholds, min(cfg.size_tolerance_mm, max(0.15, 0.2 * min(size)))
+
+    def _read(self, lines, wide):
+        for line in lines:
             match = re.match(r"ok X:(\d+) Y:(\d+) W:(\d+) H:(\d+) A:(\d+)$", line)
             if match:
-                self.answered = time.monotonic()
+                self.answered, self.warm = time.monotonic(), True
                 return decode(*map(int, match.groups()), wide) or "impossible numbers"
             if line.startswith("ok "):
+                self.warm = self.warm and line != "ok RESTARTED"
                 return {"NONE": "nothing seen", "GARBLED": "garbled answer",
                         "RESTARTED": "camera restarted"}.get(line[3:], "unknown answer")
         raise CameraError("no reply to the camera command")
@@ -86,13 +130,7 @@ class StockUpCamera:
 
     def _inspect(self, size, angle, taught):
         cfg = self.cfg
-        if not size:
-            raise CameraError("the camera check needs the part's size; add it to footprints")
-        wide = max(size) > cfg.wide_view_mm
-        tolerance = min(cfg.size_tolerance_mm, max(0.15, 0.2 * min(size)))
-        thresholds = cfg.up_thresholds
-        if taught:
-            size, thresholds, tolerance = taught["size"], taught["thresholds"], cfg.taught_tolerance_mm
+        wide, size, thresholds, tolerance = self._expect(size, taught)
         enough = cfg.agree_looks if wide or taught else cfg.agree_looks_small
         good, notes, outline = [], [], None
         for sweep in range(2):
@@ -137,6 +175,7 @@ class StockUpCamera:
         """Light off, unless it is to stay on. After a stop the board refuses this, which is fine."""
         if self.stay_lit:
             return
+        self.warm, self.asked = False, None
         try:
             self.send("M821")
         except Exception:
