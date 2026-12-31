@@ -298,7 +298,35 @@ small to be sure of; warming parts could do it, so it is worth repeating over ha
 
 The camera can't show shaking right after a stop: one look takes about 0.2 s, and the search waits first.
 
-**The normal settings have not changed yet.** Not tested: whether a held part stays put at these accelerations, turning a nozzle faster, warm motors, nozzle 1, and
+### Carrying and turning the nRF9151 faster
+
+A real chip (12.1 x 11.1 mm) on nozzle 2, picked from tray pocket 1 and raised. The up-camera measured it before and after each step. Two looks without moving
+differed by up to 0.006 mm. The shift is counted from the first look, so slow creeping would show.
+
+**Carried,** 12 moves across the bed per step, most of them diagonal:
+
+| X, mm/s and mm/s2 | Y, mm/s and mm/s2 | 12 moves, s | Shift in X, Y | Turn |
+|---|---|---|---|---|
+| 250, 1500 (before) | 250, 800 | 14.6 | +0.003, +0.033 mm | -0.06 deg |
+| 300, 3000 | 300, 2400 | 11.6 | 0.000, +0.026 mm | 0.00 deg |
+| 350, 5000 | 300, 4000 | 9.6 | -0.001, +0.024 mm | 0.00 deg |
+| 400, 5000 | 350, 4000 | 8.8 | +0.003, +0.041 mm | -0.06 deg |
+| 450, 6000 | 400, 5000 | 8.2 | -0.001, +0.024 mm | 0.00 deg |
+
+**Turned,** five times to +170 and -170 degrees per step, X and Y still:
+
+| Speed, deg/s | Acceleration, deg/s2 | Time, s | Shift in X, Y | Turn |
+|---|---|---|---|---|
+| 351.5 (before) | 1125 | 13.0 | +0.009, +0.002 mm | 0.00 deg |
+| 500 | 3000 | 8.7 | +0.006, -0.006 mm | -0.06 deg |
+| 800 | 6000 | 5.9 | +0.008, -0.006 mm | -0.06 deg |
+| 1100 | 10000 | 4.5 | +0.008, -0.006 mm | -0.06 deg |
+| 1500 | 16000 | 3.4 | +0.004, -0.006 mm | -0.06 deg |
+
+**It never slipped and no limit was found.** Most of the 0.03 mm in Y came with the first step, at the old speed, and did not grow. 0.06 degrees is the camera's
+own step. This was one run with one chip and one nozzle; other parts and nozzles can hold less well. The chip went back into pocket 1.
+
+**The normal settings have not changed yet.** Not tested: small parts and other nozzles at these speeds, warm motors, nozzle 1, and
 shaking. More motor current wasn't tried.
 
 ## Live text on the touchscreen

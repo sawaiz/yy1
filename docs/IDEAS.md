@@ -108,7 +108,7 @@ before. A shift means lost steps. First repeat it ten times at 50 mm/s: that spr
 A second look at a board mark checks the same thing without the switch.
 
 **Done on 31 December for X, Y and Z:** [results](REAL_TESTS.md#speed-and-acceleration-limits). X held at 500 mm/s and 8000 mm/s2, Y at 450 and 6000, at NeoDen's current.
-Homing keeps its old speed. Still open: turning, a held part, warm motors, current and shaking.
+Homing keeps its old speed. A held nRF9151 did not slip when carried at 450 and 400 mm/s, or turned at 1500 deg/s. Still open: small parts, warm motors, current and shaking.
 
 | Step | Change | Hold | Stop when |
 |---|---|---|---|
