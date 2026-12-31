@@ -122,6 +122,36 @@ The service now waits 50 ms at both, dips up to three times over the waste box, 
 there**. If it is, it says so and keeps counting the nozzle as full. Our dip is much gentler than NeoDen's, so it may not free a part as stuck as this one.
 After a placement nothing checks yet that the part stayed on the board. All this passes in simulation; it isn't installed yet.
 
+## A big chip on nozzle 2: the original problem, seen and avoided
+
+31 December 2026. The owner put a scrap chip on nozzle 2 by hand, pads down. Its outline fits the nRF9151 (12.1 x 11.1 mm). Wide view.
+
+| Brightness threshold | What the up-camera reported |
+|---|---|
+| 60 | 3.4 x 14.3 mm at the same place however the chip was turned: not the chip |
+| 80 | A different size and angle nearly every time |
+| 105 to 140 | Sides of 10.8 to 15.9 mm and centres that jump about, or nothing. **This looks like NeoDen's failure in mode 4** |
+| 170 | Nothing, six times out of six |
+| **185 to 240** | **A steady 11.1 to 11.5 x 10.2 to 10.5 mm that turns with the chip** |
+| 250, 255 | Nothing, one look each |
+
+- From 210 to 240, over five angles, the centre moved by at most 0.04 mm between thresholds, and the angle by about 0.6 degrees.
+- Turned by 90, 180 and -90 degrees, the chip's centre stayed 0.55 mm from the nozzle's axis, to within 0.01 mm.
+- The outline reads about 0.75 mm smaller than the package. Part of that is scale (below); the rest may be the pads, which shine and end short of the edge.
+- **Our part check would still reject it:** it starts at thresholds that fail, and allows 0.6 mm of size error. It needs its own thresholds and seen size for this chip.
+- Some looks answer nothing inside the good range, above all the first look of a set. The cause isn't known; the check already looks again.
+
+**Both nozzles agree on the camera's centre,** in its own view:
+
+| | X | Y |
+|---|---|---|
+| Nozzle 1, LED, close view | -0.622 | 0.375 |
+| Nozzle 2, chip, wide view | -0.644 | 0.365 |
+
+A move of 1 mm shows as about 0.95 mm, in both views. So the centre in setup has to move by about **X +0.67, Y -0.39 mm**, one correction for both nozzles.
+
+So a setting may be enough for the nRF9151, without opening the camera. One chip has been tried, put on by hand; none has been picked from its tray yet.
+
 ## Live text on the touchscreen
 
 Done on NeoDen's own job list (page 2), with the main board held still and its motors off. No screen files were loaded.
