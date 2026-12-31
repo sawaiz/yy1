@@ -83,6 +83,39 @@ def test_vision_reject_and_discard(make_rig):
     assert len(rig.world.wasted) == 1 and not rig.world.dropped
 
 
+@pytest.mark.parametrize("nozzle", [1, 2])
+def test_a_clinging_part_is_shaken_off(make_rig, nozzle):
+    """The first real LED stayed on the nozzle with the valve closed, and the service said it was gone."""
+    rig = make_rig().ready()
+    rig.machine.pick(1, nozzle)
+    rig.world.cling = 2
+    rig.machine.discard(nozzle)
+    assert len(rig.world.wasted) == 1 and not rig.world.dropped and rig.world.held[nozzle] is None
+    assert rig.machine.held[nozzle] is None and rig.board.pos["Z"] == 0 and not rig.board.on["VW"[nozzle - 1]]
+
+
+def test_a_part_that_stays_on_is_not_called_gone(make_rig):
+    rig = make_rig().ready()
+    rig.machine.pick(1, 1)
+    rig.world.cling = 99
+    with pytest.raises(MachineError, match="by hand"):
+        rig.machine.discard(1)
+    assert rig.machine.held[1] and not rig.world.wasted and rig.board.pos["Z"] == 0
+    with pytest.raises(MachineError, match="already holds"):
+        rig.machine.pick(1, 1)
+
+
+def test_discard_finds_a_part_nobody_knew_of(make_rig):
+    """After a restart, or a drop that failed: nothing recorded, pump off."""
+    rig = make_rig().ready()
+    rig.machine.pick(1, 1)
+    rig.world.cling = 1
+    rig.machine.held[1] = None
+    rig.machine._switch("pump", False)
+    rig.machine.discard(1)
+    assert len(rig.world.wasted) == 1 and not rig.board.on["P"]
+
+
 def test_tray_runs_out_and_reloads(make_rig):
     rig = make_rig(speed=2000).ready()
     rig.machine.used[53] = 18

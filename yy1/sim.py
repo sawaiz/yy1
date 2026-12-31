@@ -48,6 +48,7 @@ class SimWorld:
         self.returned = []            # put back in a tray
         self.fail_picks = 0           # injected faults
         self.fail_vision = 0
+        self.cling = 0                # dips a part survives with the vacuum off
         self.up_view = None           # stock up-camera: replaces what it reports, see _look
         self.lose_part = None         # "camera" or "board": falls off once it gets there
         self.fitted = {1: "CN065", 2: "CN400"}                 # what is really there
@@ -208,7 +209,7 @@ class SimBoard(Link):
         nozzle = int(args.get("N", 0))
         if nozzle not in (1, 2):
             raise LinkError("unknown sensor")
-        return ["ok %s:%d" % ("VW"[nozzle - 1], self.world.held[nozzle] is not None)]
+        return ["ok %s:%d" % ("VW"[nozzle - 1], self.world.held[nozzle] is not None and self.on["P"] and self.on["VW"[nozzle - 1]])]
 
     def _look(self, args):
         """The stock up-camera's raw counts for what is really over it."""
@@ -392,6 +393,9 @@ class SimBoard(Link):
                 world.held[nozzle] = {"slot": slot, "x": rx, "y": ry,
                                       "angle": feeder.angle + rnd.uniform(-5, 5) - angle}
             elif part and not vacuum:
+                if world.cling:
+                    world.cling -= depth > 5
+                    continue
                 world.held[nozzle] = None
                 px, py, pa = self.part_pose(nozzle, part)
                 record = {"slot": part["slot"], "x": px, "y": py, "angle": wrap(pa)}

@@ -76,6 +76,9 @@ class Config:
     pin1: dict = field(default_factory=dict)  # footprint -> verified local x,y from centre
     board_size: tuple = (160.0, 200.0)
     settle_s: float = 0.15
+    grip_s: float = 0.05          # wait after a valve opens or closes, before the nozzle lifts; NeoDen waits 0.02
+    shake_mm: float = 15.0        # NeoDen's quick dip over the waste box: small parts cling to the nozzle with the vacuum off
+    shakes: int = 3               # dips before asking a person to take the part off
     max_correction_mm: float = 1.5
     max_correction_deg: float = 20.0
     min_confidence: float = 0.6

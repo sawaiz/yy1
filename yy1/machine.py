@@ -759,6 +759,7 @@ class Machine:
             self._nozzle_to(nozzle, x, y, speed, angle=0.0)
             self._lower(nozzle, height)
             self._switch("vacuum%d" % nozzle, True)
+            self._wait(self.cfg.grip_s)
             self._level()
             if f.kind != "tape":
                 self.used[slot] += 1
@@ -882,7 +883,21 @@ class Machine:
         # Keep the nozzle angle powered while the part lets go.
         self._send("M800 E1")
         self._switch("vacuum%d" % nozzle, False)
+        self._wait(self.cfg.grip_s)
         self.held[nozzle] = None
+
+    def _wait(self, seconds):
+        time.sleep(0 if self.link.simulated else seconds)
+
+    def _clings(self, nozzle):
+        """Is a part still there with the valve closed? Only suction can tell, so it is opened for a moment."""
+        try:
+            self._switch("vacuum%d" % nozzle, True)
+            self._wait(0.5)
+            return self._has_part(nozzle)
+        finally:
+            self._switch("vacuum%d" % nozzle, False)
+            self._wait(self.cfg.grip_s)
 
     def _rest_rotation(self):
         """Let the rotation drivers cool; left powered they overheat the head."""
@@ -911,8 +926,24 @@ class Machine:
     @operation
     def discard(self, nozzle):
         self._check_nozzle(nozzle)
+        part, pump = self.held[nozzle], self.actuators["pump"]
         self._nozzle_to(nozzle, *self.cfg.waste)
+        if not pump:
+            self._switch("pump", True)
+            self._wait(1.0)
         self._release(nozzle)
+        self.held[nozzle] = part          # until it is known to be gone
+        depth = min(self.cfg.shake_mm, 0.75 * self.cfg.touch_depth)
+        for _ in range(self.cfg.shakes):
+            self._go(self.cfg.feed_z, Z=-depth if nozzle == 1 else depth)
+            self._level()
+            if not self._clings(nozzle):
+                break
+        else:
+            raise MachineError("the part won't come off nozzle %d: disarm and take it off by hand" % nozzle)
+        self.held[nozzle] = None
+        if not pump:
+            self._switch("pump", False)
         self._rest_rotation()
         self.log("discard", "nozzle %d emptied over the waste box" % nozzle)
         return {"nozzle": nozzle}

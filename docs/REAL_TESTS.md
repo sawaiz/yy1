@@ -85,7 +85,7 @@ command twice; that is tested in simulation, not yet on the machine. Until then 
 - **First try: nothing picked.** The cover film was loose at the peeler, so the LED was still covered. NeoDen's firmware times the peeler as ours does: on when the pull starts, off when it ends.
 - **Second try, film clamped: picked.** The vacuum sensor reported a part, and the up-camera saw it at every threshold from 60 to 200. At 105 it measured 1.55 x 0.82 mm.
 - It stayed on through a turn to 90, 180, -90 and back to 0 degrees, and came back to the same place within 0.002 mm.
-- It was then dropped over the waste box.
+- **It did not drop over the waste box,** though the service said it had. See below.
 
 Turning the LED also shows where the nozzle really turns, in the camera's own view:
 
@@ -98,8 +98,29 @@ Turning the LED also shows where the nozzle really turns, in the camera's own vi
 | **Middle: the nozzle's axis** | **-0.622** | **0.375** |
 
 - **The LED sat only 0.13 mm off the nozzle's axis,** so the pickup point and nozzle 1's offset are good.
-- **The up-camera's centre in setup is about 0.7 mm off for nozzle 1.** Part offsets are measured from that centre, so every part placed after a camera
+- **The up-camera's centre in setup is about 0.7 mm off for nozzle 1.** Moving the nozzle 1 mm to either side moved the picture 0.95 mm the same way, on
+  X and on Y. So the centre has to move by about **X +0.65, Y -0.40 mm**. It isn't corrected yet. Part offsets are measured from that centre, so every part placed after a camera
   check would land about 0.7 mm out. It must be corrected before the first placement. Nozzle 2 has to be measured the same way.
+
+### The LED that would not drop
+
+The valve closed over the waste box, but the owner saw the LED still on the nozzle, minutes later and with the pump off.
+
+| Tried over the waste box | Result |
+|---|---|
+| Dip of 15 mm and back, in steps of 5 mm at half our normal speed | Still on |
+| Pump off, valve opened four times to let air in | Still on |
+| Three dips of 5 mm and quick quarter turns | Still on |
+
+**It isn't suction.** Read from the main board's pins, the valve and pump outputs switch as told, and the vacuum sensor lets go at once when the valve closes.
+So the LED sticks to the tip itself. A likely cause is glue: on the first try the nozzle was pressed onto the loose cover film. That isn't proven.
+
+NeoDen's firmware expects this. It closes the valve, then flicks the nozzle 15 mm down and back with a timer divider of 5; its fastest travel setting
+uses 15. It also waits (20 ms as stored on this machine) after the valve opens on a pick and after it closes on a placement. Ours did none of that.
+
+The service now waits 50 ms at both, dips up to three times over the waste box, and then **opens the valve again to feel whether the part is still
+there**. If it is, it says so and keeps counting the nozzle as full. Our dip is much gentler than NeoDen's, so it may not free a part as stuck as this one.
+After a placement nothing checks yet that the part stayed on the board. All this passes in simulation; it isn't installed yet.
 
 ## Live text on the touchscreen
 
