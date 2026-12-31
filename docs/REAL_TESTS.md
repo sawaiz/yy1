@@ -298,6 +298,25 @@ Same day, nRF9151 on nozzle 2, 20 sets of looks in three pick-ups, three of them
 So the low thresholds seem to need the light to have been on for about 2 seconds; why isn't known. The nRF9151 now starts at 220, and the light stays on during a job.
 A whole check took 6.4 to 6.8 s before this. The new time has not been measured yet.
 
+**After the change**, on the machine with three whole checks each (it was 6.4 to 6.8 s):
+
+| Light | Whole check, nRF9151 |
+|---|---|
+| Switched on for each check | 5.4 to 5.5 s |
+| Left on, as during a job | 4.8 s for the first, then 4.0 s |
+
+### A quicker touchdown gains nothing for the nRF9151
+
+Same day, from pocket 1 and back into it. Eight settings, two rounds each, from the usual one (last 2 mm at 25 mm/s, 0.05 s wait) to 0.5 mm at 50 mm/s with 0.02 s.
+All 16 pick-ups held, and the chip stayed within about 0.03 mm. Then the two extremes in turn, eight times each:
+
+| Touchdown | Pick, median | Put back, median |
+|---|---|---|
+| 2 mm at 25 mm/s, 0.05 s | 1.14 s | 1.14 s |
+| 0.5 mm at 50 mm/s, 0.02 s | 1.14 s | 1.12 s |
+
+The difference is smaller than the scatter, so **the chip keeps the gentle touchdown**. The time must be lost elsewhere in the 1.1 s; that is not traced yet. Small parts were not tried.
+
 ### Checked with the camera on a board mark
 
 The home switches only show whether an axis kept its place. A mark on the board (lower right, about X 138.8, Y 89.9) also checks X and Y moving together,
