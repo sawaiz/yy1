@@ -4,7 +4,8 @@ Files in `model/`: `viewer.html` (offline viewer), `yy1.glb` and `yy1.blend` (mo
 every dimension), `cameras.json` (solved photo positions).
 
 Axes, in mm: x right seen from the front, y towards the back, z up. Zero is the centre of the machine, 8 mm behind
-the front panel, on top of the bed. This is **not** the firmware's coordinate system.
+the front panel, on top of the bed. The firmware's coordinates are
+shifted: **model x = machine X - 155.1, model y = machine Y + 12.3, model z = 40 - nozzle depth.**
 
 ## Method
 
@@ -75,14 +76,39 @@ Added: pump, step-down converter, vacuum tubes, hose bracket, nameplate, side pl
 Photo 16 (`right-rear`) was not used in the solve. Placed by its rail bolts alone, five other points landed
 1.5 to 3.2 mm from their predicted positions. A sixth, the rear right motor, was 12 mm off; the video has since corrected it.
 
-Good enough for layout, covers, mounts and the loading page. **Not good enough for pick positions**, which need
-measuring on the machine.
+Good enough for layout, covers, mounts and the loading page. Pick positions come from the machine instead, see next.
+
+## Lined up with the real machine
+
+31 December 2026. The cameras and the homed axes measure to about 0.1 mm, so the model now takes its positions from them. They are in
+[`measured.json`](../model/measured.json); the step-through guide reads the same file. First, a check of the photo model, with one shift for everything:
+
+| Place | Photos | Machine | Difference |
+|---|---|---|---|
+| Up-camera, x | -160.5 | -161.2 | 0.7 mm |
+| Middle between the slot banks, x | 0.0 | 0.7 | 0.7 mm |
+| Up-camera, y | 209.7 | 207.7 | 2.0 mm |
+| Front edge of the board, y | 91.7 | 90.5 | 1.2 mm |
+| Slots 1 to 13, y | 107.5 | 110.1 | 2.7 mm |
+| Slots 30 to 39, y | 130.5 | 131.1 | 0.6 mm |
+
+So the photo model was right to 2.7 mm at these places. `python3 model/fit_machine.py` repeats this. Then these parts were moved to where the machine says they are:
+
+- **Slots, up-camera and board carrier.** The carrier is now the 70 x 70 mm one with its four marks.
+- **The nRF9151 tray:** six pockets 15 mm apart, with a chip in the first. The chip's top is 1.4 mm above the board. What the tray stands on was not measured.
+- **Nozzles and needle:** spacing from the machine's setup.
+- **Heights:** a raised nozzle ends 40 mm above the bed, and the board's top is 20 mm above it, which is where the nozzle touches at depth 20.0.
+- **Reach:** the yellow frame is where the down-camera's crosshair can go, 364 x 368 mm. The head homes in the back left corner, **the only place where the X switch closes**.
+
+| ![Bed](images/render-bed.jpg) | ![From above, with the reach](images/render-top.jpg) |
+|---|---|
+
+Only slots 13 and 34 were checked with the crosshair; the others are NeoDen's stored places moved by the same correction. The waste box and nozzle station were
+not measured. The up-camera's LEDs and housing were also corrected from photos.
 
 ## From the close-up photos of 26 December
 
 - **Nozzle station** rebuilt: three forked places with two lips each. Scaled by the 30 and 17.5 mm place spacing in NeoDen's firmware; about 1 mm, heights 1.5 mm.
-- **Tape slots** moved to NeoDen's stored pick positions.
-- **Nozzles, needle and down-camera** set to NeoDen's calibration.
 
 | ![Nozzle station](images/yy1-1645-nozzle-station-right.jpg) | ![Nozzles](images/yy1-1645-nozzles.jpg) |
 |---|---|

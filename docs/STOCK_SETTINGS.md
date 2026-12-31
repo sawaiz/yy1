@@ -3,10 +3,9 @@
 NeoDen's firmware keeps this machine's positions in flash, 2200 bytes at `0x8004000`. We read them from the backup, so they don't
 have to be measured again. Units are 0.00001 mm, signed 32 bit, unless noted. All meanings were read from NeoDen's code **[code]**.
 
-![Positions over the 3D model](images/stock-positions.svg)
+![Positions over the 3D model](images/machine-map.svg)
 
-The drawing puts the numbers over the [3D model](MODEL.md), which was made from photos alone. Tray 53 lands within 0.2 mm, the waste box
-and the up-camera within about 3.5 mm. The model itself is off by 2 to 8 mm in places, so this shows which number is which, not their accuracy.
+The drawing shows the positions in use now: these numbers, corrected by what was checked on the real machine. See [the 3D model](MODEL.md#lined-up-with-the-real-machine).
 
 ## Slots, 20 bytes each
 

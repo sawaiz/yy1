@@ -257,9 +257,10 @@ inside values, and stay under 1800 rows and 255 different parts.
 - **Feeders:** numbered tape slots up both sides, plus trays on the bed.
 - **Also found:** [every connector](docs/CONNECTORS.md), [every part on the board](docs/ELECTRONICS.md), and [which real products they are](docs/PARTS.md).
 
-The positions NeoDen stored for this machine, drawn over our model. We reuse them, so only a few things need measuring:
+Every position the machine uses, over our 3D model. The up-camera, board, chip tray and slots 13 and 34 were checked on the real machine; the other
+slots are NeoDen's stored places with the same small correction.
 
-![Stored slot, camera and board positions over the model](docs/images/stock-positions.svg)
+![Slots, cameras, board and tray over the model](docs/images/machine-map.svg)
 
 ## Printed parts and 3D models
 
@@ -277,9 +278,9 @@ The positions NeoDen stored for this machine, drawn over our model. We reuse the
 | **Main board and Pi**, for reference | [Board](hardware/reference/yy1-main-board.step) · [Pi Zero W](hardware/reference/pi-zero-w.step) · [Mount assembly](hardware/pi-mount/pi-mount-assembly.step) | Board from a photo, about ±0.5 mm |
 | **Whole YY1** | [Blender](model/yy1.blend) · [GLB](model/yy1.glb) · [Accuracy](docs/MODEL.md) | From photos and video; some hidden parts are estimates |
 
-| Top | Back, with the cover off |
+| Bed with the HALO-90 carrier and the nRF9151 tray | Back, with the cover off |
 |---|---|
-| ![Top of the model](docs/images/render-top.jpg) | ![Back of the model](docs/images/render-back-panel.jpg) |
+| ![Bed of the model](docs/images/render-bed.jpg) | ![Back of the model](docs/images/render-back-panel.jpg) |
 
 ## Try it
 

@@ -22,7 +22,7 @@ label{display:inline-flex;align-items:center;gap:8px;background:#0c100ee6;paddin
 <script>/*THREE*/</script><script>
 const D=/*MESH*/[],K=/*DATA*/{},$=i=>document.getElementById(i),T=THREE;
 // K: machine positions as NeoDen stored them. Model = machine + (-155.1, +10.1); board top is z 20.
-const OX=-155.1,OY=10.1,TOP=20,PARK={x:1.1,y:366.2},LIFT=20;
+const[OX,OY]=K.off,TOP=20,PARK={x:-154-OX,y:376.3-OY},LIFT=20;
 const cv=$('c'),R=new T.WebGLRenderer({canvas:cv,antialias:true}),S=new T.Scene(),cam=new T.PerspectiveCamera(38,1,2,5000);S.background=new T.Color(0x0b0e0d);cam.up.set(0,0,1);
 S.add(new T.HemisphereLight(0xffffff,0x59605c,.72));const L=new T.DirectionalLight(0xffffff,.45);L.position.set(-400,-700,1200);S.add(L);
 const still=new T.Group(),gan=new T.Group(),head=new T.Group(),nz={1:new T.Group(),2:new T.Group()},needle=new T.Group(),clamp=new T.Group();
@@ -32,7 +32,6 @@ for(const o of D){let g=new T.BufferGeometry();g.setAttribute('position',new T.F
  const c=new T.Color().setRGB(o.c[0],o.c[1],o.c[2]).convertLinearToSRGB(),n=o.n,m=new T.Mesh(g,mat(c,o.c[3]));
  const z=n.match(/^(?:nozzle|nozzle tip|nozzle cup|backlight disc) ([12])$/);
  (z?nz[z[1]]:n=='peel needle'?needle:o.m=='h'?head:o.m=='y'?gan:n.startsWith('board clamp')?clamp:still).add(m)}
-clamp.position.y=-5;
 const add=(w,d,h,c,x,y,z,p=S)=>{const m=new T.Mesh(new T.BoxGeometry(w,d,h),mat(c));m.position.set(x,y,z);p.add(m);return m};
 // board: 70 x 70 x 0.8 mm carrier with the HALO-90 in it
 const BX=K.board[0]+OX,BY=K.board[1]+OY,CX=BX+K.centre[0],CY=BY+K.centre[1];
@@ -53,7 +52,7 @@ const parts=K.parts.map(p=>{const k=SZ[p.r]?p.r:p.r[0],s=SZ[k],m=add(...s,COL[k]
 const tapes={};for(const s of[2,3,4,5,6])tapes[s]=add(26,8,.3,0xc9ccc8,K.slots[s][0]+OX,K.slots[s][1]+OY,TOP-.2);
 const beam=new T.Mesh(new T.CylinderGeometry(.35,.35,1,8),new T.MeshBasicMaterial({color:0x58c486,transparent:true,opacity:.55}));beam.rotation.x=Math.PI/2;S.add(beam);
 const ring=new T.Mesh(new T.TorusGeometry(1,.09,8,40),new T.MeshBasicMaterial({color:0x58c486}));S.add(ring);
-const P0={x:0,y:0,z1:0,z2:0,n:0,on:null,a:0};
+const P0={x:0,y:360,z1:0,z2:0,n:0,on:null,a:0};
 // ---- sequences: each entry has seconds, target pose, text, and what changes when it starts
 const off={cam:[0,0],n1:K.head1,n2:K.head2,needle:K.needle};
 function Seq(start={}){const q=[],s={...P0,...start};let p={...s};
@@ -63,7 +62,7 @@ const slotOf=r=>r[0]=='R'?2:r=='C1'?3:r=='C2'?4:r[0]=='D'?5:r=='U2'?6:53;
 const xy=i=>[K.board[0]+K.centre[0]+K.parts[i].x,K.board[1]+K.centre[1]+K.parts[i].y];
 function pickPlace(o,i,u=0){const p=K.parts[i],s=slotOf(p.r),n=p.r[0]=='U'?2:1,z='z'+n,t='n'+n,nm=p.r;const w=[0,0];
  const src=s==53?[tx(u),TY]:K.slots[s];
- if(s!=53){o.go('needle',K.slots[s].slice(2),nm+': needle over the sprocket hole of slot '+s).set({n:1},.2,nm+': needle down').go('needle',[K.slots[s][2]+4,K.slots[s][3]],nm+': pull the tape 4 mm').set({n:0},.2,nm+': needle up')}
+ if(s!=53){o.go('needle',K.slots[s].slice(2),nm+': needle over the sprocket hole of slot '+s).set({n:1},.2,nm+': needle down').go('needle',[K.slots[s][2]+(p.r[0]=='U'?4:2),K.slots[s][3]],nm+': pull the tape one part').set({n:0},.2,nm+': needle up')}
  o.go(t,src,nm+': over '+(s==53?'tray pocket '+(u+1):'slot '+s)).set({[z]:LIFT-p.h},.3,nm+': down, vacuum on').set({[z]:0,on:i,by:n},.3,nm+': up. Vacuum must show a part')
  .go(t,K.up,nm+': over the up-camera').wait(.35,nm+': camera checks size, angle and position').set({a:p.a},.15,nm+': turn to '+Math.round(p.a)+'°')
  .go(t,xy(i),nm+': over its pads').set({[z]:LIFT-p.h},.3,nm+': down').set({[z]:0,on:null,put:i},.3,nm+': vacuum off, up');return o}
@@ -71,9 +70,9 @@ const ix=r=>K.parts.findIndex(p=>p.r==r),marks=o=>{K.fid.forEach((f,i)=>o.go('ca
 const V={all:[0,170,30,1050,-1.75,.75],left:[-150,60,20,330,-1.35,.75],board:[CX,CY,TOP,150,-1.45,.85],slots:[-120,120,15,460,-1.35,.95],close:[CX,CY,TOP,62,-1.5,.8],tray:[-60,150,18,190,-1.4,.75],hold:[-50,120,15,240,-1.3,.8]};
 const li=(...a)=>'<ol>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>',ok=s=>'<p class="ok">'+s+'</p>',care=s=>'<p class="care">'+s+'</p>';
 const ST=[
-{t:'What you are going to do',v:V.all,b:'<p>Build one HALO-90 0v6 in small steps. Each step proves one thing before the next one depends on it.</p><p>The first runs use sticky tape instead of solder paste, so a mistake costs nothing.</p>'+care('Only homing has been done on the real machine with this firmware. Keep a hand near the power switch whenever it is armed.'),q:()=>marks(Seq()).go('cam',K.slots[13],'Slot 13').go('cam',K.slots[34],'Slot 34').go('cam',[0,0],'Back to the front left')},
+{t:'What you are going to do',v:V.all,b:'<p>Build one HALO-90 0v6 in small steps. Each step proves one thing before the next one depends on it.</p><p>The first runs use sticky tape instead of solder paste, so a mistake costs nothing.</p>'+care('Done on the real machine so far: homing, fast travel, both cameras, tape pulls, picking an LED and an nRF9151, and putting that chip back. Nothing has been placed on a board yet. Keep a hand near the power switch whenever it is armed.'),q:()=>marks(Seq()).go('cam',K.slots[13],'Slot 13').go('cam',K.slots[34],'Slot 34').go('cam',[0,360],'Back to the parking place')},
 {t:'Put the carrier in the holder',v:V.hold,b:li('YY1 on, <b>disarmed</b>.','Put the square carrier against the metal rail, lower left corner in the corner. The ring’s tab points <b>away from you</b>.','Slide the black clamp up to it. The board must lie flat and not move.','Measure the carrier and enter both sizes on the touchscreen: <b>Machine, Setup</b>. Expect about 70 x 70 mm.')+ok('Push the board gently from each side. It must not move.'),q:()=>Seq().wait(4,'Carrier in, tab away from you')},
-{t:'Arm and home',v:V.all,b:li('Hands out, lid closed.','Tap <b>Arm</b>, then <b>Home</b>.')+ok('The head ends at the front left with both nozzles up.'),q:()=>Seq({x:150,y:200}).go('cam',[150,0],'Finds the Y switches').go('cam',[0,0],'Finds the X switch').wait(1,'Homed')},
+{t:'Arm and home',v:V.all,b:li('Hands out, lid closed.','Tap <b>Arm</b>, then <b>Home</b>.')+ok('The head ends at the back left with both nozzles up, out of the way of the board.'),q:()=>Seq({x:150,y:200}).go('cam',[150,368],'Finds the Y switches, one on each side').go('cam',[0,368],'Finds the X switch, which only works at the very back').go('cam',[0,360],'Parks').wait(1,'Homed')},
 {t:'Check two slots with the camera',v:V.slots,b:'<p>This confirms that NeoDen’s stored positions are right for our firmware.</p>'+li('In step 5 of the web page, Check, press <b>Go to slot 13</b>. The camera goes to its best guess.','Look at the down-camera screen on the front. Jog with the small arrows until the crosshair is on the middle of the part, then press Save.','Do the same for <b>slot 34</b>.')+ok('The crosshair is on the pick opening in both slots. If either is more than about 0.5 mm off, stop there.'),q:()=>Seq().go('cam',K.slots[13],'Camera over slot 13').wait(2,'Is the crosshair in the opening?').go('cam',K.slots[34],'Camera over slot 34').wait(2,'And here?'),f:1},
 {t:'Find the right depth',v:V.board,b:li('Fit a <b>CN040</b> on nozzle 1.','Lay a strip of paper on an empty part of the carrier.','Move nozzle 1 over it. Lower it in 1 mm steps to Z −18, then in <b>0.1 mm</b> steps.','Stop when the paper just grips. Write down Z.','Raise the nozzle before moving sideways.')+ok('Z is within 0.3 mm of −20. If not, correct the depth in Setup first.'),q:()=>{const o=Seq({x:70,y:40}).go('n1',[K.board[0]+10,K.board[1]+35],'Nozzle 1 over bare carrier');for(const z of[6,12,18])o.set({z1:z},.5,'Down to Z −'+z);for(const z of[18.5,19,19.5,20])o.set({z1:z},.5,'Small steps: Z −'+z.toFixed(1));return o.wait(1.5,'Paper grips: about Z −20').set({z1:0},.7,'Up before moving')}},
 {t:'Test the vacuum',v:[CX,CY,TOP+15,110,-1.45,.45],b:li('Nozzle up. Pump on, vacuum 1 on.','Hold a loose part to the tip.','Vacuum off.')+ok('The number on the head changes when the part covers the tip. The part stays on, then drops.'),q:()=>Seq({x:100-K.head1[0]+5,y:130}).wait(2,'Vacuum on: part held',{hold:ix('R1')}).wait(1,'Vacuum off: part drops')},
@@ -83,7 +82,7 @@ const ST=[
 {t:'Capacitors and a few LEDs',v:V.close,b:li('Still on sticky tape: C1, C2, then a few LEDs. Then press Stop.','Look at the first LED with a magnifier.')+care('The LED’s <b>cathode faces the centre</b>, as the printed arrows show. If it is reversed, change the slot’s angle by 180.'),q:()=>{const o=Seq({x:60,y:60});for(const r of['C1','C2','D1','D2','D3','D4','D5'])pickPlace(o,ix(r));return o},pre:3,f:1},
 {t:'The STM8 from its tray',v:V.tray,b:li('Put the printed tray behind the clamp, dimples at the back left, and check that it can’t slide.','Put the chips in with their pin 1 dot next to the <b>small round dimple</b>, back left.','Fit the largest nozzle that stays inside the 4 mm chip on nozzle 2.','Check the first and last pocket with the crosshair, and the depth with paper, as before.','Place U1 on sticky tape first.')+care('On the board, U1’s pin 1 points <b>right</b>, towards R3. An earlier HALO-90 order had this chip a quarter turn off.'),q:()=>pickPlace(Seq({x:60,y:100}).go('cam',[tx(0),TY],'First pocket').wait(1,'Crosshair in the middle?').go('cam',[tx(5),TY],'Last pocket').wait(1,'And here?'),ix('U1')),pre:95,f:1},
 {t:'Paste the real board',v:V.close,b:li('The stencil lay <b>face down</b> in your photo. Turn it until every opening matches a pad.','Paste, one even pass. Lift the stencil straight up.','Put the board back in the holder without touching the paste.')+ok('Every pad has paste and nothing is smeared between the pins of U1.'),q:()=>Seq().wait(4,'Paste on every pad')},
-{t:'Run the whole board',v:V.board,sp:20,b:'<p>95 small parts, then U2 and U1. Move the slider to see any part, or change the speed.</p>'+li('Start the full job. Stay beside the machine.','If it pauses, read the message. A large chip that fails the camera check stays on the nozzle for you to decide.'),q:()=>{const o=marks(Seq({x:60,y:60}));K.parts.forEach((p,i)=>pickPlace(o,i));return o.go('cam',[0,0],'Finished')}},
+{t:'Run the whole board',v:V.board,sp:20,b:'<p>95 small parts, then U2 and U1. Move the slider to see any part, or change the speed.</p>'+li('Start the full job. Stay beside the machine.','If it pauses, read the message. A large chip that fails the camera check stays on the nozzle for you to decide.'),q:()=>{const o=marks(Seq({x:60,y:60}));K.parts.forEach((p,i)=>pickPlace(o,i));return o.go('cam',[0,360],'Finished')}},
 {t:'Parts to place by hand',v:V.close,b:li('<b>S1</b> and <b>H1</b> with tweezers.','<b>MK1</b>, the microphone, held by its <b>edges</b>.','Look over the whole board before reflow.','Reflow, then fit the battery holder on the back.')+care('Never pick MK1 up by its middle. The sound hole is on top, and vacuum can destroy it.'),q:()=>Seq().wait(4,'All machine parts placed'),pre:97}];
 // ---- playback
 let I=0,Q=null,time=0,total=0,run=true,v=[...V.all],goal=null,liveOn=false,lp=null;

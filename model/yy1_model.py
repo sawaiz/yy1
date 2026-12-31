@@ -6,13 +6,16 @@ by the 40 mm bolt pitch of the Y rails (assumed MGN15).
 
   blender -b --factory-startup -P yy1_model.py -- OUTDIR [render]
 
-Confidence of each part: "measured" = located in two or more photos,
+Slots, board, up-camera, tray and head spacing come from the machine itself (measured.json).
+
+Confidence of each part: "machine" = read on the real machine, "measured" = located in two or more photos,
 "single" = one photo plus a known plane, "estimate" = guessed shape or size.
 """
 import bpy, json, math, os, sys
 from mathutils import Matrix, Vector
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from fit_machine import M, OFF       # what the machine measured, and how its coordinates lie in this model
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [HERE]
 OUT = argv[0]
 PITCH = 40.0
@@ -165,7 +168,7 @@ plate += [(-179.6 + 16 * math.cos(a), 175 + 16 * math.sin(a)) for a in [math.pi 
 prism("name plate", plate, "y", 359, 361, "black", g)
 box("head body", -201, -152, 361, 420, 100, 172, "black", g, "single")
 # nozzle, needle and camera spacing are NeoDen's own calibration; disc and cup sizes come from a photo scaled by it
-for n, x, disc, cup in (("1", -191.5, 9.5, 0), ("2", -170.5, 6.25, 3.95)):
+for n, x, disc, cup in (("1", -154 + M["head1"][0], 9.5, 0), ("2", -154 + M["head2"][0], 6.25, 3.95)):
     box("nozzle motor " + n, x - 9.5, x + 9.5, 364, 392, 74, 105, "black", g, "single")
     cyl("nozzle " + n, "z", (x, 377), 4, 56, 74, "steel", g, "single")
     cyl("nozzle tip " + n, "z", (x, 377), 2.4 if cup else 1.2, 40, 56, "dark", g, "estimate")
@@ -177,7 +180,7 @@ cyl("down camera lens", "z", (-154, 376.3), 6, 66, 98, "black", g, "estimate")
 box("down camera light", -164, -144, 366, 387, 62, 68, "white", g, "single")
 for x, y in ((-156, 364), (-142, 364)): cyl(f"camera spacer {x}", "z", (x, y), 1.8, 68, 98, "brass", g, "single")
 box("cable bracket", -148, -122, 378, 382, 127, 184, "black", g, "single")
-box("peel needle", -208.2, -205.8, 375, 379, 48, 100, "dark", g, "estimate")
+box("peel needle", -155.2 + M["needle"][0], -152.8 + M["needle"][0], 375, 379, 48, 100, "dark", g, "estimate")
 box("box behind head", -205, -160, 398, 440, 0, 32, "black", g, "single")
 tube("hose", [(-124, 385, 184), (-105, 420, 262), (-33, 450, 283), (90, 455, 272), (147, 455, 190), (149, 455, 110), (154, 482, 30), (155, 492, -30), (150, 488, -62)], 9, "hose", g, "single")
 for i, (x0, x1) in enumerate(((-200, -172), (-192, -160), (-183, -150))):
@@ -186,23 +189,26 @@ for i, (x0, x1) in enumerate(((-200, -172), (-192, -160), (-183, -150))):
 # ---- feeders. Slot pitch is about 11.9 mm
 g = "Feeders"
 TOP = 21.0
-# Recesses sit at NeoDen's stored pick positions (docs/STOCK_SETTINGS.md), so wide slots are wide. Never set up: 24-29, 51, 52.
+# Recesses sit at the pick positions in measured.json, so wide slots are wide. Never set up: 24-29, 51, 52.
+OX, OY = OFF["x"], OFF["y"]
+pick = lambda a, b: [M["slots"][str(n)][1] for n in range(a, b + 1) if str(n) in M["slots"]]
 def bank(name, s, y0, y1, picks):
     X = lambda a, b: sorted((s * a, s * b))
     box(name + " base", *X(111, 246), y0, y1, 0, TOP - 7, "dark", g)
     for a, b, n in ((111, 121, "label edge"), (153, 195.5, "centre")): box(f"{name} {n}", *X(a, b), y0, y1, TOP - 7, TOP, "dark", g)
     box(name + " outer edge", *X(236, 246), y0, y1, TOP - 7, TOP, "dark", g)
-    ys = [p + 10.1 for p in picks]          # firmware to model
+    ys = [p + OY for p in picks]
     edges = [y0] + [(a + b) / 2 for a, b in zip(ys, ys[1:])] + [min(y1, ys[-1] + 6)]
     for i, y in enumerate(edges):
         for a, b in ((121, 153), (195.5, 236)):
             box(f"{name} rib {i} {a}", *X(a, b), max(y0, y - 1.6), min(y1, y + 1.6), TOP - 7, TOP, "dark", g)
     if y1 - edges[-1] > 3: box(name + " end", *X(111, 246), edges[-1], y1, TOP - 7, TOP, "dark", g)
-bank("slots 1-13", -1, 31.4, 199, [27.3, 39.1, 52.3, 63.3, 75.6, 87.6, 99.3, 111.3, 122.9, 135.3, 147.6, 159.6, 171.4])
-bank("slots 14-26", -1, 225.5, 399, [221.7, 233.6, 245.6, 258, 273.7, 288.3, 304.8, 320.4, 338.6, 353])
-bank("slots 30-39", 1, 70.6, 193, [66.5, 78.5, 90.5, 102.5, 114.5, 126.5, 138.5, 150.5, 161.8, 174.5])
-bank("slots 40-50", 1, 228.7, 388, [224.7, 236, 248, 259.2, 275.5, 294.9, 313.6, 329.7, 343.9, 356, 368.1])
-box("left strip holder", -111, -91.5, 105, 412, 0, 21, "black", g)
+bank("slots 1-13", -1, 32, 201, pick(1, 13))      # ends moved with the slots, 0.6 to 2.7 mm
+bank("slots 14-26", -1, 226, 401, pick(14, 26))
+bank("slots 30-39", 1, 71.2, 193.6, pick(30, 39))
+bank("slots 40-50", 1, 229.3, 388.6, pick(40, 50))
+box("left strip holder", -111, -98.5, 105, 412, 0, 21, "black", g)
+box("left strip holder step", -98.5, -91.5, 105, 412, 0, 13, "black", g, "estimate")
 box("right strip holder back", 95, 108, 288, 396, 0, 20, "black", g, "single")
 box("stick feeder base", 111.5, 226, 21, 62, 0, 14, "grey", g)
 box("stick feeder tray", 131, 184, 24, 70, 13, 17, "grey", g, "single")
@@ -213,17 +219,27 @@ box("waste box", 121, 182, 197, 218, 2, 21, "grey", g)
 g = "Trays and board"
 box("blue strip tray base", -82, 83, 18, 50, 0, 6, "blue", g)
 for y in (18, 26.5, 35, 43.5): box(f"blue wall {y}", -82, 83, y, y + 2.6, 6, 22.5, "blue", g)
-for y0 in (51.5, 70):
+for y0 in (50.3, 68.8):
     box(f"front black tray {y0}", -95, 93, y0, y0 + 17, 0, 15, "black", g)
     for i in range(11): box(f"front tray cell wall {y0} {i}", -84 + 15.4 * i - .8, -84 + 15.4 * i + .8, y0, y0 + 17, 15, 17.5, "dark", g)
-box("board rail", -92, 90, 88, 91.7, 0, 20.8, "alu", g)
+# the 70 x 70 x 0.8 mm carrier lies in the corner of the rail; its top is what Z 20 touches
+bx0, by0 = M["board_centre"][0] - 34.7 + OX, M["board_centre"][1] - 32.75 + OY
+box("board rail", -92, 90, by0 - 3.7, by0, 0, 20.8, "alu", g)
 box("blue side tray base", 58, 92, 92, 278, 0, 5, "blue", g)
 for x in (58, 73, 89): box(f"blue side wall {x}", x, x + 2.6, 92, 278, 5, 22, "blue", g)
 box("black side tray", 93, 109, 96, 278, 0, 18, "black", g)
-box("board clamp", -108, 0, 163, 170, 0, 22, "black", g)
-box("board clamp foot", -108, 0, 170, 184, 0, 13, "black", g, "single")
-box("circuit board", -90, -49, 93, 165, 18.4, 20, "pcb", g)
-box("pink tray 1x6", -100, -4, 163, 178, 22, 27.5, "pink", g, "single")
+TIP = 40.0                              # a raised nozzle's tip, so Z 20 is 20 mm above the bed
+top = TIP - M["touch"]["board and tape"]
+box("board clamp", -91, 0, by0 + 70, by0 + 75, 0, 22, "black", g)
+box("circuit board", bx0, bx0 + 70, by0, by0 + 70, top - .8, top, "pcb", g, "machine")
+for i, (x, y) in enumerate(M["board_marks"]): cyl(f"board mark {i + 1}", "z", (x + OX, y + OY), .5, top, top + .05, "led", g, "machine")
+# The nRF9151 tray: pocket centres and chip height from the machine, outside from photos. What it stands on was not measured.
+tx, ty, chip = M["tray"][0] + OX, M["tray"][1] + OY, TIP - M["touch"]["nRF9151 in its tray"]
+box("board clamp foot", -91, 0, by0 + 75, ty + 10, 0, chip - 6.5, "black", g, "estimate")
+box("pink tray 1x6", tx - 10.5, tx + 5 * M["tray_pitch"] + 10.5, ty - 7.5, ty + 7.5, chip - 6.5, chip - 1.04, "pink", g, "machine")
+for i in range(7): x = tx + (i - .5) * M["tray_pitch"]; box(f"pink tray wall {i}", x - 1.2, x + 1.2, ty - 7.5, ty + 7.5, chip - 1.04, chip - .1, "pink", g)
+for i, y in enumerate((ty - 7.5, ty + 6)): box(f"pink tray side {i}", tx - 8.7, tx + 5 * M["tray_pitch"] + 8.7, y, y + 1.5, chip - 1.04, chip - .1, "pink", g)
+box("nRF9151 in pocket 1", tx - 6.05, tx + 6.05, ty - 5.55, ty + 5.55, chip - 1.04, chip, "steel", g, "machine")
 prism("pink tray 2x3", [(-98, 264), (-47, 266.5), (-47.5, 296.5), (-102, 292)], "z", 0, 6, "pink", g)
 for x, y in ((70, 346), (74, 310)):
     box(f"needle station {y}", x - 7, x + 11, y - 8, y + 8, 0, 9, "black", g, "single"); cyl(f"needle station pin {y}", "z", (x + 2, y), 1.5, 9, 24, "black", g, "single")
@@ -250,12 +266,22 @@ box("nozzle station middle wall", hx + 34, hx + 43.9, hy0, hy1, base, top - 2.5,
 for x, y, z in ((-12.7, hy - 1.9, base), (14.8, hy + .9, base - 1.5), (59.1, hy - 3, base)): cyl(f"nozzle station screw {x}", "z", (hx + x, y), 2.6, z, z + 1.6, "steel", g, "measured")
 
 g = "Up camera"
-box("up camera housing", -180, -141, 200, 230, 0, 19, "black", g)
-for a in ((-177, -144, 216, 223.5), (-177, -144, 196, 203), (-177, -168.5, 203, 216), (-152.5, -144, 203, 216)): box(f"LED ring {a}", *a, 20.5, 22, "white", g)
-for i in range(3):
-    for x, y in ((-172 + 11.5 * i, 220), (-172 + 11.5 * i, 199.5)): box(f"LED {x} {y}", x - 1.8, x + 1.8, y - 1.5, y + 1.5, 22, 22.8, "led", g, "single")
-    for x in (-173, -148): box(f"LED side {x} {i}", x - 1.5, x + 1.5, 204 + 5 * i - 1.5, 204 + 5 * i + 1.5, 22, 22.8, "led", g, "single")
-cyl("up camera lens", "z", (-160.5, 209.7), 7, 6, 12, "glass", g, "estimate")
+ux, uy = M["up_camera"][0] + OX + 160.5, M["up_camera"][1] + OY - 209.7     # photos to machine: under 2.1 mm
+box("up camera housing", -180 + ux, -141 + ux, 200 + uy, 230 + uy, 0, 19, "black", g)
+for a in ((-177, -144, 216, 223.5), (-177, -144, 196, 203), (-177, -168.5, 203, 216), (-152.5, -144, 203, 216)): box(f"LED ring {a}", a[0] + ux, a[1] + ux, a[2] + uy, a[3] + uy, 20.5, 22, "white", g)
+box("up camera housing, towards the board", -141 + ux, -112, 200 + uy, 226 + uy, 0, 19, "black", g, "single")
+for k in range(3):                      # three LEDs along each side
+    for n, x, y in (("back", -170.5 + 10 * k, 220.2), ("front", -170.5 + 10 * k, 199.4), ("left", -173.6, 204.6 + 5.2 * k), ("right", -147.4, 204.6 + 5.2 * k)):
+        box(f"LED {n} {k}", x + ux - 1.5, x + ux + 1.5, y + uy - 1.5, y + uy + 1.5, 22, 22.8, "led", g, "single")
+cyl("up camera lens", "z", (-160.5 + ux, 209.7 + uy), 7, 6, 12, "glass", g, "machine")
+
+# ---- how far the down-camera's crosshair reaches, at board height
+g = "Reach"
+(rx, ry), e = M["reach"], .4
+for n, a in (("front", (0, rx, 0, 0)), ("back", (0, rx, ry, ry)), ("left", (0, 0, 0, ry)), ("right", (rx, rx, 0, ry))):
+    box("reach " + n, a[0] + OX - e, a[1] + OX + e, a[2] + OY - e, a[3] + OY + e, 23, 23.4, "led", g, "machine")
+# the X home switch closes only while the head is in this corner
+box("X home switch works here", OX, OX + 1, ry + OY - 4, ry + OY, 23.4, 24, "pink", g, "machine")
 
 # ---- reel racks
 g = "Reel racks"
