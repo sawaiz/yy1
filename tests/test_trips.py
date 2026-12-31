@@ -142,3 +142,14 @@ def test_valve_wait_follows_the_part(make_rig):
         assert "M800 W0 Q%d" % wait in sent and not m.actuators["vacuum2"]
         m.set_touchdown("NRF9151", 2, 25, .02)
         sent.clear()
+
+
+def test_the_film_peeler_starts_with_the_pull(make_rig):
+    rig = make_rig(speed=1000).ready()
+    m, sent = rig.machine, []
+    send = m._send
+    m._send = lambda line, *a, **k: (sent.append(line), send(line, *a, **k))[1]
+    m.feed(1)
+    on = next(i for i, line in enumerate(sent) if line in ("M800 L1 Q0", "M800 R1 Q0"))
+    assert sent[on - 1] == "M800 D1" and sent[on + 1].startswith("G0 X")
+    assert any(line in ("M800 L0", "M800 R0") for line in sent[on + 2:]) and not m.actuators["peel_left"] and not m.actuators["peel_right"]

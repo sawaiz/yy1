@@ -72,7 +72,7 @@ class Config:
     # Parts tuned on the real machine: footprint -> (slow_end_mm, mm/s near contact, grip_s) instead of the usual ones.
     touchdown: dict = field(default_factory=lambda: {n: (2.0, 25.0, 0.05) for n in ("NRF9151", "LGA-NRF9151")})
     feed_drag: float = 1200.0
-    peel_s: float = 0.25          # s from switching the film peeler on to the pull; NeoDen doesn't wait at all
+    peel_s: float = 0.0           # s from switching the film peeler on to the pull; none, as in NeoDen's firmware
     nozzle_offsets: dict = field(default_factory=lambda: {1: (-45.0, 0.0), 2: (-24.0, 0.0)})
     needle_offset: tuple = (-55.0, 0.0)
     needle_extra: float = 0.2     # mm to pull too far, as NeoDen does: the needle is thinner than the hole
