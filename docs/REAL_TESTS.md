@@ -166,8 +166,22 @@ The same day, with the measured thresholds, outline and camera centre installed.
 **The up-camera did not have to be opened for this.** NeoDen's mode 4 kept rejecting this kind of chip. It is one chip, picked once, and nothing was placed on a board.
 
 Two of the five looks in each check saw nothing, at 210 and 200, each just after a higher threshold. That left the confidence at 0.6, the lowest that
-is accepted. With rising thresholds only the first look of a set was lost, five sets out of five, so the thresholds now rise. That order isn't installed yet.
+is accepted. With rising thresholds only the first look of a set was lost, five sets out of five, so the thresholds now rise.
 Why the camera does this isn't known.
+
+### Repeated, and moved between pockets
+
+The same single chip, at half speed, with nothing placed on a board:
+
+| Run | Accepted | Off centre | Turned | Confidence | Time each |
+|---|---|---|---|---|---|
+| Pocket 1 and back, at 0, 90, 180, -90 and +-45 degrees, old threshold order | 8 of 8 | at most 0.05 mm in X or Y | under 1 degree | 0.6 six times, 1.0 twice | 12 to 14 s |
+| Pocket 6 to 5 to 4 to 3 to 2 to 1, rising thresholds | 5 of 5 | 0.18 mm at first, 0.11 mm at the end, in X or Y | under 1 degree | 0.75 every time | 13 to 16 s |
+
+- With rising thresholds only the first look, at 200, was lost each time.
+- The owner had put the chip in pocket 6 by hand, so it started further off centre. It then moved a little towards the centre on most trips. The cause isn't known:
+  the pocket walls may guide it, or letting go may shift it. The camera measures this before a part is placed.
+- The 15 mm pocket spacing holds over the whole row: the owner saw the crosshair in the middle of pocket 6, worked out from pocket 1.
 
 ## Live text on the touchscreen
 
