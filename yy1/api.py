@@ -47,6 +47,7 @@ class SlotSeen(BaseModel):
 class SlotView(BaseModel):
     slot: int
     what: Literal["pickup", "hole", "needle", "nozzle1", "nozzle2"] = "pickup"
+    pocket: int | None = None
 
 
 class LookAt(BaseModel):
@@ -181,6 +182,11 @@ class Pick(BaseModel):
     height: float = 0.0
     speed: float = 100
     check_vacuum: bool = True
+    pocket: int | None = None
+
+
+class PutBack(BaseModel):
+    pocket: int | None = None
 
 
 class Inspect(BaseModel):
@@ -350,9 +356,9 @@ def build_mcp(machine, jobs, loading, library, records):
         return machine.feed(feeder)
 
     @act
-    def pick(feeder: int, nozzle: int, height: float = 0.0, speed: float = 100) -> dict:
-        """Pick a part from a feeder with nozzle 1 or 2, checking the vacuum."""
-        return machine.pick(feeder, nozzle, height, speed)
+    def pick(feeder: int, nozzle: int, height: float = 0.0, speed: float = 100, pocket: int | None = None) -> dict:
+        """Pick a part from a feeder with nozzle 1 or 2, checking the vacuum. `pocket` picks from a numbered tray pocket, from 1."""
+        return machine.pick(feeder, nozzle, height, speed, pocket=pocket)
 
     @act
     def inspect_part(nozzle: int, footprint: str = "", angle: float = 0.0) -> dict:
@@ -370,9 +376,10 @@ def build_mcp(machine, jobs, loading, library, records):
         return machine.discard(nozzle)
 
     @act
-    def put_back(nozzle: int) -> dict:
-        """Return a held part to the tray pocket it came from. Prefer this to discard for costly parts."""
-        return machine.put_back(nozzle)
+    def put_back(nozzle: int, pocket: int | None = None) -> dict:
+        """Return a held part to the tray pocket it came from. Prefer this to discard for costly parts.
+        `pocket` puts it in another one: only if a person said that pocket is empty."""
+        return machine.put_back(nozzle, pocket)
 
     @act
     def change_nozzle(nozzle: int, name: str) -> dict:
@@ -567,7 +574,7 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
 
     @app.post("/api/look_at_slot")
     def look_at_slot(b: SlotView):
-        return machine.look_at_slot(b.slot, b.what)
+        return machine.look_at_slot(b.slot, b.what, b.pocket)
 
     @app.get("/api/status")
     def status():
@@ -720,7 +727,7 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
 
     @app.post("/api/pick")
     def pick(b: Pick):
-        return machine.pick(b.feeder, b.nozzle, b.height, b.speed, b.check_vacuum)
+        return machine.pick(b.feeder, b.nozzle, b.height, b.speed, b.check_vacuum, b.pocket)
 
     @app.post("/api/inspect")
     def inspect(b: Inspect):
@@ -735,8 +742,8 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
         return machine.discard(nozzle)
 
     @app.post("/api/put_back/{nozzle}")
-    def put_back(nozzle: int):
-        return machine.put_back(nozzle)
+    def put_back(nozzle: int, b: PutBack | None = None):
+        return machine.put_back(nozzle, b.pocket if b else None)
 
     @app.post("/api/nozzles")
     def confirm_nozzles(b: Nozzles):

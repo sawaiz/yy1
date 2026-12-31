@@ -580,7 +580,7 @@ class Machine:
         return {"view": "wide" if wide else "close", "lamp": True}
 
     @operation
-    def look_at_slot(self, slot, what="pickup"):
+    def look_at_slot(self, slot, what="pickup", pocket=None):
         """Go over a slot with everything raised, for a person to compare by eye.
 
         pickup and hole bring the down-camera there. needle, nozzle1 and nozzle2 bring that tool over the place where it would go down.
@@ -599,6 +599,11 @@ class Machine:
         if saved and self.setup.unchecked and self.setup.seen:
             dx, dy = list(self.setup.seen.values())[-1][:2]      # the other slot was off by this much, so this one is too
             x, y = x + dx, y + dy
+        if pocket is not None:
+            if kind == "hole":
+                raise MachineError("only the pickup has numbered pockets")
+            _, px, py = self._pocket(f, slot, pocket)
+            x, y = x + px - f.x, y + py - f.y
         if what in ("pickup", "hole"):
             offset = (0, 0)
         else:
@@ -732,8 +737,20 @@ class Machine:
             raise MachineError("the needle is stuck down: disarm, lift it by hand, then arm and home")
         self._require_armed()
 
+    @staticmethod
+    def _pocket(f, slot, pocket):
+        """A tray pocket's place in the row and its position. Pockets are numbered from 1, along X first."""
+        if f.kind == "tape":
+            raise MachineError("slot %d is a tape, it has no pockets" % slot)
+        if type(pocket) is not int or not 1 <= pocket <= f.rows * f.columns:
+            raise MachineError("slot %d has pockets 1 to %d" % (slot, f.rows * f.columns))
+        index = pocket - 1
+        return index, f.x + (index % f.columns) * f.pitch_x, f.y + (index // f.columns) * f.pitch_y
+
     @operation
-    def pick(self, slot, nozzle, height=0.0, speed=100, check_vacuum=True):
+    def pick(self, slot, nozzle, height=0.0, speed=100, check_vacuum=True, pocket=None):
+        """Pick the next part, or the one in a numbered tray pocket. A pick by number is tried once and does not
+        change which pocket a job takes next."""
         self._check_nozzle(nozzle)
         finite(height=height)
         if not 0 <= height <= 12:
@@ -747,16 +764,17 @@ class Machine:
         if check_vacuum and self.actuators["vacuum%d" % nozzle] and self._has_part(nozzle):
             raise MachineError("something is already on nozzle %d: throw it away first" % nozzle)
         f = self._feeder(slot)
-        for attempt in range(1, self.cfg.pick_attempts + 1):
+        if pocket is not None:
+            self._pocket(f, slot, pocket)             # refuse a wrong number before anything moves
+        attempts = 1 if pocket is not None else self.cfg.pick_attempts
+        for attempt in range(1, attempts + 1):
             x, y, index = f.x, f.y, None
             if f.kind == "tape":
                 self.feed(slot)
             else:
-                index = self.used[slot]
-                if index >= f.rows * f.columns:
+                if pocket is None and self.used[slot] >= f.rows * f.columns:
                     raise FeederEmpty("feeder %d is empty; refill it, then reload it" % slot)
-                x += (index % f.columns) * f.pitch_x
-                y += (index // f.columns) * f.pitch_y
+                index, x, y = self._pocket(f, slot, self.used[slot] + 1 if pocket is None else pocket)
             if not self.actuators["pump"]:
                 self._switch("pump", True)
             self._nozzle_to(nozzle, x, y, speed, angle=0.0)
@@ -764,19 +782,21 @@ class Machine:
             self._switch("vacuum%d" % nozzle, True)
             self._wait(self.cfg.grip_s)
             self._level()
-            if f.kind != "tape":
+            if f.kind != "tape" and pocket is None:
                 self.used[slot] += 1
                 self._taken(slot, 1)
             if not check_vacuum or self._has_part(nozzle):
                 self.held[nozzle] = {"feeder": slot, "feeder_angle": f.angle, "measured": None,
                                      "check_vacuum": check_vacuum, "big": False,
-                                     "tray": None if index is None else {"index": index, "x": x, "y": y, "height": height}}
-                self.log("pick", "picked from feeder %d with nozzle %d" % (slot, nozzle))
+                                     "tray": None if index is None else {"index": index, "x": x, "y": y, "height": height, "counted": pocket is None}}
+                if pocket is not None:
+                    self._taken(slot, 1)
+                self.log("pick", "picked from feeder %d%s with nozzle %d" % (slot, "" if pocket is None else " pocket %d" % pocket, nozzle))
                 return {"nozzle": nozzle, "feeder": slot, "attempts": attempt,
                         "vacuum_checked": check_vacuum}
             self._switch("vacuum%d" % nozzle, False)
             self.log("retry", "nothing picked from feeder %d (attempt %d)" % (slot, attempt))
-        raise PickFailed("feeder %d: no part after %d attempts" % (slot, self.cfg.pick_attempts))
+        raise PickFailed("feeder %d: no part after %d attempts" % (slot, attempts))
 
     def inspect(self, nozzle, footprint=None, angle=0.0, identity=None):
         """Measure a held part, and remember what was seen for the screens."""
@@ -955,8 +975,11 @@ class Machine:
         return {"nozzle": nozzle}
 
     @operation
-    def put_back(self, nozzle):
-        """Return a held part to the tray pocket it came from."""
+    def put_back(self, nozzle, pocket=None):
+        """Return a held part to the tray pocket it came from, or to another one that a person knows is empty.
+
+        The YY1 cannot see whether a pocket is empty.
+        """
         self._check_nozzle(nozzle)
         part = self.held[nozzle]
         if not part:
@@ -964,17 +987,20 @@ class Machine:
         tray, slot = part["tray"], part["feeder"]
         if not tray:
             raise MachineError("this part came from a tape, so it can't go back")
-        self._nozzle_to(nozzle, tray["x"], tray["y"], 50, angle=0.0)
+        index, x, y = tray["index"], tray["x"], tray["y"]
+        if pocket is not None:
+            index, x, y = self._pocket(self._feeder(slot), slot, pocket)
+        self._nozzle_to(nozzle, x, y, 50, angle=0.0)
         self._check_still_held(nozzle, "on the way back to the tray")
         self._lower(nozzle, tray["height"])
         self._release(nozzle)
         self._level()
         self._rest_rotation()
-        if self.used[slot] == tray["index"] + 1:      # nothing was taken since, so it is the next part again
-            self.used[slot] -= 1
-            self._taken(slot, -1)
-        self.log("tray", "nozzle %d put its part back in feeder %d" % (nozzle, slot))
-        return {"nozzle": nozzle, "feeder": slot}
+        if tray["counted"] and index == tray["index"] and self.used[slot] == index + 1:
+            self.used[slot] -= 1                      # nothing was taken since, so it is the next part again
+        self._taken(slot, -1)
+        self.log("tray", "nozzle %d put its part in feeder %d pocket %d" % (nozzle, slot, index + 1))
+        return {"nozzle": nozzle, "feeder": slot, "pocket": index + 1}
 
     # -- nozzle holder
     def _need_rack(self):

@@ -63,6 +63,8 @@ The job is saved before a part goes down and again after it, so at most one part
 - The machine always needs arming and homing again, and the board marks are measured again.
 - A small part still held from before is thrown away. A part over 5 mm is never thrown away: the job stops and asks you to take it off.
 - Empty tray pockets are remembered. Finished jobs are not kept.
+- Tray pockets are numbered from 1, along X first. `pick` and `put_back` take an optional `pocket`, for tests and for sorting a tray by hand.
+  Picking by number does not change which pocket a job takes next, and **the YY1 can't see whether the pocket you put a part in is empty**.
 
 ## Parts left
 

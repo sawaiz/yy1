@@ -223,6 +223,53 @@ def test_a_part_put_back_is_the_next_one_picked(make_rig):
     assert rig.world.taken == {(53, 0)}
 
 
+def test_a_part_travels_through_every_pocket(make_rig):
+    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    m, w = rig.machine, rig.world
+    w.taken = {(53, i) for i in range(1, 6)}               # only pocket 1 is filled
+    route = [1, 2, 3, 4, 5, 6, 1]
+    for here, there in zip(route, route[1:]):
+        m.pick(53, 2, pocket=here)
+        m.inspect(2, "NRF9151")
+        assert m.put_back(2, there)["pocket"] == there
+        assert {i for i in range(6) if (53, i) not in w.taken} == {there - 1} and m.held[2] is None
+    assert m.used[53] == 0 and not w.dropped               # a job still starts at pocket 1
+    m.pick(53, 2)
+    assert m.used[53] == 1
+
+
+def test_wrong_pockets_are_refused_before_anything_moves(make_rig):
+    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    m = rig.machine
+    for pocket in (0, 7, -1, True):
+        before = dict(m.position)
+        with pytest.raises(MachineError, match="pockets 1 to 6"):
+            m.pick(53, 2, pocket=pocket)
+        assert m.position == before
+    with pytest.raises(MachineError, match="no pockets"):
+        m.pick(1, 1, pocket=1)
+    m.pick(53, 2)
+    before = dict(m.position)
+    with pytest.raises(MachineError, match="pockets 1 to 6"):
+        m.put_back(2, 7)
+    assert m.held[2] and m.position == before
+
+
+def test_an_empty_pocket_is_tried_once(make_rig):
+    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    rig.world.taken = {(53, 3)}
+    with pytest.raises(MachineError, match="after 1 attempts"):
+        rig.machine.pick(53, 2, pocket=4)
+    assert rig.machine.used[53] == 0 and rig.machine.held[2] is None
+
+
+def test_the_camera_can_look_at_a_numbered_pocket(make_rig):
+    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    f = rig.cfg.feeders[53]
+    rig.machine.look_at_slot(53, "pickup", 6)
+    assert rig.machine.position["X"] == pytest.approx(f.x + 5 * f.pitch_x) and rig.machine.position["Z"] == 0
+
+
 def test_a_tape_part_cannot_go_back(make_rig):
     rig = make_rig(speed=5000).ready()
     rig.machine.pick(1, 1)
