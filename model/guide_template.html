@@ -123,7 +123,7 @@ cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const x=e.clientX-
  pt.set(e.pointerId,[e.clientX,e.clientY]);need=true};
 const zoom=k=>{v[3]=Math.max(25,Math.min(2200,v[3]*k));need=true};cv.addEventListener('wheel',e=>{e.preventDefault();goal=null;zoom(Math.exp(e.deltaY*.0012))},{passive:false});
 // ---- real position: read only, and only when opened from the machine's own page
-let token='';try{token=sessionStorage.getItem('yy1')||''}catch{}
+let token='';try{token=localStorage.getItem('yy1')||''}catch{}
 if(token&&location.protocol.startsWith('http')){$('livel').hidden=false;$('live').onchange=e=>{liveOn=e.target.checked;lp=null;$('mode').textContent=liveOn?'Real position, read only.':'Simulation. Nothing on the machine moves.';need=true};
  setInterval(async()=>{if(!liveOn)return;try{const r=await fetch('/api/status',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw 0;const s=await r.json(),p=s.position||{};lp=s.homed&&p.X!=null?{x:p.X,y:p.Y,z1:Math.max(0,-p.Z),z2:Math.max(0,p.Z),n:0}:null}catch{lp=null}},1000)}
 let first=0;try{first=+localStorage.getItem('yy1guide')||0}catch{}load(first);requestAnimationFrame(tick);
