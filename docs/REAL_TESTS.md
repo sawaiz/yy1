@@ -171,7 +171,7 @@ Why the camera does this isn't known.
 
 ### Repeated, and moved between pockets
 
-The same single chip, at half speed, with nothing placed on a board:
+The same single chip, with nothing placed on a board. The trips to the camera ran at full speed, the others at half:
 
 | Run | Accepted | Off centre | Turned | Confidence | Time each |
 |---|---|---|---|---|---|
@@ -179,9 +179,30 @@ The same single chip, at half speed, with nothing placed on a board:
 | Pocket 6 to 5 to 4 to 3 to 2 to 1, rising thresholds | 5 of 5 | 0.18 mm at first, 0.11 mm at the end, in X or Y | under 1 degree | 0.75 every time | 13 to 16 s |
 
 - With rising thresholds only the first look, at 200, was lost each time.
-- The owner had put the chip in pocket 6 by hand, so it started further off centre. It then moved a little towards the centre on most trips. The cause isn't known:
-  the pocket walls may guide it, or letting go may shift it. The camera measures this before a part is placed.
+- The offset changed a little from pocket to pocket. The full-speed run below shows that it goes with the pocket.
 - The 15 mm pocket spacing holds over the whole row: the owner saw the crosshair in the middle of pocket 6, worked out from pocket 1.
+
+### At full speed
+
+Every sideways move at 250 mm/s; up and down stayed at 25 mm/s. The route was 1 to 2 to 3 to 4 to 5 to 6 to 1. On each trip the chip was checked, carried over
+the next pocket and back to the camera, and checked again, to see whether it slips on the nozzle.
+
+- **Held on 6 of 6 trips, and all 12 checks were accepted.**
+- **No clear slip:** the second check differed by at most 0.04 mm and 0.2 degrees, about as much as the camera's own steps.
+
+Where the chip sat on the nozzle, by the pocket it was picked from, in mm:
+
+| Pocket | X, 6-to-1 run | X, full speed | Y, 6-to-1 run | Y, full speed |
+|---|---|---|---|---|
+| 1 | - | -0.07 | - | -0.02 |
+| 2 | -0.07 | -0.07 | -0.11 | -0.07 |
+| 3 | -0.11 | -0.11 | -0.14 | -0.07 |
+| 4 | -0.14 | -0.14 | -0.16 | -0.11 |
+| 5 | -0.12 | -0.11 | -0.18 | -0.14 |
+| 6 | -0.18 | -0.17 | -0.18 | -0.17 |
+
+X repeats within 0.01 mm in both directions, so it belongs to the pocket and not to the trip: the pockets seem to guide the chip, and the row is about 0.1 mm shorter
+and slightly skewed compared with our numbers. That is too small to matter, because the camera measures it before a part is placed.
 
 ## Live text on the touchscreen
 
