@@ -125,6 +125,15 @@ class Order(BaseModel):
     add: bool = True
 
 
+class LookUp(BaseModel):
+    nozzle: int
+    thresholds: list[int] = Field(default=[60, 105, 140, 200], min_length=1, max_length=20)
+    wide: bool = True
+    turn: float = 0
+    off_x: float = 0
+    off_y: float = 0
+
+
 class Shapes(BaseModel):
     x: float
     y: float
@@ -309,6 +318,13 @@ def build_mcp(machine, jobs, loading, library, records):
         """Move the down-camera to machine position x, y and list every bright shape it sees, with size. wide=False zooms in.
         Only a hint: use look_for_mark to measure. The head moves; nothing is lowered."""
         return machine.look_for_shapes(x, y, wide, threshold, lamp)
+
+    @act
+    def look_up(nozzle: int, thresholds: list[int] = [60, 105, 140, 200], wide: bool = True, turn: float = 0,
+                off_x: float = 0, off_y: float = 0) -> dict:
+        """Hold a raised nozzle over the up-camera and list what the camera reports at each threshold, with or without a part.
+        Raw answers for tests, not a check: use inspect to accept a part. The head moves; nothing is lowered."""
+        return machine.look_up(nozzle, thresholds, wide, turn, off_x, off_y)
 
     @act
     def zoom_camera(wide: bool, lamp: bool = True) -> dict:
@@ -680,6 +696,10 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/look_for_shapes")
     def look_for_shapes(b: Shapes):
         return machine.look_for_shapes(b.x, b.y, b.wide, b.threshold, b.lamp)
+
+    @app.post("/api/look_up")
+    def look_up(b: LookUp):
+        return machine.look_up(b.nozzle, b.thresholds, b.wide, b.turn, b.off_x, b.off_y)
 
     @app.post("/api/actuator")
     def actuator(b: Actuate):

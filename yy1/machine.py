@@ -1279,6 +1279,35 @@ class Machine:
             raise MachineError("down-camera: %s" % error) from error
         return {"shapes": [{**s, "x": round(x + s["x"], 3), "y": round(y + s["y"], 3)} for s in seen]}
 
+    @operation
+    def look_up(self, nozzle, thresholds=(60, 105, 140, 200), wide=True, turn=0.0, off_x=0.0, off_y=0.0):
+        """What the up-camera reports under a raised nozzle, part or no part, one answer per threshold.
+        It judges nothing, so it can never let a part through: inspect does that."""
+        self._check_nozzle(nozzle)
+        finite(turn=turn, off_x=off_x, off_y=off_y)
+        if not isinstance(self.camera, StockUpCamera):
+            raise MachineError("no up-camera link")
+        if not 1 <= len(thresholds) <= 20 or not all(1 <= t <= 255 for t in thresholds):
+            raise MachineError("give 1 to 20 thresholds, each 1 to 255")
+        if max(abs(off_x), abs(off_y)) > 5:
+            raise MachineError("look at most 5 mm off the middle")
+        x, y = self.cfg.up_camera
+        self._nozzle_to(nozzle, x + off_x, y + off_y, angle=turn)
+        time.sleep(0 if self.link.simulated else self.cfg.settle_s)
+        looks = []
+        try:
+            for threshold in thresholds:
+                self._require_armed()
+                seen = self.camera.look(int(threshold), bool(wide))
+                looks.append({"threshold": int(threshold), **({"nothing": seen} if isinstance(seen, str) else
+                              {"x": round(seen["x"], 3), "y": round(seen["y"], 3), "turn": round(seen["turn"], 2),
+                               "size": [round(v, 2) for v in seen["size"]]})})
+        except CameraError as error:
+            raise MachineError("up-camera: %s" % error) from error
+        finally:
+            self.camera.rest()
+        return {"nozzle": nozzle, "wide": bool(wide), "vacuum": self._has_part(nozzle), "looks": looks}
+
     def _see_mark(self, name, x, y):
         self._travel(x, y)
         time.sleep(0 if self.link.simulated else self.cfg.settle_s)
