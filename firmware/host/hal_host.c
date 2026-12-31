@@ -8,7 +8,7 @@
  * --start takes a fourth number for the right Y side; left out, it equals the left.
  * --fault: x-dead, y-dead (left side), y-none (both sides), z-dead, x-stuck, needle-stuck, needle-dead,
  * noise (now and then a home switch reads wrong for one look)
- * --camera: good, silent, short, extra, restart. A stand-in for the stock up-camera, which like
+ * --camera: good, silent, short, extra, restart, deaf (misses every other change of view). A stand-in for the stock up-camera, which like
  * the real one ignores an exposure command that comes too soon after a view command.
  * --marks "X,Y;X,Y": where board marks really are, in mm. The stand-in for the down-camera reports the one in view,
  * but only to search kind 10, so that the caller has to try more than one. It misbehaves as --camera says too.
@@ -394,7 +394,14 @@ hal_cam_tx(int which, uint8_t byte)
     cam_fill = 0;
     switch (cam_frame[2]) {
     case 0x35: cam_lit = cam_frame[3]; break;
-    case 0x32: cam_wide = !cam_frame[3]; cam_view_at = ms; break;
+    case 0x32: {
+        static bool missed;
+        missed = !missed && !strcmp(camera, "deaf");
+        if (!missed)
+            cam_wide = !cam_frame[3];
+        cam_view_at = ms;
+        break;
+    }
     case 0x37:
         if (ms - cam_view_at >= 100)
             cam_exposure = cam_frame[3];
@@ -403,7 +410,7 @@ hal_cam_tx(int which, uint8_t byte)
         /* 12.1 x 11.1 mm, 0.2 mm right and 0.1 mm back of centre, turned 2 degrees */
         unsigned f = cam_wide ? 2 : 1;
         unsigned v[5] = { 12000 - 560 / f, 12000 - 280 / f, 33880 / f, 31080 / f, 35 };
-        if (!cam_lit || head_light || cam_exposure != (cam_wide ? 200u : 100u) || !strcmp(camera, "silent"))
+        if (!cam_lit || head_light || (cam_exposure != (cam_wide ? 200u : 100u) && strcmp(camera, "deaf")) || !strcmp(camera, "silent"))
             break;
         for (int i = 0; i < 5; i++) {
             cam_reply[2 * i] = (uint8_t)v[i];

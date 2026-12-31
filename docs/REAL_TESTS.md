@@ -73,9 +73,33 @@ the outline of an nRF9151 on nozzle 2. That could be why Mode 4 has trouble with
 The full set, taken with the camera board still closed: [`data/up-camera-closed-2026-12-31.json`](data/up-camera-closed-2026-12-31.json). Take it again with
 `tools/bench/up_camera_baseline.py` if the camera has been opened, and compare.
 
-**Still open: sometimes the whole set looks brighter.** Four times in about 40 sets, nozzle 2 gave an outline of about 15 x 15 mm, once or twice even at 140,
-while the sets before and after were normal. Each time it came after looks that saw nothing and began at threshold 40, but the first of those alone doesn't cause it. So
-agreement within one set is not enough to trust an outline. The part check also compares it with the part's real size.
+**Why a whole set sometimes looked brighter and larger:** the camera had missed the command to change to the wide view, but not the one for the
+brighter picture. The service then doubled a close-view answer. One such set gave 15.21 x 15.43 mm at -0.82, 0.79; the close view of the same scene
+gave 7.61 x 7.75 mm at -0.41, 0.38. A held LED later showed the same doubling. Why the camera misses it isn't known. The firmware now sends the
+command twice; that is tested in simulation, not yet on the machine. Until then the part check is safe: a part of twice its size is rejected.
+
+## First part picked with our firmware
+
+31 December 2026. A KT-0603R LED (1.6 x 0.8 mm) from slot 13, nozzle 1, lowered to 20.0 mm, which the owner had measured as just touching.
+
+- **First try: nothing picked.** The cover film was loose at the peeler, so the LED was still covered. NeoDen's firmware times the peeler as ours does: on when the pull starts, off when it ends.
+- **Second try, film clamped: picked.** The vacuum sensor reported a part, and the up-camera saw it at every threshold from 60 to 200. At 105 it measured 1.55 x 0.82 mm.
+- It stayed on through a turn to 90, 180, -90 and back to 0 degrees, and came back to the same place within 0.002 mm.
+- It was then dropped over the waste box.
+
+Turning the LED also shows where the nozzle really turns, in the camera's own view:
+
+| Nozzle angle | X | Y |
+|---|---|---|
+| 0 | -0.615 | 0.245 |
+| 90 | -0.496 | 0.374 |
+| 180 | -0.626 | 0.516 |
+| -90 | -0.753 | 0.373 |
+| **Middle: the nozzle's axis** | **-0.622** | **0.375** |
+
+- **The LED sat only 0.13 mm off the nozzle's axis,** so the pickup point and nozzle 1's offset are good.
+- **The up-camera's centre in setup is about 0.7 mm off for nozzle 1.** Part offsets are measured from that centre, so every part placed after a camera
+  check would land about 0.7 mm out. It must be corrected before the first placement. Nozzle 2 has to be measured the same way.
 
 ## Live text on the touchscreen
 

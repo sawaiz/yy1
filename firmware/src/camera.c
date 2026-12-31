@@ -87,9 +87,12 @@ set_view(int camera, bool wide)
     if (p->view == (wide ? VIEW_WIDE : VIEW_CLOSE))
         return true;
     p->view = VIEW_UNKNOWN;
-    send(camera, 0x32, wide ? 0 : 1);
-    if (!wait_ms(VIEW_MS))
-        return false;
+    /* Twice: the real up-camera sometimes misses it. We would then read the close view as the wide one, everything doubled. */
+    for (int i = 0; i < 2; i++) {
+        send(camera, 0x32, wide ? 0 : 1);
+        if (!wait_ms(VIEW_MS))
+            return false;
+    }
     send(camera, 0x37, wide ? 200 : 100);
     if (!wait_ms(EXPOSE_MS))
         return false;

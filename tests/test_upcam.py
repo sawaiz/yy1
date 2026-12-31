@@ -46,6 +46,13 @@ def test_firmware_refuses_bad_answers(look, camera, reply):
         assert f("M820 S140 W1")[0].startswith("ok X:")
 
 
+def test_a_missed_change_of_view_is_caught(look):
+    """The real camera sometimes misses the command: the close view then passes for the wide one, twice too large."""
+    f = look("deaf")
+    for wide, answer in ((1, "ok X:11720 Y:11860 W:16940 H:15540 A:35"), (0, "ok X:11440 Y:11720 W:33880 H:31080 A:35")) * 2:
+        assert f("M820 S140 W%d" % wide) == [answer]
+
+
 @pytest.mark.parametrize("line", ["M820", "M820 S0 W1", "M820 S256 W1", "M820 S9", "M820 S9 W1 X2"])
 def test_firmware_checks_the_command(look, line):
     with pytest.raises(LinkError):
