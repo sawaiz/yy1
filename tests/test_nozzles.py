@@ -12,7 +12,6 @@ from yy1.link import LinkError
 from yy1.machine import MachineError, NozzleError
 from yy1.rack import Rack
 
-CAPS = ("stop", "watchdog", "holder")
 FITTED, PLACES = {1: "CN065", 2: "CN400"}, {1: "", 2: "CN100", 3: ""}
 IDLE = ("done", "paused", "stopped")
 
@@ -22,7 +21,7 @@ def rigs():
     made = []
 
     def make(speed=2000, confirm=True, check="trust", home=True, **more):
-        rig = Rig(speed=speed, caps=CAPS, cfg=Config(holder=(20.0, 6.0), nozzle_check=check, **more))
+        rig = Rig(speed=speed, cfg=Config(holder=(20.0, 6.0), nozzle_check=check, **more))
         made.append(rig)
         if confirm:
             rig.machine.confirm_nozzles(FITTED, PLACES)
@@ -262,7 +261,7 @@ def test_rehearsal_wants_no_nozzles(rigs):
 
 
 def test_without_a_holder_nothing_changes(make_rig):
-    rig = make_rig(caps=CAPS).ready()
+    rig = make_rig().ready()
     assert rig.machine.rack is None and rig.machine.status()["rack"] is None
     with pytest.raises(MachineError, match="not measured"):
         rig.machine.change_nozzle(1, "CN100")

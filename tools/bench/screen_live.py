@@ -86,7 +86,7 @@ def main():
     with Bench() as bench:
         screen_dump.speed(bench, 28)
         bench.screen.read()
-        board = SimBoard(SimWorld(cfg, speed=6), ("stop", "watchdog", "upcam"))
+        board = SimBoard(SimWorld(cfg, speed=6))
         machine = Machine(cfg, board, SimCamera(board))
         jobs, link = JobRunner(machine), Link(bench.screen)
         panel = Panel(machine, jobs, Loading(cfg), t.Touchscreen(link), "Not connected", "Not fitted", "Simulated")

@@ -91,7 +91,7 @@ def main():
     if args.sim and cfg.holder is None:
         cfg.holder = (20.0, 6.0)          # placeholder, like the other simulated positions
     if args.sim:
-        link = SimBoard(SimWorld(cfg, speed=args.sim_speed), ("stop", "watchdog", "upcam", "downcam", "holder"))
+        link = SimBoard(SimWorld(cfg, speed=args.sim_speed))
         camera = SimCamera(link)
     elif args.serial:
         link = SerialLink(args.serial)
@@ -106,7 +106,7 @@ def main():
     print("Your token: %s\nToken for agents, which cannot arm: %s" % (where, agent_where), flush=True)
     loading = Loading(cfg, folder and folder / "loaded.json")
     app = create_app(machine, token, agent_token, loading, folder)
-    if args.probe and "screen" in machine.caps:
+    if args.probe:
         from .display import ScreenService
         from .panel import Panel
         from .touchscreen import Touchscreen

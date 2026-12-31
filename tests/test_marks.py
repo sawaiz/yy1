@@ -14,13 +14,12 @@ from yy1.machine import MachineError, MarkError
 from yy1.marks import fit_board, on_board
 from yy1.sim import wrap
 
-CAPS = ("stop", "watchdog", "upcam", "downcam")
 CORNERS = [(3.0, 3.0), (150.0, 3.0), (3.0, 190.0)]
 IDLE = ("done", "paused", "stopped")
 
 
 def crooked(make_rig, turn=1.2, seed=1, stock=True, marks=None):
-    rig = make_rig(speed=5000, seed=seed, caps=CAPS, stock_camera=stock).ready()
+    rig = make_rig(speed=5000, seed=seed, stock_camera=stock).ready()
     rig.world.board_turn, rig.world.marks = turn, marks
     return rig
 
@@ -97,15 +96,13 @@ def test_the_lamp_goes_off_and_searches_turn_it_on_again(camera):
 
 
 def test_shapes_come_back_as_places_on_the_machine(make_rig):
-    rig = make_rig(speed=5000, caps=CAPS + ("shapes",), stock_camera=True).ready()
+    rig = make_rig(speed=5000, stock_camera=True).ready()
     rig.world.marks = [(20, 30)]
     x, y = rig.world.on_bed(20, 30)
     for wide in (True, False):
         seen, = rig.machine.look_for_shapes(x - 2, y + 1, wide)["shapes"]
         assert (seen["x"], seen["y"], seen["width"]) == (pytest.approx(x, abs=.01), pytest.approx(y, abs=.01), 1)
     assert rig.machine.look_for_shapes(300, 300)["shapes"] == []
-    with pytest.raises(MachineError, match="cannot look for shapes"):
-        make_rig(speed=5000, caps=CAPS, stock_camera=True).ready().machine.look_for_shapes(1, 1)
 
 
 # -- the sums
@@ -192,13 +189,6 @@ def test_marks_are_checked_first(make_rig):
             rig.machine.locate_board(marks)
 
 
-def test_old_firmware_says_so(make_rig):
-    rig = make_rig(speed=5000, caps=CAPS[:3], stock_camera=True).ready()
-    with pytest.raises(MachineError, match="cannot read the down-camera"):
-        rig.machine.locate_board([(3, 3)])
-
-
-# -- jobs
 def test_missing_mark_pauses_the_job_and_can_be_tried_again(make_rig):
     rig = crooked(make_rig, marks=[])
     runner = JobRunner(rig.machine)
@@ -271,16 +261,7 @@ def test_one_mark_can_be_measured_alone(make_rig, monkeypatch, measured):
 
 
 def test_zoom_switches_the_cameras_view(make_rig):
-    rig = make_rig(speed=5000).ready()
-    m, seen = rig.machine, []
-    if "shapes" not in m.caps:
-        m.caps = set(m.caps) | {"shapes"}
-    m.mark_camera = type("Cam", (), {"shapes": lambda self, t, wide: seen.append(wide) or []})()
-    before = dict(m.position)
-    assert m.zoom(True)["view"] == "wide" and m.zoom(False) == {"view": "close", "lamp": True}
-    assert seen == [True, False] and m.position == before
-    with pytest.raises(MachineError, match="lamp"):
-        m.zoom(True, lamp=False)
-    m.caps, sent, m._send = set(m.caps) | {"view"}, [], lambda line, *a: sent.append(line)
-    m.zoom(True, lamp=False)
-    assert sent == ["M824 W1 L0"]
+    m, sent = make_rig(speed=5000).ready().machine, []
+    before, m._send = dict(m.position), lambda line, *a: sent.append(line)
+    assert m.zoom(True) == {"view": "wide", "lamp": True} and m.zoom(False, lamp=False) == {"view": "close", "lamp": False}
+    assert sent == ["M824 W1 L1", "M824 W0 L0"] and m.position == before

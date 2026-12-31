@@ -121,7 +121,7 @@ def test_only_changed_pieces_of_a_long_drawing_are_sent():
 
 
 def test_marks_are_found_once_and_again_after_homing(make_rig):
-    rig = make_rig(speed=2000, caps=("stop", "watchdog", "downcam"), stock_camera=True).ready()
+    rig = make_rig(speed=2000, stock_camera=True).ready()
     m, looks = rig.machine, []
     find = m._find_mark
     m._find_mark = lambda *a: looks.append(a) or find(*a)

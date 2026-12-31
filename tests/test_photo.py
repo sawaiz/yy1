@@ -10,7 +10,6 @@ from yy1.jobs import JobRunner
 from yy1.link import LinkError
 from yy1.records import Records
 
-CAPS = ("stop", "watchdog", "upcam", "downcam", "ask")
 IDLE = ("done", "paused", "stopped")
 
 
@@ -67,8 +66,8 @@ def test_the_head_only_waits_for_the_picture(look):
             f(bad)
 
 
-def run(make_rig, records=None, caps=CAPS, view=None):
-    rig = make_rig(speed=1000, caps=caps, stock_camera=True).ready()
+def run(make_rig, records=None, view=None):
+    rig = make_rig(speed=1000, stock_camera=True).ready()
     rig.world.up_view = view
     sent, send = [], rig.board.command
     rig.board.command = lambda line, *a, **k: (sent.append(line), send(line, *a, **k))[1]
@@ -95,11 +94,6 @@ def test_a_job_drives_on_after_one_photo(make_rig):
     at = next(i for i, line in enumerate(sent) if line.startswith("M820") and "Q50" in line)
     assert sent[at + 1].startswith("G0 X") and "M825" in sent[at + 2:at + 5]
     assert not any(line.startswith("G0 Z") for line in sent[at:sent.index("M825", at)])
-
-
-def test_older_firmware_keeps_the_full_check(make_rig):
-    rig, runner, job, sent = run(make_rig, caps=CAPS[:-1])
-    assert job.state == "done" and "M825" not in sent and not any(r["doubt"] for r in runner.records.latest())
 
 
 def test_in_doubt_the_head_goes_back_before_lowering(make_rig):

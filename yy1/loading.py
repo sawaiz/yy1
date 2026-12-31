@@ -24,8 +24,7 @@ class Loading:
         self.stock = Stock(self.path and self.path.with_name("stock.json"))
         if self.path:
             saved = read_json(self.path, {})
-            slots = saved.get("slots", {k: v for k, v in saved.items() if k.isdigit()})     # older files had only the slots
-            self.loaded = {int(k): {"left": None, "note": "", "tape": None, **v} for k, v in slots.items()}
+            self.loaded = {int(k): v for k, v in saved.get("slots", {}).items()}
             self.used = {int(k): v for k, v in saved.get("used", {}).items()}
             self.shifted = {int(s) for s in saved.get("shifted", ())}
             self.wanted, self.tapes = saved.get("wanted", []), saved.get("tapes", {})

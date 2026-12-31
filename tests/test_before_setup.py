@@ -33,7 +33,7 @@ def test_basic_moves_work(rig):
     m.home()
     m.jog("x", 10)
     m.jog("y", -10)
-    assert m.position["X"] == 10 and m.position["Y"] == 350 and max(feeds(rig, "X")) == 15000
+    assert m.position["X"] == 10 and m.position["Y"] == 350 and max(feeds(rig, "X")) == 21000
     m.jog("down1", 1)
     with pytest.raises(MachineError, match="1 mm at most"):
         m.jog("down1", 1.5)
@@ -75,13 +75,12 @@ def test_shake_strokes_at_full_speed(rig, monkeypatch):
     JobRunner(m).shake()
     assert wait_for(lambda: not m.shaking, 20) and m.shake_text.startswith("Finished")
     fastest = max(f for what, _, f, _ in shake.strokes() if what == "go")
-    assert max(feeds(rig, "X")) == pytest.approx(15000, abs=1) and fastest <= 15000   # the way to the first stroke is the fastest
+    assert max(feeds(rig, "X")) == pytest.approx(18000, abs=1) and fastest <= 15000   # the way to the first stroke is the fastest
 
 
 def test_homing_never_runs_at_the_raised_limits(rig):
     """The firmware's seek speed for Y is held down only by its limit, so that has to be back before every homing."""
     m = rig.machine
-    m.caps.add("shaper")
     m.arm_by_person("test")
     m.home()
     m.move(100, 100)
@@ -89,8 +88,9 @@ def test_homing_never_runs_at_the_raised_limits(rig):
     rig.sent.clear()
     m.home()
     order = [s for s in rig.sent if s.startswith(("G28", "M203", "M204"))]
-    assert order == ["M203 X10000 Y4000", "M203 Z21129", "M204 Z1124", "G28",
-                     "M203 X15000 Y15000", "M203 Z24725", "M204 Z2997"]
+    turning = "M203 I60000 J60000"
+    assert order == ["M203 X10000 Y4000", "M204 X1500 Y800 I1125 J1125", "M203 I21090 J21090", "M203 Z21129", "M204 Z1124", "G28 B1",
+                     "M203 X21000 Y18000", "M204 X5000 Y4000 I10000 J10000", turning, "M203 Z33716", "M204 Z4495"]
 
 
 def test_each_axis_keeps_to_its_own_top_speed(rig):
@@ -103,4 +103,4 @@ def test_each_axis_keeps_to_its_own_top_speed(rig):
         m.move(x, y)
         feed, way = max(feeds(rig, "X")), (abs(x - a["X"]), abs(y - a["Y"]))
         speeds = [feed * w / (way[0] ** 2 + way[1] ** 2) ** .5 for w in way]
-        assert speeds[0] <= 15001 and speeds[1] <= 15001 and max(speeds) > 14990
+        assert speeds[0] <= 21001 and speeds[1] <= 18001 and (speeds[0] > 20990 or speeds[1] > 17990)

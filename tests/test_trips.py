@@ -64,7 +64,7 @@ def test_only_a_person_can_say_the_nozzles_match_and_not_during_a_job(make_rig):
 
 
 def test_touchdown_belongs_to_one_part(make_rig):
-    rig = make_rig(speed=1000, caps=("stop", "upcam", "shaper", "guard")).ready()
+    rig = make_rig(speed=1000).ready()
     m, sent = rig.machine, []
     send = m._send
     m._send = lambda line, *a, **k: (sent.append(line), send(line, *a, **k))[1]
@@ -130,19 +130,15 @@ def test_the_camera_light_stays_on_through_a_job_and_goes_off_after(make_rig):
 
 
 def test_valve_wait_follows_the_part(make_rig):
-    for caps, usual, quick in (((), "M800 W1", "M800 W1"), (("valve",), "M800 W1 Q300", "M800 W1 Q20")):
-        rig = make_rig(speed=1000, caps=("stop", "upcam", "shaper", "guard", *caps)).ready()
-        rig.machine.cfg.touchdown = {}
-        m, sent = rig.machine, []
-        send = m._send
-        m._send = lambda line, *a, **k: (sent.append(line), send(line, *a, **k))[1]
+    rig = make_rig(speed=1000).ready()
+    rig.machine.cfg.touchdown = {}
+    m, sent = rig.machine, []
+    send = m._send
+    m._send = lambda line, *a, **k: (sent.append(line), send(line, *a, **k))[1]
+    for wait in (300, 20):
         m.pick(53, 2, 1.0, footprint="NRF9151")
-        assert usual in sent and m.actuators["vacuum2"]
+        assert "M800 W1 Q%d" % wait in sent and m.actuators["vacuum2"]
         m.put_back(2)
-        assert usual.replace("W1", "W0") in sent and not m.actuators["vacuum2"]
+        assert "M800 W0 Q%d" % wait in sent and not m.actuators["vacuum2"]
         m.set_touchdown("NRF9151", 2, 25, .02)
         sent.clear()
-        m.pick(53, 2, 1.0, footprint="NRF9151")
-        assert quick in sent
-        m.put_back(2)
-        assert quick.replace("W1", "W0") in sent

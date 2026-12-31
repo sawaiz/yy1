@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 from yy1.api import create_app
 from yy1.machine import MachineError
 
-CAPS = ("stop", "upcam", "shaper")
 
 
 def heights(rig, action):
@@ -22,16 +21,11 @@ def heights(rig, action):
 
 @pytest.fixture
 def rig(make_rig):
-    return make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    return make_rig(speed=5000, stock_camera=True).ready()
 
 
-def test_usual_speed_depends_on_the_board(rig, make_rig):
-    """What older firmware takes, and as slow as ever on a board that isn't ours."""
-    assert heights(rig, lambda: rig.machine.pick(53, 2, 1.0)) == [(9, 6600), (11, 1500), (9, 1500), (0, 6600)]
-    new = make_rig(speed=5000, caps=(*CAPS, "guard"), stock_camera=True).ready()
-    assert heights(new, lambda: new.machine.pick(53, 2, 1.0))[0] == (9, 10800)
-    other = make_rig(speed=5000).ready()
-    assert heights(other, lambda: other.machine.pick(53, 2, 1.0)) == [(11, 1500), (0, 1500)]
+def test_usual_speed(rig):
+    assert heights(rig, lambda: rig.machine.pick(53, 2, 1.0)) == [(9, 10800), (11, 1500), (9, 1500), (0, 10800)]
 
 
 @pytest.mark.parametrize("nozzle,sign", [(1, -1), (2, 1)])
@@ -72,11 +66,11 @@ def test_lost_steps_stop_everything(rig, lost):
     assert m.check_height()["edge"] == 50
 
 
-@pytest.mark.parametrize("speed,accel", [(24, 300), (151, 300), (50, 299), (50, 1201), (float("nan"), 300)])
+@pytest.mark.parametrize("speed,accel", [(24, 300), (701, 300), (50, 299), (50, 16001), (float("nan"), 300)])
 def test_limits(rig, speed, accel):
     with pytest.raises(MachineError):
         rig.machine.set_lowering(speed, accel)
-    assert rig.machine.lowering == {"speed": 110.0, "accel": 800.0}
+    assert rig.machine.lowering == {"speed": 180.0, "accel": 2500.0}
 
 
 def test_over_the_web(rig):

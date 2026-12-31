@@ -16,7 +16,7 @@ def capture(folder):
     from yy1.setup import Setup
 
     folder.mkdir(exist_ok=True, parents=True)
-    rig = Rig(speed=5000, caps=("stop", "upcam", "downcam"), stock_camera=True).ready()
+    rig = Rig(speed=5000, stock_camera=True).ready()
     rig.cfg.pin1["LGA-NRF9151"] = (-5, 4)  # test data only
     rig.machine.setup = Setup(rig.cfg)
     token = "simulation-token"

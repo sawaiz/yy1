@@ -12,7 +12,6 @@ from yy1.sim import wrap
 from yy1.upcam import decode
 from conftest import EXAMPLE, wait_for
 
-CAPS = ("stop", "watchdog", "upcam")
 JOB = "\n".join(l for l in EXAMPLE.splitlines() if not l.startswith(("Fiducial", "C1", "C2", "R1", "R2")))
 
 
@@ -88,7 +87,7 @@ def test_decode_matches_the_stock_firmware():
 
 
 def holding(make_rig, seed=1):
-    rig = make_rig(speed=5000, seed=seed, caps=CAPS, stock_camera=True).ready()
+    rig = make_rig(speed=5000, seed=seed, stock_camera=True).ready()
     rig.machine.pick(53, 2, check_vacuum=False)       # as mode 4 did
     return rig
 
@@ -184,7 +183,7 @@ def test_unknown_size_is_refused(make_rig):
 
 @pytest.mark.parametrize("where", ["camera", "board"])
 def test_a_lost_part_pauses_the_job(make_rig, where):
-    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    rig = make_rig(speed=5000, stock_camera=True).ready()
     rig.world.lose_part = where
     runner = JobRunner(rig.machine)
     job = runner.load("board", JOB)
@@ -200,7 +199,7 @@ def test_a_lost_part_pauses_the_job(make_rig, where):
 
 
 def test_a_big_rejected_part_is_kept_and_looked_at_again(make_rig):
-    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    rig = make_rig(speed=5000, stock_camera=True).ready()
     rig.world.up_view = pads_only
     runner = JobRunner(rig.machine)
     job = runner.load("board", JOB)
@@ -224,7 +223,7 @@ def test_a_part_put_back_is_the_next_one_picked(make_rig):
 
 
 def test_a_part_travels_through_every_pocket(make_rig):
-    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    rig = make_rig(speed=5000, stock_camera=True).ready()
     m, w = rig.machine, rig.world
     w.taken = {(53, i) for i in range(1, 6)}               # only pocket 1 is filled
     route = [1, 2, 3, 4, 5, 6, 1]
@@ -239,7 +238,7 @@ def test_a_part_travels_through_every_pocket(make_rig):
 
 
 def test_wrong_pockets_are_refused_before_anything_moves(make_rig):
-    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    rig = make_rig(speed=5000, stock_camera=True).ready()
     m = rig.machine
     for pocket in (0, 7, -1, True):
         before = dict(m.position)
@@ -256,7 +255,7 @@ def test_wrong_pockets_are_refused_before_anything_moves(make_rig):
 
 
 def test_an_empty_pocket_is_tried_once(make_rig):
-    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    rig = make_rig(speed=5000, stock_camera=True).ready()
     rig.world.taken = {(53, 3)}
     with pytest.raises(MachineError, match="after 1 attempts"):
         rig.machine.pick(53, 2, pocket=4)
@@ -264,7 +263,7 @@ def test_an_empty_pocket_is_tried_once(make_rig):
 
 
 def test_the_camera_can_look_at_a_numbered_pocket(make_rig):
-    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    rig = make_rig(speed=5000, stock_camera=True).ready()
     f = rig.cfg.feeders[53]
     rig.machine.look_at_slot(53, "pickup", 6)
     assert rig.machine.position["X"] == pytest.approx(f.x + 5 * f.pitch_x) and rig.machine.position["Z"] == 0

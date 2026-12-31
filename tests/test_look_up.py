@@ -3,11 +3,10 @@ import pytest
 
 from yy1.machine import MachineError
 
-CAPS = ("stop", "watchdog", "upcam")
 
 
 def test_an_empty_nozzle_shows_the_reflection_and_then_nothing(make_rig):
-    m = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready().machine
+    m = make_rig(speed=5000, stock_camera=True).ready().machine
     seen = m.look_up(1, (60, 105, 140))
     assert [sorted(l) for l in seen["looks"]] == [["size", "threshold", "turn", "x", "y"], ["nothing", "threshold"], ["nothing", "threshold"]]
     assert seen["vacuum"] is False
@@ -21,7 +20,7 @@ def test_an_empty_nozzle_shows_the_reflection_and_then_nothing(make_rig):
 @pytest.mark.parametrize("ask", [dict(nozzle=3), dict(nozzle=1, thresholds=()), dict(nozzle=1, thresholds=(0,)),
                                  dict(nozzle=1, thresholds=(256,)), dict(nozzle=1, off_x=6), dict(nozzle=1, turn=float("nan"))])
 def test_senseless_looks_are_refused_before_anything_moves(make_rig, ask):
-    m = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready().machine
+    m = make_rig(speed=5000, stock_camera=True).ready().machine
     before = dict(m.position)
     with pytest.raises((MachineError, ValueError)):
         m.look_up(**ask)
@@ -29,7 +28,7 @@ def test_senseless_looks_are_refused_before_anything_moves(make_rig, ask):
 
 
 def test_it_needs_arming_and_switches_the_light_off_after_a_fault(make_rig):
-    rig = make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    rig = make_rig(speed=5000, stock_camera=True).ready()
     sent, real = [], rig.machine.camera.send
 
     def send(line):

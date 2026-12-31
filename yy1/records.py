@@ -80,10 +80,10 @@ def doubts(rows, cfg):
     """
     seen = collections.defaultdict(lambda: collections.deque(maxlen=RECENT))
     for r in rows:
-        key = r.get("part"), r.get("footprint")
+        key = r["part"], r["footprint"]
         if r["result"] == "looks reset":
             seen[key].clear()
-        elif r.get("doubt") is not None:
+        elif r["doubt"] is not None:
             seen[key].append(r["doubt"])
     return {k: (sum(v), len(v), len(v) >= cfg.doubt_least and sum(v) > cfg.doubt_share * len(v)) for k, v in seen.items()}
 

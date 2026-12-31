@@ -19,7 +19,7 @@ from .setup import RELEASE
 import time
 
 from . import shake
-from .link import HEARTBEAT, STOP, LinkError
+from .link import FEATURES, HEARTBEAT, STOP, LinkError
 from .marks import StockDownCamera, fit_board, on_board
 from .rack import NozzleProblem, Rack
 from .sim import rotate, wrap
@@ -128,14 +128,11 @@ class Machine:
         if not link.simulated and not cfg.calibrated and setup is None:
             raise MachineError("a real machine needs calibrated geometry from touchscreen setup")
         self.cfg, self.link, self.camera = cfg, link, camera
-        self.caps = link.capabilities()
-        if camera is None and "upcam" in self.caps:
+        self._check_firmware()
+        if camera is None:
             self.camera = StockUpCamera(self._send, cfg, lambda: 0 if self.link.simulated else cfg.up_rest_s)
-        self.mark_camera = camera if hasattr(camera, "find_mark") else StockDownCamera(self._send, cfg) if "downcam" in self.caps else None
-        if not link.simulated and "stop" not in self.caps and not cfg.allow_no_stop:
-            raise MachineError("this firmware cannot stop a move in progress; "
-                               "set allow_no_stop = true to accept that")
-        self.rack = Rack(cfg.nozzle_types, rack_file) if cfg.holder and "holder" in self.caps else None
+        self.mark_camera = camera if hasattr(camera, "find_mark") else StockDownCamera(self._send, cfg)
+        self.rack = Rack(cfg.nozzle_types, rack_file) if cfg.holder else None
         self._lock = threading.RLock()
         self._depth = 0
         self._stops = 0
@@ -327,14 +324,20 @@ class Machine:
             with contextlib.suppress(OSError):
                 self.link.realtime(STOP)
         self.log("stop", reason)
-        return {"stopped": not self._in_flight,
-                "can_interrupt_moves": "stop" in self.caps}
+        return {"stopped": not self._in_flight}
+
+    def _check_firmware(self):
+        """The service and the main board's firmware are installed together. Anything else is refused, not adapted to."""
+        self.caps = set(self.link.capabilities())
+        missing = FEATURES - self.caps
+        if missing:
+            raise MachineError("the main board's firmware doesn't match this service (missing: %s). Install both again" % ", ".join(sorted(missing)))
 
     def _heart(self):
         """Nothing else may run here: a second without a beat pauses the machine."""
         while not self._closing.wait(0.25):
             try:
-                if "watchdog" in self.caps and not self.link.lost:
+                if not self.link.lost:
                     self.link.realtime(HEARTBEAT)
             except Exception as error:
                 self._link_down("link lost: %s" % error)
@@ -348,7 +351,7 @@ class Machine:
                 if now > retry:
                     self._link_back()
                     retry = time.monotonic() + 2
-            elif now > look and "health" in self.caps:
+            elif now > look:
                 self._health()
                 look = time.monotonic() + HEALTH_S
             if (self.cfg.arm_idle_s and self.armed and self._depth == 0
@@ -368,8 +371,13 @@ class Machine:
     def _link_back(self):
         try:
             self.link.resync()
-            self.caps = self.link.capabilities()
+            self._check_firmware()
         except LinkError:
+            return
+        except MachineError as error:
+            if self.stopped != str(error):
+                self.stopped = str(error)
+                self.log("error", self.stopped)
             return
         with self._lock:
             self.connected = True
@@ -507,10 +515,9 @@ class Machine:
 
     def _z_limits(self, speed, accel):
         """The height motor's limits. It turns a cam, so the board wants degrees: 2.7 per mm where it is steepest."""
-        if "shaper" in self.caps:
-            degrees = 133.2 * 360 / 12800
-            self._send("M203 Z%.0f" % (max(speed, 94) * 60 * degrees))
-            self._send("M204 Z%.0f" % (accel * degrees))
+        degrees = 133.2 * 360 / 12800
+        self._send("M203 Z%.0f" % (max(speed, 94) * 60 * degrees))
+        self._send("M204 Z%.0f" % (accel * degrees))
 
     def _travel(self, x, y, speed=100, **turn):
         self._level()
@@ -551,12 +558,8 @@ class Machine:
     def _valve(self, nozzle, on, seconds):
         """Switch a nozzle's vacuum and give the part this long to grip or let go."""
         name = "vacuum%d" % nozzle
-        if "valve" in self.caps:
-            self._send("M800 %s%d Q%d" % (ACTUATORS[name], on, round(seconds * 1000)))
-            self.actuators[name] = bool(on)
-        else:                                  # older firmware always waits 0.25 s by itself
-            self._switch(name, on)
-            self._wait(max(0, seconds - .25))
+        self._send("M800 %s%d Q%d" % (ACTUATORS[name], on, round(seconds * 1000)))
+        self.actuators[name] = bool(on)
 
     def _has_part(self, nozzle):
         for line in self._send("M105 N%d" % nozzle):
@@ -602,17 +605,11 @@ class Machine:
                 self.rack.require_known()
         self._limits({"X": [self.cfg.homing[0] / 60, 1500.0], "Y": [self.cfg.homing[1] / 60, 800.0]})
         self.edges, self.touch = {}, None
-        if "guard" not in self.caps:          # older firmware refuses more
-            self.motion = {**self.motion, "X": [min(self.motion["X"][0], 250.0), min(self.motion["X"][1], 1500.0)],
-                           "Y": [min(self.motion["Y"][0], 250.0), min(self.motion["Y"][1], 800.0)], "I": [351.5, 1125.0], "J": [351.5, 1125.0]}
-            top, most = (110.0, 800.0) if "shaper" in self.caps else (25.0, 300.0)      # not our firmware: as gentle as ever
-            self.lowering = {"speed": min(self.lowering["speed"], top), "accel": min(self.lowering["accel"], most)}
         self._z_limits(94, 300)
         self.z_edge = None
         self.board_marks = None               # two homings differ by up to 0.08 mm
-        at_back = "back" in self.caps         # the switch is there; older firmware goes to the front first
-        self._send("G28 B1" if at_back else "G28", timeout=120)
-        self.position = {**dict.fromkeys("XYZIJ", 0.0), "Y": self.cfg.y_max if at_back else 0.0}
+        self._send("G28 B1", timeout=120)     # to the back, where the switch is
+        self.position = {**dict.fromkeys("XYZIJ", 0.0), "Y": self.cfg.y_max}
         self.homed = True
         self._limits(self.motion)
         self._z_limits(**self.lowering)
@@ -625,8 +622,6 @@ class Machine:
         return {"X": [cfg.fastest[0] / 60, cfg.accel[0]], "Y": [cfg.fastest[1] / 60, cfg.accel[1]], "I": list(cfg.turning), "J": list(cfg.turning)}
 
     def _limits(self, motion):
-        if "shaper" not in self.caps:         # not our firmware: it has its own limits
-            return
         self._send("M203 X%.0f Y%.0f" % (motion["X"][0] * 60, motion["Y"][0] * 60))
         usual = {"X": [0, 1500], "Y": [0, 800], "I": [351.5, 1125], "J": [351.5, 1125]}
         if self._tuned or any(motion[a][1] != usual[a][1] for a in motion) or any(motion.get(a, usual[a]) != usual[a] for a in "IJ"):
@@ -636,14 +631,9 @@ class Machine:
             self._send("M203 " + " ".join("%s%.0f" % (a, both[a][0] * 60) for a in "IJ"))
 
     # -- finding the limits. Stop, arming and the ends of travel stay as they are.
-    def _need_guard(self):
-        if "guard" not in self.caps:
-            raise MachineError("this needs newer main-board firmware, which stops when a home switch closes too early")
-
     @operation
     def set_motion(self, axis, speed, accel):
         """Top speed and acceleration of X or Y in mm, or of a nozzle's turning (I, J) in degrees, until the service restarts."""
-        self._need_guard()
         finite(speed=speed, accel=accel)
         if axis not in self.motion:
             raise MachineError("axis must be X, Y, I or J")
@@ -745,7 +735,6 @@ class Machine:
 
         Each direction is tried on its own, with the way back slow, so that a stalled motor can't send the head into the frame.
         """
-        self._need_guard()
         finite(stroke=stroke)
         if axis not in ("X", "Y") or not 10 <= stroke <= 325 or type(repeats) is not int or not 0 <= repeats <= 10:
             raise MachineError("axis X or Y, stroke 10 to 325 mm, 0 to 10 repeats")
@@ -784,7 +773,6 @@ class Machine:
     @operation
     def try_turning(self, nozzle, repeats=5):
         """Turn a nozzle back and forth, ending where it began. Only a held part under the up-camera shows whether it kept its angle."""
-        self._need_guard()
         self._check_nozzle(nozzle)
         if type(repeats) is not int or not 1 <= repeats <= 20:
             raise MachineError("1 to 20 repeats")
@@ -799,11 +787,9 @@ class Machine:
     def set_lowering(self, speed, accel=300.0):
         """How fast nozzles go up and down away from contact, in mm/s and mm/s2, until the service restarts."""
         finite(speed=speed, accel=accel)
-        top, most = (700, 16000) if "guard" in self.caps else (150, 1200)      # what the board takes
+        top, most = 700, 16000                # what the board takes
         if not (25 <= speed <= top and 300 <= accel <= most):
             raise MachineError("lowering takes 25 to %d mm/s and 300 to %d mm/s2" % (top, most))
-        if "shaper" not in self.caps:
-            raise MachineError("this needs our own main-board firmware")
         self._level()
         self._z_limits(speed, accel)
         self.lowering = {"speed": float(speed), "accel": float(accel)}
@@ -873,18 +859,8 @@ class Machine:
     @operation
     def zoom(self, wide, lamp=True):
         """Close or wide view on the down-camera's own screen, which has nothing between, and its lamp on or off."""
-        if "view" in self.caps:
-            self._send("M824 W%d L%d" % (bool(wide), bool(lamp)))
-            return {"view": "wide" if wide else "close", "lamp": bool(lamp)}
-        if not lamp:
-            raise MachineError("the main board's firmware can't switch the camera's lamp")
-        if "shapes" not in self.caps:
-            raise MachineError("the main board's firmware can't switch the camera's view")
-        try:
-            self.mark_camera.shapes(120, bool(wide))     # the search sets the view first, and the view stays
-        except CameraError as error:
-            raise MachineError("down-camera: %s" % error) from error
-        return {"view": "wide" if wide else "close", "lamp": True}
+        self._send("M824 W%d L%d" % (bool(wide), bool(lamp)))
+        return {"view": "wide" if wide else "close", "lamp": bool(lamp)}
 
     @operation
     def look_at_slot(self, slot, what="pickup", pocket=None):
@@ -920,7 +896,7 @@ class Machine:
         if kind == "hole" and slot in self.shifted:
             x += math.copysign(2, f.drag)            # a 2 mm tape that is halfway: its hole is 2 mm further on
         self._travel(x - offset[0], y - offset[1])
-        if what in ("pickup", "hole") and "shapes" in self.caps:
+        if what in ("pickup", "hole"):
             try:                                     # close view and lamp on, for the camera's own screen
                 self.zoom(False)
             except MachineError:
@@ -1221,7 +1197,7 @@ class Machine:
         """One up-camera photo, then straight on to the part's place on the board, judging the answer there.
 
         Never lowers anything. True: measured, ready to place. False: in doubt, so `inspect` has to look again.
-        None: no photo taken, because this part, camera or firmware can't do it yet.
+        None: no photo taken, because this part or camera can't do it yet.
         """
         self._check_nozzle(nozzle)
         finite(angle=angle, x=x, y=y)
@@ -1229,7 +1205,7 @@ class Machine:
         if not part:
             raise MachineError("nozzle %d holds nothing" % nozzle)
         size, taught = cfg.footprints.get(str(footprint or "").upper()), self._taught(footprint)
-        if not (cfg.photo_then_go and "ask" in self.caps and isinstance(camera, StockUpCamera) and camera.stay_lit and camera.warm
+        if not (cfg.photo_then_go and isinstance(camera, StockUpCamera) and camera.stay_lit and camera.warm
                 and size and 0 <= x <= cfg.board_size[0] and 0 <= y <= cfg.board_size[1]):
             return None
         part["measured"] = None
@@ -1363,7 +1339,7 @@ class Machine:
     # -- nozzle holder
     def _need_rack(self):
         if not self.rack:
-            raise MachineError("no automatic nozzle change: the holder is not measured, or the firmware is too old")
+            raise MachineError("no automatic nozzle change: the holder is not measured")
         return self.rack
 
     def confirm_nozzles(self, fitted, places):
@@ -1537,8 +1513,7 @@ class Machine:
     @operation
     def _shake(self):
         self.home()
-        if "shaper" in self.caps:
-            self._send("M593 X0 Y0")          # the shaking itself is what we want to see
+        self._send("M593 X0 Y0")              # the shaking itself is what we want to see
         for left in range(shake.COUNTDOWN, 0, -1):
             self.shake_text = "Start filming. The strokes begin in %d" % left
             if not self._shake_wait(1):
@@ -1602,8 +1577,6 @@ class Machine:
         marks = self.check_marks(marks)
         if not marks:
             raise MachineError("no marks given")
-        if not self.mark_camera:
-            raise MachineError("this main-board firmware cannot read the down-camera")
         cfg, (ox, oy) = self.cfg, self.board_corner
         self.forget_board()                   # an old answer must not outlive a failed search
         self.link.show_marks(marks)
@@ -1665,8 +1638,6 @@ class Machine:
     def look_for_mark(self, x, y):
         """Search about 3 mm around machine position x, y for a board mark and measure it. Nothing is lowered."""
         finite(x=x, y=y)
-        if not self.mark_camera:
-            raise MachineError("this main-board firmware cannot read the down-camera")
         steps, problem = (0, 3, -3), None
         for dx, dy in sorted(((a, b) for a in steps for b in steps), key=lambda s: math.hypot(*s)):
             if not (0 <= x + dx <= self.cfg.x_max and 0 <= y + dy <= self.cfg.y_max):
@@ -1686,10 +1657,6 @@ class Machine:
         """Everything bright the down-camera sees from machine position x, y: pads, holes against a light bed, parts.
         A hint, not a measurement: nothing here is checked by a second look."""
         finite(x=x, y=y)
-        if "shapes" not in self.caps:
-            raise MachineError("this main-board firmware cannot look for shapes")
-        if not lamp and "view" not in self.caps:
-            raise MachineError("the main board's firmware can't switch the camera's lamp")
         if not 1 <= threshold <= 255:
             raise MachineError("the threshold must be 1 to 255")
         self._travel(x, y)

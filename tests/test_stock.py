@@ -70,11 +70,6 @@ def test_putting_a_part_back_gives_it_back(make_rig):
     assert loading.left(53) == 6
 
 
-def test_old_list_without_counts_still_loads(tmp_path):
-    (tmp_path / "l.json").write_text('{"5": {"part": "10k", "footprint": "0402"}}')
-    assert Loading(CFG, tmp_path / "l.json").loaded == {5: {"part": "10k", "footprint": "0402", "left": None, "note": "", "tape": None}}
-
-
 def test_every_part_is_measured_and_kept(make_rig, tmp_path):
     rig = make_rig(speed=5000).ready()
     loading, records, runner = setup(rig, tmp_path)
@@ -98,7 +93,7 @@ def test_offsets_are_turned_back_to_the_pick(make_rig):
 
 
 def rows(slot, n=40, nozzle="CN040", x=0.0, y=0.0, miss=0.0, reject=0.0, rng=random.Random(4)):
-    return [{"slot": slot, "nozzle": nozzle, "misses": int(rng.random() < miss), "result": "rejected" if rng.random() < reject else "placed",
+    return [{"part": "10k", "footprint": "0402", "doubt": None, "slot": slot, "nozzle": nozzle, "misses": int(rng.random() < miss), "result": "rejected" if rng.random() < reject else "placed",
              "x": x + rng.gauss(0, .05), "y": y + rng.gauss(0, .05)} for _ in range(n)]
 
 

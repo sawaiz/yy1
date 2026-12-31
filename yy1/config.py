@@ -124,7 +124,6 @@ class Config:
     nozzle_check: str = "ask"     # after each change: "ask" a person to look, or "trust" it
     nozzle_types: tuple = ("CN030", "CN040", "CN065", "CN100", "CN140", "CN220", "CN400")
     part_nozzles: dict = field(default_factory=dict)      # footprint: nozzle, instead of NozzleChange lines
-    allow_no_stop: bool = False   # accept firmware that cannot abort a move
     footprints: dict = field(default_factory=lambda: {
         "0402": (1.0, 0.5), "0603": (1.6, 0.8), "0805": (2.0, 1.25),
         "NRF9151": (12.1, 11.1), "LGA-NRF9151": (12.1, 11.1)})

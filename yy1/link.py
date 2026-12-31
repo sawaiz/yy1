@@ -22,6 +22,10 @@ STOP = b"\x18"
 HEARTBEAT = b"\x05"
 
 
+# What our main-board firmware can do. The service needs all of it: the two are installed together.
+FEATURES = frozenset("stop watchdog shaper upcam downcam shapes view holder checksum health screen back guard valve ask".split())
+
+
 class LinkError(Exception):
     """The board refused a command, or did not answer."""
 

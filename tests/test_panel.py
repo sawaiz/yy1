@@ -175,7 +175,7 @@ def test_durations():
 
 def test_continue_after_a_nozzle_change_counts_as_looking(ui, make_rig):
     from yy1.config import Config
-    rig = make_rig(speed=2000, caps=("stop", "watchdog", "holder"), cfg=Config(holder=(20.0, 6.0)))
+    rig = make_rig(speed=2000, cfg=Config(holder=(20.0, 6.0)))
     ui.machine.close()
     ui.machine, ui.jobs = rig.machine, JobRunner(rig.machine)
     ui.panel.machine, ui.panel.jobs = ui.machine, ui.jobs

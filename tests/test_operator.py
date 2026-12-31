@@ -138,7 +138,7 @@ def test_surfaces_and_native_heights():
 
 
 def test_preview_and_rejection_history(make_rig):
-    rig = make_rig(speed=5000, caps=("stop","upcam","downcam"), stock_camera=True).ready()
+    rig = make_rig(speed=5000, stock_camera=True).ready()
     rig.cfg.pin1["LGA-NRF9151"] = (-5, 4)
     app = create_app(rig.machine, "a"*16)
     with TestClient(app, headers={"Authorization":"Bearer "+"a"*16}) as c:

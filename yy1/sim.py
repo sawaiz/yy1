@@ -12,7 +12,7 @@ import threading
 import time
 import zlib
 
-from .link import HEARTBEAT, STOP, Link, LinkError
+from .link import FEATURES, HEARTBEAT, STOP, Link, LinkError
 from .upcam import Rejected
 
 WATCHDOG_S = 1.0
@@ -93,12 +93,12 @@ class SimWorld:
 class SimBoard(Link):
     simulated = True
 
-    def __init__(self, world, caps=("stop", "watchdog")):
+    def __init__(self, world):
         self.world = world
-        self.caps = tuple(caps)
         self.pos = dict.fromkeys("XYZIJ", 0.0)
         self.on = dict.fromkeys(ACTUATORS, False)
         self.pressed, self.sticky = 0, 0        # needle against the edge of a hole; how often it refuses to lift
+        self.missed = set()                     # nozzles that touched a part without gripping it
         self.photo = None                       # when a photo was taken, and what it showed
         self.homed = False
         self.holder, self.stuck = None, False
@@ -123,12 +123,12 @@ class SimBoard(Link):
 
     def realtime(self, byte):
         self._heard = time.monotonic()
-        if byte == STOP and "stop" in self.caps:
+        if byte == STOP:
             self._stop.set()
             self.homed = False
 
     def _check_abort(self):
-        if "watchdog" in self.caps and time.monotonic() - self._heard > WATCHDOG_S:
+        if time.monotonic() - self._heard > WATCHDOG_S:
             self.homed = False
             raise LinkError("host timeout")
         if self._stop.is_set():
@@ -137,9 +137,7 @@ class SimBoard(Link):
 
     # -- commands
     def _identify(self, _):
-        if not self.caps:
-            return []                 # what the unmodified fork does
-        return ["ok FIRMWARE:yy1-sim CAPS:" + ",".join(self.caps)]
+        return ["ok FIRMWARE:yy1-sim CAPS:" + ",".join(sorted(FEATURES))]
 
     def _home(self, args):
         self.homed = False
@@ -163,22 +161,15 @@ class SimBoard(Link):
         self.homed = False
 
     def _holder(self, args):
-        self._need("holder")
         if not all(0 <= args[k] <= top for k, top in (("X", 364), ("U", 364), ("Y", 368), ("V", 368))):
             raise LinkError("holder out of range")
         self.holder = {1: (args["X"], args["Y"]), 2: (args["U"], args["V"])}
 
     def _free(self, _):
-        self._need("holder")
         self.homed = self.stuck = False
-
-    def _need(self, cap):
-        if cap not in self.caps:
-            raise LinkError("unknown command")
 
     def _swap(self, args):
         """Leave or fetch a nozzle, as the firmware does it (see docs/NOZZLE_CHANGE.md)."""
-        self._need("holder")
         world, head, place, leave = self.world, int(args["H"]), int(args["S"]), bool(args["D"])
         for wrong, why in ((not self.homed, "machine not homed"), (not self.holder, "holder position not set"),
                            (head not in (1, 2), "head must be 1 or 2"), (place not in (1, 2, 3), "place must be 1 to 3"),
@@ -225,9 +216,7 @@ class SimBoard(Link):
 
     def _look(self, args):
         """The stock up-camera's raw counts for what is really over it."""
-        if "upcam" not in self.caps:
-            raise LinkError("unknown command")
-        if "Q" in args and "ask" in self.caps:
+        if "Q" in args:
             self.photo = time.monotonic(), self._shown(args)
             self._run(args["Q"] / 1000)
             return []
@@ -278,8 +267,6 @@ class SimBoard(Link):
 
     def _mark(self, args):
         """The stock down-camera's raw counts. Only search kind 10 finds these marks."""
-        if "downcam" not in self.caps:
-            raise LinkError("unknown command")
         seen = args["K"] == 10 and self.world.mark_offset(self.pos["X"], self.pos["Y"])
         self._run(0.2 if seen else 0.8)
         if not seen:
@@ -287,16 +274,12 @@ class SimBoard(Link):
         return ["ok X:%d Y:%d P:700 Q:700" % (round(12000 + seen[0] * 2500), round(12000 - seen[1] * 2500))]
 
     def _shapes(self, args):
-        if "shapes" not in self.caps:
-            raise LinkError("unknown command")
         seen, scale = self.world.mark_offset(self.pos["X"], self.pos["Y"]), 1250 if args["W"] else 2500
         self._run(0.2)
         return (["SHAPE X:%d Y:%d W:%d H:%d A:0 B:127" % (round(12000 + seen[0] * scale), round(12000 - seen[1] * scale), scale, scale)]
                 if seen else []) + ["ok N:%d" % bool(seen)]
 
     def _view(self, args):
-        if "view" not in self.caps:
-            raise LinkError("unknown command")
         self._run(0.4)
 
     def show_marks(self, marks):
@@ -411,12 +394,15 @@ class SimBoard(Link):
             vacuum = self.on["P"] and self.on["V" if nozzle == 1 else "W"]
             x, y = self.nozzle_xy(nozzle)
             part = world.held[nozzle]
-            if vacuum and down and part is None:
+            if not (vacuum and down):
+                self.missed.discard(nozzle)
+            if vacuum and down and part is None and nozzle not in self.missed:
                 found = world.part_at(x, y)
                 if not found:
                     continue
                 if world.fail_picks > 0:
                     world.fail_picks -= 1
+                    self.missed.add(nozzle)       # for the whole visit, not just this step
                     continue
                 slot, index, dx, dy = found
                 feeder = cfg.feeders[slot]

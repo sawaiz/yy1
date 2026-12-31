@@ -5,7 +5,7 @@ import time
 import pytest
 
 from yy1.config import Config
-from yy1.link import LinkError
+from yy1.link import FEATURES, LinkError
 from yy1.machine import Machine, MachineError, NotArmed, PickFailed, VisionRejected
 from yy1.sim import wrap
 
@@ -154,7 +154,7 @@ def test_stop_interrupts_a_move(make_rig):
     began = time.monotonic()
     result = rig.machine.stop()
     thread.join(2)
-    assert result == {"stopped": True, "can_interrupt_moves": True}
+    assert result == {"stopped": True}
     assert time.monotonic() - began < 0.5
     assert 0 < rig.board.pos["X"] < 200 and errors
     assert not rig.machine.armed
@@ -188,16 +188,21 @@ def test_idle_disarm(make_rig):
     assert not rig.machine.armed
 
 
-def test_real_link_needs_calibration_and_stop(make_rig):
-    rig = make_rig(caps=())                  # like the unmodified fork
+def test_real_link_needs_calibration(make_rig):
+    rig = make_rig()
     rig.board.simulated = False
     with pytest.raises(MachineError, match="calibrated"):
         Machine(Config(), rig.board)
-    with pytest.raises(MachineError, match="cannot stop"):
-        Machine(Config(calibrated=True), rig.board)
-    machine = Machine(Config(calibrated=True, allow_no_stop=True), rig.board)
-    assert machine.stop()["can_interrupt_moves"] is False
-    machine.close = None
+
+
+@pytest.mark.parametrize("missing", ["stop", "valve", "ask"])
+def test_firmware_that_does_not_match_is_refused(make_rig, missing):
+    """The service and the main board's firmware are installed together; nothing adapts to an older one."""
+    rig = make_rig()
+    rig.board.capabilities = lambda: FEATURES - {missing}
+    with pytest.raises(MachineError, match="doesn't match this service .missing: %s." % missing):
+        Machine(Config(), rig.board)
+
 
 
 def test_sim_flags_a_sideways_crash(make_rig):

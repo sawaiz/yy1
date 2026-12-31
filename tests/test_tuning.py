@@ -7,12 +7,11 @@ from yy1.api import create_app
 from yy1.config import Config
 from yy1.machine import Machine, MachineError
 
-CAPS = ("stop", "upcam", "shaper", "guard")
 
 
 @pytest.fixture
 def rig(make_rig):
-    return make_rig(speed=5000, caps=CAPS, stock_camera=True).ready()
+    return make_rig(speed=5000, stock_camera=True).ready()
 
 
 @pytest.fixture
@@ -85,11 +84,6 @@ def test_what_may_be_set(rig):
     for bad in (("X", 326, 1), ("X", 300, 11), ("I", 100, 1)):
         with pytest.raises(MachineError):
             m.try_axis(*bad)
-    m.caps.discard("guard")
-    with pytest.raises(MachineError, match="newer main-board"):
-        m.try_axis("X", 100, 0)
-    with pytest.raises(MachineError):
-        m.set_lowering(200, 1200)
 
 
 def test_turning_ends_where_it_began(rig):

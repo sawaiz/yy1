@@ -65,7 +65,7 @@ def test_whole_job_through_the_firmware(tmp_path, stock_camera):
     world.board_turn = 0.8
     spots = [(3.0, 3.0), (150.0, 3.0), (3.0, 180.0)]
     fw = Firmware(tmp_path, speed=100, marks=[world.on_bed(*m) for m in spots])
-    board = SimBoard(world, ("stop", "watchdog", "upcam", "downcam", "holder", "ask"))
+    board = SimBoard(world)
     codes = []
     machine = Machine(cfg, Twin(fw.link, board), None if stock_camera else SimCamera(board),
                       codes.append)
@@ -114,7 +114,7 @@ def test_job_with_a_nozzle_change_through_the_firmware(tmp_path):
     fw = Firmware(tmp_path, speed=100)
     cfg = Config(calibrated=True, settle_s=0, holder=(20.0, 6.0), nozzle_check="trust")
     world = SimWorld(cfg, speed=5000)
-    board = SimBoard(world, ("stop", "watchdog", "upcam", "holder", "ask"))
+    board = SimBoard(world)
     codes = []
     machine = Machine(cfg, Twin(fw.link, board), SimCamera(board), codes.append)
     try:
@@ -155,7 +155,7 @@ def test_service_stop_reaches_the_firmware(tmp_path):
         thread.start()
         time.sleep(1)
         began = time.monotonic()
-        assert machine.stop() == {"stopped": True, "can_interrupt_moves": True}
+        assert machine.stop() == {"stopped": True}
         assert time.monotonic() - began < 0.5
         thread.join(2)
         assert "stopped" in errors[0]
@@ -175,7 +175,7 @@ def test_faster_lowering_through_the_firmware(tmp_path):
     world = SimWorld(cfg, speed=5000)
     fw = Firmware(tmp_path, speed=100)
     codes = []
-    machine = Machine(cfg, Twin(fw.link, SimBoard(world, ("stop", "watchdog", "upcam", "holder", "ask"))), None, codes.append)
+    machine = Machine(cfg, Twin(fw.link, SimBoard(world)), None, codes.append)
     try:
         machine.arm(codes[-1])
         machine.home()

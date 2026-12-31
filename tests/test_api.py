@@ -96,7 +96,7 @@ def test_agent_tools(server):
                 assert len(rig.world.placed) == 1
                 # stop must get through while another tool call is running
                 rig.world.speed = 1
-                moving = asyncio.create_task(client.call_tool("move", {"x": 5, "y": 5, "speed": 100}))
+                moving = asyncio.create_task(client.call_tool("move", {"x": 5, "y": 5, "speed": 5}))
                 await asyncio.sleep(0.5)
                 began = time.monotonic()
                 assert result(await client.call_tool("stop", {}))["stopped"]
@@ -152,7 +152,7 @@ def test_only_people_vouch_for_nozzles(make_rig):
     from fastapi.testclient import TestClient
 
     from yy1.config import Config
-    rig = make_rig(speed=2000, caps=("stop", "watchdog", "holder"), cfg=Config(holder=(20.0, 6.0)))
+    rig = make_rig(speed=2000, cfg=Config(holder=(20.0, 6.0)))
     agent = "agent-token-0123456789"
     http = TestClient(create_app(rig.machine, TOKEN, agent_token=agent))
     person, robot = {"Authorization": "Bearer " + TOKEN}, {"Authorization": "Bearer " + agent}
