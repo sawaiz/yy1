@@ -138,7 +138,8 @@ After a placement nothing checks yet that the part stayed on the board. All this
 - From 210 to 240, over five angles, the centre moved by at most 0.04 mm between thresholds, and the angle by about 0.6 degrees.
 - Turned by 90, 180 and -90 degrees, the chip's centre stayed 0.55 mm from the nozzle's axis, to within 0.01 mm.
 - The outline reads about 0.75 mm smaller than the package. Part of that is scale (below); the rest may be the pads, which shine and end short of the edge.
-- **Our part check would still reject it:** it starts at thresholds that fail, and allows 0.6 mm of size error. It needs its own thresholds and seen size for this chip.
+- **Our part check would have rejected it:** it starts at thresholds that fail, and expects the package's size. The nRF9151 now has its own
+  (`up_looks` in `yy1/config.py`): 11.35 x 10.35 mm, give or take 0.35, at thresholds 190 to 240. Three looks still have to agree. Tested in simulation.
 - Some looks answer nothing inside the good range, above all the first look of a set. The cause isn't known; the check already looks again.
 
 **Both nozzles agree on the camera's centre,** in its own view:

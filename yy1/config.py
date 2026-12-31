@@ -115,6 +115,11 @@ class Config:
     footprints: dict = field(default_factory=lambda: {
         "0402": (1.0, 0.5), "0603": (1.6, 0.8), "0805": (2.0, 1.25),
         "NRF9151": (12.1, 11.1), "LGA-NRF9151": (12.1, 11.1)})
+    # Parts the up-camera sees otherwise than they are: the outline it reports, and the thresholds where that is steady.
+    # nRF9151: measured on the real machine (docs/REAL_TESTS.md). Below 185 the reflections in the camera well join in.
+    up_looks: dict = field(default_factory=lambda: {
+        name: {"size": (11.35, 10.35), "thresholds": (220, 210, 230, 200, 240, 190)} for name in ("NRF9151", "LGA-NRF9151")})
+    taught_tolerance_mm: float = 0.35
     feeders: dict = field(default_factory=default_feeders)
 
 
@@ -144,6 +149,13 @@ def load(path=None):
             value = {int(n): tuple(xy) for n, xy in value.items()}
         elif key == "footprints":
             value = {**cfg.footprints, **{k.upper(): tuple(v) for k, v in value.items()}}
+        elif key == "up_looks":
+            for name, look in value.items():
+                size, thresholds = look.get("size", ()), look.get("thresholds", ())
+                if (len(size) != 2 or not all(type(v) in (int, float) and 0 < v < 30 for v in size)
+                        or len(thresholds) < 3 or not all(type(t) is int and 1 <= t <= 255 for t in thresholds)):
+                    raise ValueError("up_looks needs a size and at least 3 thresholds from 1 to 255 for each footprint")
+            value = {**cfg.up_looks, **{k.upper(): {"size": tuple(v["size"]), "thresholds": tuple(v["thresholds"])} for k, v in value.items()}}
         elif key == "part_nozzles":
             value = {k.upper(): v for k, v in value.items()}
         elif isinstance(value, list):

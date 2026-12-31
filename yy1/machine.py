@@ -507,6 +507,9 @@ class Machine:
                 return match.group(1) == "1"
         raise MachineError("no reading from the vacuum sensor")
 
+    def _taught(self, footprint):
+        return self.cfg.up_looks.get(str(footprint or "").upper()) if isinstance(self.camera, StockUpCamera) else None
+
     def needs_vacuum(self, footprint):
         """Parts too big to lose quietly."""
         size = self.cfg.footprints.get(str(footprint or "").upper())
@@ -778,6 +781,8 @@ class Machine:
     def inspect(self, nozzle, footprint=None, angle=0.0, identity=None):
         """Measure a held part, and remember what was seen for the screens."""
         size = self.cfg.footprints.get(str(footprint or "").upper())
+        if self._taught(footprint):
+            size = self._taught(footprint)["size"]
         look = {**(identity or {}), "samples": [], "nozzle": nozzle, "footprint": footprint, "angle": angle, "expected": size, "verdict": "looking"}
         try:
             seen = self._inspect(nozzle, footprint, angle, look)
@@ -819,7 +824,8 @@ class Machine:
         for _ in range(self.cfg.vision_attempts):
             self._require_armed()
             try:
-                seen = self.camera.inspect(nozzle, size, angle)
+                taught = self._taught(footprint)
+                seen = self.camera.inspect(nozzle, size, angle, **({"taught": taught} if taught else {}))
                 if not isinstance(self.camera, StockUpCamera):
                     look["samples"].append({"threshold": None, "size": seen.get("size"), "x": seen["x"], "y": seen["y"], "turn": wrap(seen["angle"] - angle)})
             except CameraError as error:

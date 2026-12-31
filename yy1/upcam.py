@@ -76,21 +76,25 @@ class StockUpCamera:
                         "RESTARTED": "camera restarted"}.get(line[3:], "unknown answer")
         raise CameraError("no reply to the camera command")
 
-    def inspect(self, nozzle, size, angle):
+    def inspect(self, nozzle, size, angle, taught=None):
+        """`taught`: the outline and thresholds measured for this part, see Config.up_looks."""
         try:
-            return self._inspect(size, angle)
+            return self._inspect(size, angle, taught)
         finally:
             self.rest()
 
-    def _inspect(self, size, angle):
+    def _inspect(self, size, angle, taught):
         cfg = self.cfg
         if not size:
             raise CameraError("the camera check needs the part's size; add it to footprints")
         wide = max(size) > cfg.wide_view_mm
         tolerance = min(cfg.size_tolerance_mm, max(0.15, 0.2 * min(size)))
+        thresholds = cfg.up_thresholds
+        if taught:
+            size, thresholds, tolerance = taught["size"], taught["thresholds"], cfg.taught_tolerance_mm
         good, notes, outline = [], [], None
         for sweep in range(2):
-            for threshold in cfg.up_thresholds:
+            for threshold in thresholds:
                 seen = self.look(threshold, wide)
                 self.samples.append({"threshold": threshold, "error": seen} if isinstance(seen, str)
                                     else {**seen, "threshold": threshold, "turn": (seen["turn"] - angle + 45) % 90 - 45})

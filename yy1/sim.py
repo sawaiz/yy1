@@ -226,6 +226,14 @@ class SimBoard(Link):
                     seen = [x - cx, y - cy, *world.sizes[world.held[nozzle]["slot"]], angle]
         if seen is None:                      # the real one finds a reflection
             return ["ok X:11600 Y:11150 W:2050 H:2050 A:785" if threshold < 95 else "ok NONE"]
+        big = seen[2] > 5
+        if big:                               # only the shiny pads show, and below 185 the reflections beside them join in
+            seen[2:4] = seen[2] - .75, seen[3] - .75
+        if big and not world.up_view:
+            if 150 < threshold < 185 or threshold > 245:
+                return ["ok NONE"]
+            if threshold <= 150:
+                seen = [seen[0] + threshold / 80, seen[1] + 1.5, 15.9 - threshold / 40, 14.1, 0]
         if world.up_view:
             seen = world.up_view(threshold, seen)
             if isinstance(seen, str):

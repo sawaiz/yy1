@@ -121,7 +121,7 @@ def drifting(threshold, seen):
 @pytest.mark.parametrize("view,text", [
     (pads_only, "7.4 x 7.4 mm"), (merged_with_glare, "13.5 x 14.5 mm|14.5 x 13.5 mm"), (drifting, "disagree"),
     (lambda t, s: "NONE", "nothing seen"),
-    (lambda t, s: s if t == 140 else "NONE", "disagree|often enough")])
+    (lambda t, s: s if t == 220 else "NONE", "disagree|often enough")])
 def test_wrong_views_are_rejected(make_rig, view, text):
     rig = holding(make_rig)
     rig.world.up_view = view
@@ -132,10 +132,39 @@ def test_wrong_views_are_rejected(make_rig, view, text):
 
 def test_a_few_bad_thresholds_are_outvoted(make_rig):
     rig = holding(make_rig)
-    rig.world.up_view = lambda t, s: s if t in (120, 160, 180) else pads_only(t, s) if t < 150 else "NONE"
+    rig.world.up_view = lambda t, s: s if t in (210, 200, 240) else pads_only(t, s) if t < 225 else "NONE"
     seen = rig.machine.inspect(2, "NRF9151", 90)
-    assert seen["size"] == pytest.approx([12.1, 11.1], abs=.1) or seen["size"] == pytest.approx([11.1, 12.1], abs=.1)
+    assert seen["size"] == pytest.approx([11.35, 10.35], abs=.1) or seen["size"] == pytest.approx([10.35, 11.35], abs=.1)
     assert seen["confidence"] < 1
+
+
+def test_the_thresholds_measured_for_the_nrf9151_matter(make_rig):
+    """What the real camera did: with the usual thresholds and the package's size, a good chip is rejected."""
+    rig = holding(make_rig)
+    taught, rig.cfg.up_looks = rig.cfg.up_looks, {}
+    with pytest.raises(VisionRejected):
+        rig.machine.inspect(2, "NRF9151")
+    rig.cfg.up_looks = taught
+    assert rig.machine.inspect(2, "NRF9151")["confidence"] == 1
+    assert rig.machine.last_look["expected"] == (11.35, 10.35)
+
+
+def test_a_wrong_size_near_the_taught_one_is_refused(make_rig):
+    rig = holding(make_rig)
+    rig.world.up_view = lambda t, s: s[:2] + [s[2] + .5, s[3], s[4]]
+    with pytest.raises(VisionRejected):
+        rig.machine.inspect(2, "NRF9151")
+
+
+@pytest.mark.parametrize("look", ['{size=[11.0], thresholds=[200,210,220]}', '{size=[11.0,10.0], thresholds=[200]}', '{size=[11.0,10.0], thresholds=[200,210,300]}'])
+def test_taught_looks_are_checked(tmp_path, look):
+    from yy1.config import load
+    path = tmp_path / "yy1.toml"
+    path.write_text("[up_looks]\nX = {size=[5.0,4.0], thresholds=[200,210,220]}\n")
+    assert load(path).up_looks["X"]["size"] == (5.0, 4.0) and "NRF9151" in load(path).up_looks
+    path.write_text("[up_looks]\nX = %s\n" % look)
+    with pytest.raises(ValueError):
+        load(path)
 
 
 @pytest.mark.parametrize("answer", ["GARBLED", "RESTARTED"])
