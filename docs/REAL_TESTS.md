@@ -151,7 +151,23 @@ After a placement nothing checks yet that the part stayed on the board. All this
 
 A move of 1 mm shows as about 0.95 mm, in both views. So the centre in setup has to move by about **X +0.67, Y -0.39 mm**, one correction for both nozzles.
 
-So a setting may be enough for the nRF9151, without opening the camera. One chip has been tried, put on by hand; none has been picked from its tray yet.
+### Picked from its tray, checked, and put back
+
+The same day, with the measured thresholds, outline and camera centre installed. The owner centred the crosshair on the chip in pocket 1 of slot 53
+(X 67.894, Y 161.062) and found that nozzle 2 just touches it at 18.6 mm, so the pick height is 1.4 mm above the bed.
+
+| Step | Result |
+|---|---|
+| Pick, first try | Held, by the vacuum sensor |
+| Check at 0 degrees | **Accepted:** 11.30 x 10.32 mm, centre X -0.03, Y +0.01 mm, turned 0.8 degrees |
+| Check at 90 degrees | **Accepted:** 11.29 x 10.29 mm, centre X -0.04, Y 0.00 mm |
+| Put back in pocket 1 | The nozzle was empty afterwards |
+
+**The up-camera did not have to be opened for this.** NeoDen's mode 4 kept rejecting this kind of chip. It is one chip, picked once, and nothing was placed on a board.
+
+Two of the five looks in each check saw nothing, at 210 and 200, each just after a higher threshold. That left the confidence at 0.6, the lowest that
+is accepted. With rising thresholds only the first look of a set was lost, five sets out of five, so the thresholds now rise. That order isn't installed yet.
+Why the camera does this isn't known.
 
 ## Live text on the touchscreen
 

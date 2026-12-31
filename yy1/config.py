@@ -116,9 +116,10 @@ class Config:
         "0402": (1.0, 0.5), "0603": (1.6, 0.8), "0805": (2.0, 1.25),
         "NRF9151": (12.1, 11.1), "LGA-NRF9151": (12.1, 11.1)})
     # Parts the up-camera sees otherwise than they are: the outline it reports, and the thresholds where that is steady.
+    # Rising thresholds: the real camera lost only the first look that way, but every second one going up and down.
     # nRF9151: measured on the real machine (docs/REAL_TESTS.md). Below 185 the reflections in the camera well join in.
     up_looks: dict = field(default_factory=lambda: {
-        name: {"size": (11.35, 10.35), "thresholds": (220, 210, 230, 200, 240, 190)} for name in ("NRF9151", "LGA-NRF9151")})
+        name: {"size": (11.35, 10.35), "thresholds": (200, 210, 220, 230, 240, 190)} for name in ("NRF9151", "LGA-NRF9151")})
     taught_tolerance_mm: float = 0.35
     feeders: dict = field(default_factory=default_feeders)
 
