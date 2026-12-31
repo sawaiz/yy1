@@ -42,7 +42,7 @@ A line may end in `*HH`, the exclusive-or of all characters before it. A wrong o
 | `G28 B` | Home all axes. Ends at the front, Y 0; with `B1` at the back, Y 368, where the switch is |
 | `G0 X Y Z I J F` | Move. mm, degrees, mm/min. Z goes last. Refuses to slide with a nozzle down |
 | `G1 ...` | Same, but sliding with a nozzle down is allowed |
-| `M800 P V W D L R S` | Pump, vacuum 1/2, needle, peel left/right, vibrator: 0 or 1. `Q` = vibrator ms |
+| `M800 P V W D L R S` | Pump, vacuum 1/2, needle, peel left/right, vibrator: 0 or 1. `Q` = how long to vibrate, or the wait after a valve switches (250 if left out), in ms |
 | `M800 E` | 1 holds the nozzle angle, 0 parks at zero and powers down |
 | `M105 N1` / `N2` | Is a part on the nozzle? |
 | `M114`, `M115`, `M119` | Position, version, raw switch inputs |

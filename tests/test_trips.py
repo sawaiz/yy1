@@ -127,3 +127,21 @@ def test_the_camera_light_stays_on_through_a_job_and_goes_off_after(make_rig):
     rig.machine.keep_up_light(False)
     assert sent == ["M821"] and not camera.stay_lit
     rig.machine.camera = real
+
+
+def test_valve_wait_follows_the_part(make_rig):
+    for caps, usual, quick in (((), "M800 W1", "M800 W1"), (("valve",), "M800 W1 Q300", "M800 W1 Q20")):
+        rig = make_rig(speed=1000, caps=("stop", "upcam", "shaper", "guard", *caps)).ready()
+        m, sent = rig.machine, []
+        send = m._send
+        m._send = lambda line, *a, **k: (sent.append(line), send(line, *a, **k))[1]
+        m.pick(53, 2, 1.0, footprint="NRF9151")
+        assert usual in sent and m.actuators["vacuum2"]
+        m.put_back(2)
+        assert usual.replace("W1", "W0") in sent and not m.actuators["vacuum2"]
+        m.set_touchdown("NRF9151", 2, 25, .02)
+        sent.clear()
+        m.pick(53, 2, 1.0, footprint="NRF9151")
+        assert quick in sent
+        m.put_back(2)
+        assert quick.replace("W1", "W0") in sent

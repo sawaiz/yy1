@@ -377,7 +377,7 @@ class SimBoard(Link):
                 raise LinkError("needle already " + ("set" if value else "cleared"))
             self.on[letter] = value
             if letter in "PVWD":
-                self._run(0.15 if letter == "D" else 0.25)
+                self._run(0.15 if letter == "D" else args["Q"] / 1000 if letter in "VW" and "Q" in args else 0.25)
         self._contact()
 
     # -- parts

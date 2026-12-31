@@ -496,7 +496,7 @@ machine_output(int output, bool on, uint32_t ms)
             hold(bit, 0);                       /* hold the angle before gripping */
         if (!switch_output(output, on))
             return ABORTED;
-        wait_ms(250);
+        wait_ms(ms);                            /* the nozzle must not lift before the part grips or lets go */
         if (!on)
             hold(0, bit);                       /* even if stopped: nothing is held now */
         return motion_aborted ? ABORTED : NULL;

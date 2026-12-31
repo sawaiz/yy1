@@ -548,6 +548,16 @@ class Machine:
         self._send("M800 %s%d" % (ACTUATORS[name], on))
         self.actuators[name] = bool(on)
 
+    def _valve(self, nozzle, on, seconds):
+        """Switch a nozzle's vacuum and give the part this long to grip or let go."""
+        name = "vacuum%d" % nozzle
+        if "valve" in self.caps:
+            self._send("M800 %s%d Q%d" % (ACTUATORS[name], on, round(seconds * 1000)))
+            self.actuators[name] = bool(on)
+        else:                                  # older firmware always waits 0.25 s by itself
+            self._switch(name, on)
+            self._wait(max(0, seconds - .25))
+
     def _has_part(self, nozzle):
         for line in self._send("M105 N%d" % nozzle):
             match = re.match(r"ok [VW]:(\d)", line)
@@ -1076,8 +1086,7 @@ class Machine:
                 self._switch("pump", True)
             self._nozzle_to(nozzle, x, y, speed, angle=0.0)
             self._lower(nozzle, height, footprint)
-            self._switch("vacuum%d" % nozzle, True)
-            self._wait(self.touch[2])
+            self._valve(nozzle, True, self.touch[2])
             self._level()
             if f.kind != "tape" and pocket is None:
                 self.used[slot] += 1
@@ -1205,8 +1214,7 @@ class Machine:
     def _release(self, nozzle):
         # Keep the nozzle angle powered while the part lets go.
         self._send("M800 E1")
-        self._switch("vacuum%d" % nozzle, False)
-        self._wait(self._touch_for((self.held[nozzle] or {}).get("footprint"))[2])
+        self._valve(nozzle, False, self._touch_for((self.held[nozzle] or {}).get("footprint"))[2])
         self.held[nozzle] = None
 
     def _wait(self, seconds):

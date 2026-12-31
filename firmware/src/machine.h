@@ -24,7 +24,8 @@ const char *machine_swap(int head, int place, bool drop, float feed, float deepe
 const char *machine_holder_clear(void);
 const char *machine_move(const struct move *m);
 void machine_position(float out[AXES]);
-const char *machine_output(int output, bool on, uint32_t ms);
+#define VALVE_MS 250                            /* after a valve switches, unless the command says */
+const char *machine_output(int output, bool on, uint32_t ms);  /* ms: valve wait, or how long to vibrate */
 const char *machine_hold_rotation(bool on);
 const char *machine_jog(int motor, int32_t steps);
 void machine_motors_off(void);

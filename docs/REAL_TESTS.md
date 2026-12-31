@@ -315,7 +315,23 @@ All 16 pick-ups held, and the chip stayed within about 0.03 mm. Then the two ext
 | 2 mm at 25 mm/s, 0.05 s | 1.14 s | 1.14 s |
 | 0.5 mm at 50 mm/s, 0.02 s | 1.14 s | 1.12 s |
 
-The difference is smaller than the scatter, so **the chip keeps the gentle touchdown**. The time must be lost elsewhere in the 1.1 s; that is not traced yet. Small parts were not tried.
+The difference is smaller than the scatter, so a harder touch isn't worth it. **The waits in this table were not what the nozzle got:** our firmware added a fixed 0.25 s
+after every valve switch, so 0.05 s was really 0.30 s, and 0.02 s was 0.27 s. A short grip was not tested here.
+
+### Where a pick spends its time
+
+Same day, watching the commands between the Pi and the board during two picks and two put-backs of the nRF9151, the head starting over the tray:
+
+| Step | Time |
+|---|---|
+| Down or up, 16.6 mm | 0.21 to 0.22 s each |
+| Last 2 mm, down or up | 0.09 to 0.10 s each |
+| **Valve switch** | **0.26 s**, nearly all of it the fixed wait |
+| Up-camera to tray, sideways | 0.29 s |
+| A command that only asks something | 0.01 s, so the link through the Pi is not the brake |
+| Everything the Pi does in between | 0.2 to 0.26 s in all |
+
+The wait can now be set for each kind of part (`M800 V1 Q20`, firmware capability `valve`). Until a part is tuned it keeps 0.30 s in all, the wait every pick so far has had.
 
 ### Checked with the camera on a board mark
 

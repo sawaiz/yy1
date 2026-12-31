@@ -388,6 +388,17 @@ def test_rotation_power_goes_off_when_a_stop_lands_on_the_valve(fw):
     assert result == ["stopped"] and not rotation_powered(f)
 
 
+def test_valve_wait_is_given_in_the_command(fw):
+    f = fw(speed=1)
+    for words, least, most in (("V1", .25, .6), ("V0 Q20", .02, .2), ("W1 Q0", 0, .2), ("W0", .25, .6)):
+        begin = time.monotonic()
+        f("M800 " + words)
+        assert least <= time.monotonic() - begin < most, words
+    f("M114")
+    assert [(o, on) for _, o, on in f.replay()[1]] == [(1, True), (1, False), (2, True), (2, False)]
+    fails(f, "M800 V1 Q10001", "Q must be")
+
+
 def lapse(f):
     """Firmware seconds from the last actuator or step event until rotation power drops."""
     end = time.monotonic() + 20
@@ -421,7 +432,7 @@ def test_jog_moves_one_motor_and_forgets_home(fw):
 
 def test_reports(fw):
     f = fw()
-    assert f.link.capabilities() == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "view", "holder", "checksum", "health", "screen", "back", "guard"}
+    assert f.link.capabilities() == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "view", "holder", "checksum", "health", "screen", "back", "guard", "valve"}
     assert f.values("M203")["Y"] == 4000
     f("M203 Y5000")
     assert f.values("M203")["Y"] == pytest.approx(5000, abs=0.1)
