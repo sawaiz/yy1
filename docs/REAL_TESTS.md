@@ -20,11 +20,15 @@ A reset brings the stock firmware back, which then homes the machine by itself. 
 | Lost command | Exposure sent 20 ms after a view change was ignored. With 200 ms it worked. Nothing is acknowledged |
 | Field of view, wide | About 17 mm in X and 13.7 mm in Y |
 | Position steps | 50 counts when square on, 0.036 mm wide or 0.018 mm close |
-| Empty view | A small reflection at thresholds up to 95. Nothing at 100 or above, over many looks |
+| Empty view | A thin reflection, 5.4 x 0.7 mm and 8 mm off the middle, at 60 under nozzle 1. Nothing at 105 and above |
+| **Asked too soon** | For a while after an answer it ignores the next request and stays silent, which looks like "nothing seen". [Details](#every-second-look-was-lost) |
 | Direction | Moving the head +X or +Y moves the picture +X or +Y, as the stock code implies |
 | Exact scale | Not proven: that needs a held part of known size |
 
 ### Nozzle 2, nothing held
+
+**The numbers in this part are partly wrong.** They were taken in quick succession, so the second answer of each set was lost. That
+is 140 for nozzle 2 and 40 and 105 for nozzle 1. See the corrected table [below](#every-second-look-was-lost).
 
 The first survey showed a bright strip beside nozzle 2 at thresholds up to 200. **That was our mistake:** the light of the
 down-camera, next to nozzle 2, was still on. The stock firmware switches it off before an up-look, and ours now does too.
@@ -40,6 +44,29 @@ The same survey with it off:
 At 60 the disc is close to the nRF9151 in size (12.1 x 11.1 mm). So size alone is not enough: the checks use thresholds
 of 120 and up, and need vacuum. A photo of the up-camera's screen shows one box around both the bright corners of the view and the nozzle ring, so it
 seems to join everything bright into one part. **Why Mode 4 rejects the nRF9151 is still open**; it needs a look with the part held.
+
+### Every second look was lost
+
+31 December 2026, nothing held, both nozzles raised. Seven looks in a row at one threshold gave an answer, silence, an answer, silence, to the end,
+under both nozzles. Asked one at a time, about 1.4 s apart, the camera answered every time and with the same numbers. So the silence came from asking too
+soon, not from the picture. The service now waits 1 s after each answer. **Not measured yet:** how short that wait can be, and if the light command
+between single looks helped.
+
+Until then our own part check lost about half its looks. It could only make the check refuse too often, never accept wrongly.
+
+Three single looks each, wide view:
+
+| Threshold | Nozzle 2: size and distance from the middle | Nozzle 1 |
+|---|---|---|
+| 60 | 14.1 x 12.9 mm at 2.0, 1.4 | 5.4 x 0.7 mm at -0.4, 8.1 |
+| 105 | 3.4 x 12.8 mm at 7.0, 2.2 | Nothing |
+| 120 | 3.2 x 12.0 mm at 7.3, 2.7 | Nothing |
+| 140 | 1.1 x 2.0 mm at 5.8, 7.5 | Nothing |
+| 170 and 200 | Nothing | Nothing |
+
+**Something shines about 6 to 7 mm beside nozzle 2, up to a threshold of 140.** Turning the nozzle doesn't change it, so it isn't the nozzle or its disc. It could
+be the down-camera, which sits on that side. The camera seems to join everything bright into one outline. If so, this strip would stretch and shift
+the outline of an nRF9151 on nozzle 2. That could be why Mode 4 has trouble with it, but it is **not proven** until a part is held there.
 
 ## Live text on the touchscreen
 

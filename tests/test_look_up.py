@@ -42,3 +42,29 @@ def test_it_needs_arming_and_switches_the_light_off_after_a_fault(make_rig):
     rig.machine.disarm()
     with pytest.raises(MachineError):
         rig.machine.look_up(1)
+
+
+def test_the_camera_gets_its_pause_after_an_answer_but_not_after_silence(monkeypatch):
+    """The real one ignores a request that comes too soon after an answer: every second look was lost."""
+    from yy1 import upcam
+    from yy1.config import Config
+    now, free = [0.0], [0.0]
+    monkeypatch.setattr(upcam.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(upcam.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+
+    def send(line):
+        if now[0] < free[0]:
+            now[0] += 1.5
+            return ["ok NONE"]
+        now[0] += .2
+        if "S200" in line:
+            return ["ok NONE"]
+        free[0] = now[0] + .8
+        return ["ok X:12000 Y:12000 W:16940 H:15540 A:0"]
+    cam = upcam.StockUpCamera(send, Config())
+    assert all(isinstance(cam.look(140, True), dict) for _ in range(4))
+    start = now[0]
+    assert cam.look(200, True) == "nothing seen" and cam.look(200, True) == "nothing seen"
+    assert now[0] - start < 1.5                        # one pause, not two
+    cam.look(140, True)
+    assert cam.look(140, True, pause=0) == "nothing seen"

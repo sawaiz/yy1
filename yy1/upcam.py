@@ -11,6 +11,7 @@ Scale and signs come from NeoDen's firmware (docs/STOCK_PROTOCOL.md).
 import math
 import re
 import statistics
+import time
 
 COUNTS_PER_MM = 2800          # close view; the wide view has half as many
 CENTRE = 12000
@@ -52,15 +53,23 @@ def turn_gap(a, b):
 
 
 class StockUpCamera:
-    def __init__(self, send, cfg):
+    def __init__(self, send, cfg, pause=None):
+        """pause() gives the seconds the camera needs after an answer: asked again sooner, the real one stays silent,
+        which looks exactly like seeing nothing."""
         self.send, self.cfg = send, cfg
+        self.pause = pause or (lambda: cfg.up_rest_s)
         self.samples = []
+        self.answered = None
 
-    def look(self, threshold, wide):
+    def look(self, threshold, wide, pause=None):
         """One measurement: a dict, or the reason there is none."""
+        if self.answered is not None:
+            time.sleep(max(0, self.answered + (self.pause() if pause is None else pause) - time.monotonic()))
+            self.answered = None
         for line in self.send("M820 S%d W%d" % (threshold, wide)):
             match = re.match(r"ok X:(\d+) Y:(\d+) W:(\d+) H:(\d+) A:(\d+)$", line)
             if match:
+                self.answered = time.monotonic()
                 return decode(*map(int, match.groups()), wide) or "impossible numbers"
             if line.startswith("ok "):
                 return {"NONE": "nothing seen", "GARBLED": "garbled answer",

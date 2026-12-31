@@ -132,6 +132,7 @@ class LookUp(BaseModel):
     turn: float = 0
     off_x: float = 0
     off_y: float = 0
+    pause: float | None = Field(default=None, ge=0, le=3)
 
 
 class Shapes(BaseModel):
@@ -699,7 +700,7 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
 
     @app.post("/api/look_up")
     def look_up(b: LookUp):
-        return machine.look_up(b.nozzle, b.thresholds, b.wide, b.turn, b.off_x, b.off_y)
+        return machine.look_up(b.nozzle, b.thresholds, b.wide, b.turn, b.off_x, b.off_y, b.pause)
 
     @app.post("/api/actuator")
     def actuator(b: Actuate):

@@ -130,7 +130,7 @@ class Machine:
         self.cfg, self.link, self.camera = cfg, link, camera
         self.caps = link.capabilities()
         if camera is None and "upcam" in self.caps:
-            self.camera = StockUpCamera(self._send, cfg)
+            self.camera = StockUpCamera(self._send, cfg, lambda: 0 if self.link.simulated else cfg.up_rest_s)
         self.mark_camera = camera if hasattr(camera, "find_mark") else StockDownCamera(self._send, cfg) if "downcam" in self.caps else None
         if not link.simulated and "stop" not in self.caps and not cfg.allow_no_stop:
             raise MachineError("this firmware cannot stop a move in progress; "
@@ -1280,11 +1280,13 @@ class Machine:
         return {"shapes": [{**s, "x": round(x + s["x"], 3), "y": round(y + s["y"], 3)} for s in seen]}
 
     @operation
-    def look_up(self, nozzle, thresholds=(60, 105, 140, 200), wide=True, turn=0.0, off_x=0.0, off_y=0.0):
+    def look_up(self, nozzle, thresholds=(60, 105, 140, 200), wide=True, turn=0.0, off_x=0.0, off_y=0.0, pause=None):
         """What the up-camera reports under a raised nozzle, part or no part, one answer per threshold.
         It judges nothing, so it can never let a part through: inspect does that."""
         self._check_nozzle(nozzle)
-        finite(turn=turn, off_x=off_x, off_y=off_y)
+        finite(turn=turn, off_x=off_x, off_y=off_y, pause=pause or 0)
+        if not 0 <= (pause or 0) <= 3:
+            raise MachineError("the pause must be 0 to 3 s")
         if not isinstance(self.camera, StockUpCamera):
             raise MachineError("no up-camera link")
         if not 1 <= len(thresholds) <= 20 or not all(1 <= t <= 255 for t in thresholds):
@@ -1298,7 +1300,7 @@ class Machine:
         try:
             for threshold in thresholds:
                 self._require_armed()
-                seen = self.camera.look(int(threshold), bool(wide))
+                seen = self.camera.look(int(threshold), bool(wide), pause)
                 looks.append({"threshold": int(threshold), **({"nothing": seen} if isinstance(seen, str) else
                               {"x": round(seen["x"], 3), "y": round(seen["y"], 3), "turn": round(seen["turn"], 2),
                                "size": [round(v, 2) for v in seen["size"]]})})
