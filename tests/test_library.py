@@ -6,7 +6,7 @@ from conftest import EXAMPLE
 from yy1.api import create_app
 from yy1.jobs import JobRunner
 from yy1.loading import Loading
-from yy1.machine import MachineError
+from yy1.core import MachineError
 from yy1.stock import StockError, read_order, suits
 from yy1.tapes import describe
 from test_api import server  # noqa: F401
@@ -159,7 +159,7 @@ def test_the_tape_test_needs_setup_arming_and_a_tape(make_rig):
     rig.ready()
     with pytest.raises(MachineError, match="tray"):
         rig.machine.try_tape(53, back=True)
-    from yy1.machine import BEFORE_SETUP
+    from yy1.core import BEFORE_SETUP
     assert "try_tape" not in BEFORE_SETUP
 
 

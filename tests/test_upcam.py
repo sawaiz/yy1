@@ -5,7 +5,7 @@ import time
 import pytest
 from fw import Firmware
 
-from yy1.machine import MachineError, PartLost, VisionRejected
+from yy1.core import MachineError, PartLost, VisionRejected
 from yy1.jobs import JobRunner
 from yy1.link import LinkError
 from yy1.sim import wrap

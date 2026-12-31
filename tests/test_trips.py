@@ -3,7 +3,7 @@ import pytest
 from conftest import EXAMPLE, wait_for
 
 from yy1.jobs import JobRunner
-from yy1.machine import MachineError
+from yy1.core import MachineError
 
 IDLE = ("done", "paused", "stopped")
 

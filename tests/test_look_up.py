@@ -1,7 +1,7 @@
 """Raw looks with the up-camera: the baseline before the camera is opened."""
 import pytest
 
-from yy1.machine import MachineError
+from yy1.core import MachineError
 
 
 

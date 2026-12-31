@@ -103,7 +103,7 @@ def test_a_job_can_take_another_slot(make_rig, tmp_path):
     from yy1.jobs import JobRunner
     from yy1.loading import Loading
     import pytest
-    from yy1.machine import MachineError
+    from yy1.core import MachineError
     rig = make_rig()
     loading = Loading(rig.cfg)
     jobs = JobRunner(rig.machine, tmp_path, None, loading)

@@ -10,7 +10,7 @@ import time
 
 from . import boardmap
 from . import touchscreen as t
-from .machine import MachineError
+from .core import MachineError
 from .saved import title
 
 STEPS = (0.1, 1, 10)

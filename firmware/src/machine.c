@@ -511,8 +511,8 @@ machine_output(int output, bool on, uint32_t ms)
         }
         return NULL;
     }
-    if (output == OUT_PUMP || on)
-        return wait_ms(250) ? NULL : ABORTED;
+    if (output == OUT_PUMP || on)               /* a peeler: time to take up the film's slack */
+        return wait_ms(output == OUT_PUMP ? PUMP_MS : ms) ? NULL : ABORTED;
     return NULL;
 }
 

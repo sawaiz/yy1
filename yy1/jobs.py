@@ -9,12 +9,12 @@ from pathlib import Path
 
 from . import boardmap
 from .jobfile import parse
-from .machine import FeederEmpty, MachineError, MarkError, NozzleError, PickFailed, VisionRejected
+from .core import FeederEmpty, MachineError, MarkError, NozzleError, PickFailed, VisionRejected
 from .rack import NozzleProblem
 from .records import Records, as_picked
 from .saved import SavedJobs, title
 from .sim import wrap
-from .store import read_json, write_json
+from .store import LateFile, read_json
 
 FINISHED = ("done", "stopped", "cancelled")
 
@@ -131,6 +131,7 @@ class JobRunner:
         self._lock = threading.Lock()
         self._save_lock = threading.Lock()
         self._warned = set()
+        self._files = {}                      # job id: its LateFile
         last = 0
         for path in sorted(self.folder.glob("*.json") if self.folder else (), key=lambda p: (len(p.stem), p.stem)):
             if not re.fullmatch(r"\d+", path.stem):
@@ -148,17 +149,30 @@ class JobRunner:
             machine.log("job", "job %d is back: %s, %d of %d parts done" % (last, job.name, job.index, len(job.file.placements)))
         self._ids = itertools.count(last + 1)
 
+    def _save_later(self, job):
+        """After a part is placed: the next one is already being picked while this reaches the card.
+
+        Until it has, the card still says that this part is being placed, so after a power cut a person is asked about it.
+        """
+        if self.folder:
+            self._file(job).save_later(job.save())
+
+    def _file(self, job):
+        late = lambda error: self.machine.log("error", "job %d: progress could not be saved: %s" % (job.id, error))
+        if job.id not in self._files:
+            self._files[job.id] = LateFile(self.folder / ("%d.json" % job.id), late)
+        return self._files[job.id]
+
     def _save(self, job):
-        """Keep the job's place on the card. Called before and after every part, so a crash leaves one part in doubt at most."""
+        """Keep the job's place on the card. Has to succeed before a nozzle goes down, so that no part is ever placed twice."""
         if not self.folder:
             return
-        path = self.folder / ("%d.json" % job.id)
         with self._save_lock:
             try:
                 if job.state in FINISHED:
-                    path.unlink(missing_ok=True)
+                    self._file(job).remove()
                 else:
-                    write_json(path, job.save())
+                    self._file(job).save(job.save())
             except OSError as error:
                 message = "Progress could not be saved. Check storage and retry save. " + str(error)
                 self.machine.log("error", message)
@@ -525,7 +539,7 @@ class JobRunner:
                     job.placed.append(part.designator)
                 job.index += 1
                 job.placing = False
-                self._save(job)
+                self._save_later(job)
                 self._watch_stock(job)
             machine.actuate("pump", False)
             self._finish(job, "done", None)

@@ -8,8 +8,8 @@ import re
 import threading
 from pathlib import Path
 
-from .machine import MachineError
-from .store import read_json, write_json
+from .core import MachineError
+from .store import LateFile, read_json
 from .tapes import kind_of
 
 COLUMNS = {"id": ("lcsc #", "lcsc part number", "lcsc", "lcsc#", "id", "sku"), "maker": ("manufacturer", "maker", "brand"),
@@ -96,10 +96,12 @@ class Stock:
         self.path = Path(path) if path else None
         self._lock = threading.RLock()
         self.items = read_json(self.path, {}) if self.path else {}
+        self.log = lambda kind, message: None
+        self.file = LateFile(self.path, lambda error: self.log("error", "the stock count could not be saved: %s" % error)) if self.path else None
 
     def _save(self):
-        if self.path:
-            write_json(self.path, self.items)
+        if self.file:
+            self.file.save(self.items)
 
     def put(self, items, add=False):
         """Enter parts. With `add`, a part already there gets the new count on top; otherwise it is replaced."""
@@ -124,7 +126,8 @@ class Stock:
         with self._lock:
             if item in self.items and count:
                 self.items[item]["qty"] = max(0, self.items[item]["qty"] - count)
-                self._save()
+                if self.file:
+                    self.file.save_later(self.items)
 
     def remove(self, item):
         with self._lock:

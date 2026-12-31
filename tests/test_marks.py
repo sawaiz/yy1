@@ -10,7 +10,7 @@ from yy1.api import create_app
 from yy1.jobfile import parse
 from yy1.jobs import JobRunner
 from yy1.link import LinkError
-from yy1.machine import MachineError, MarkError
+from yy1.core import MachineError, MarkError
 from yy1.marks import fit_board, on_board
 from yy1.sim import wrap
 

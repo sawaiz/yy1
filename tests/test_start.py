@@ -17,7 +17,8 @@ from yy1.display import ScreenService
 from yy1.jobs import JobRunner
 from yy1.link import LinkError, ProbeLink
 from yy1.loading import Loading
-from yy1.machine import Machine, MachineError
+from yy1.core import MachineError
+from yy1.machine import Machine
 from yy1.panel import Panel
 
 KEY = {name: int(number) for number, name in t.MAP["keys"].items()}

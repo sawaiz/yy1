@@ -12,7 +12,7 @@ from yy1.jobfile import parse
 from yy1.jobs import JobRunner
 from yy1.kicad import Library
 from yy1.loading import Loading
-from yy1.machine import MachineError
+from yy1.core import MachineError
 from yy1.marks import on_board
 
 HALO = Path(__file__).parents[1] / "examples" / "halo-90-0v6"

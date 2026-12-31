@@ -24,6 +24,36 @@ See [real machine results](REAL_TESTS.md) for what has run on hardware and
   network changes nothing. *This moves the job runner from the Mac to the Pi. The Zero W is slow for the Python
   service; try it first, and use a Zero 2 W or the C++ version if it is.*
 
+The service and the main board's firmware are installed together. The service refuses any other pair instead of adapting to it.
+
+### Where the machine code is
+
+`Machine` in [`machine.py`](../yy1/machine.py) keeps the safety rules: arming, stopping, the link, homing and plain moves. Each subject has a file of its own:
+
+| File | What it does |
+|---|---|
+| [`core.py`](../yy1/core.py) | The errors, and the rule that one armed operation runs at a time |
+| [`parts.py`](../yy1/parts.py) | Picking, checking with the up-camera, placing, putting back, throwing away |
+| [`feeding.py`](../yy1/feeding.py) | Tape: needle and film peeler |
+| [`board.py`](../yy1/board.py) | Board marks and everything else the down-camera looks at |
+| [`holder.py`](../yy1/holder.py) | Changing nozzles |
+| [`limits.py`](../yy1/limits.py) | Trying speeds, accelerations and currents, and finding lost steps |
+| [`calibration.py`](../yy1/calibration.py) | The strokes for filming vibration |
+
+### What reaches the card, and when
+
+The Pi keeps everything in memory. Saving a file takes its card about 16 to 26 ms, so a job waits for it only where it matters:
+
+| What | When |
+|---|---|
+| "This part is about to be placed" | **Before the nozzle goes down.** Without it a power cut could end in two parts on one place |
+| "It is placed" | In the background, during the next pick. If the power goes first, a person is asked about that part |
+| Counts of parts left | In the background. A power cut can lose the last ones |
+| `log.jsonl`: everything the machine reports | In the background, a second's worth at a time. At 5 MB it becomes `log.old` |
+
+All of it is in `/home/yy1/.config/yy1` on the Pi's own card. The YY1's card slot stays unused: our firmware has no driver for it, every line would have to
+go through the same link as the moves, and the card may still hold NeoDen's job files. The Pi's card has room to spare.
+
 ## Safety
 
 | Layer | State |

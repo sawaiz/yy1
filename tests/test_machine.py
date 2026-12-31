@@ -6,7 +6,8 @@ import pytest
 
 from yy1.config import Config
 from yy1.link import FEATURES, LinkError
-from yy1.machine import Machine, MachineError, NotArmed, PickFailed, VisionRejected
+from yy1.core import MachineError, NotArmed, PickFailed, VisionRejected
+from yy1.machine import Machine
 from yy1.sim import wrap
 
 
@@ -170,7 +171,9 @@ def test_watchdog_stops_when_the_host_goes_quiet(make_rig):
     rig.machine._closing.set()               # kills the heartbeat only
     began = time.monotonic()
     with pytest.raises(MachineError, match="host timeout"):
-        rig.machine.move(364, 0, 100)
+        while True:                           # at full speed one move is over before the second is up
+            rig.machine.move(364, 0)
+            rig.machine.move(0, 368)
     assert time.monotonic() - began < 3
 
 

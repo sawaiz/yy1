@@ -1,4 +1,5 @@
 """Cross-layer checks for the ten operator decisions, using simulated parts only."""
+import json
 import threading
 
 import pytest
@@ -12,9 +13,9 @@ from yy1.jobfile import parse, JobFileError
 from yy1.jobs import JobRunner
 from yy1.kicad import Library
 from yy1.loading import Loading
-from yy1.machine import MachineError
+from yy1.core import MachineError
 from yy1.setup import Setup, RELEASE
-from yy1.store import write_json
+from yy1.store import write_text
 
 
 def test_setup_and_version_gate(make_rig, tmp_path):
@@ -102,13 +103,14 @@ def test_save_failure_at_release(make_rig, tmp_path, monkeypatch, after):
     runner = JobRunner(rig.machine, tmp_path)
     job = runner.load("demo", EXAMPLE)
 
-    def fail(path, data):
+    def fail(path, text):                     # every save ends here, also the late ones
+        data = json.loads(text)
         if data["placing"] or data["index"]:
             if bool(data["index"]) == after:
                 raise OSError("full")
-        write_json(path, data)
+        write_text(path, text)
 
-    monkeypatch.setattr("yy1.jobs.write_json", fail)
+    monkeypatch.setattr("yy1.store.write_text", fail)
     runner.start(job.id)
     assert wait_for(lambda: job.unsaved and not rig.machine.job_owner)
     assert job.problem == "save" and len(rig.world.placed) == int(after)

@@ -7,7 +7,7 @@ import threading
 import time
 
 from .link import SocketPort
-from .machine import MachineError
+from .core import MachineError
 from .setup import RELEASE
 
 

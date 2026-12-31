@@ -84,6 +84,7 @@ The Zero W has one slow core. It is good at small sums and at remembering, and m
 | Warn early: a slot or nozzle that misses more often than before | Tiny | **Yes** |
 | Choose the placing order for the shortest way and fewest nozzle changes | Small, before the job | Yes, once jobs run |
 | Save the job's place, to go on after a Pi restart | Tiny | **Built**, see [JOBS.md](JOBS.md) |
+| Shorter film peeler wait: `peel_s` in `yy1/config.py`, 0.25 s now | None | **Try it on slot 13.** NeoDen doesn't wait at all; 0.25 s over 96 parts is 24 s |
 | Correction map for X and Y | Tiny | After idea 2 |
 | Vibration from an accelerometer | Moderate, not during a job | Yes |
 | Photos from an overview camera | One at a time, between moves | Yes |

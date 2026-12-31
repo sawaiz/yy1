@@ -9,7 +9,7 @@ from yy1.api import create_app
 from yy1.config import Config
 from yy1.jobs import JobRunner
 from yy1.loading import Loading
-from yy1.records import Records, as_picked, trends
+from yy1.records import Records, as_picked, Recent
 
 IDLE = ("done", "paused", "stopped")
 CFG = Config()
@@ -98,7 +98,7 @@ def rows(slot, n=40, nozzle="CN040", x=0.0, y=0.0, miss=0.0, reject=0.0, rng=ran
 
 
 def told(data):
-    return [(t["what"], t["nozzle"], t["slots"]) for t in trends(data, CFG)]
+    return [(t["what"], t["nozzle"], t["slots"]) for t in Recent(data).trends(CFG)]
 
 
 def test_trends():

@@ -19,7 +19,7 @@ from .jobfile import JobFileError
 from .jobs import JobRunner
 from .kicad import Library
 from .loading import Loading
-from .machine import MachineError, NotArmed
+from .core import MachineError, NotArmed
 from .outline import read as read_outline
 from .records import COLUMNS, Records
 from .shapes import look_of

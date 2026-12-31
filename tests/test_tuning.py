@@ -5,7 +5,8 @@ from fastapi.testclient import TestClient
 
 from yy1.api import create_app
 from yy1.config import Config
-from yy1.machine import Machine, MachineError
+from yy1.core import MachineError
+from yy1.machine import Machine
 
 
 

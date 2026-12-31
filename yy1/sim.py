@@ -12,7 +12,7 @@ import threading
 import time
 import zlib
 
-from .link import FEATURES, HEARTBEAT, STOP, Link, LinkError
+from .link import FEATURES, STOP, Link, LinkError
 from .upcam import Rejected
 
 WATCHDOG_S = 1.0
@@ -376,8 +376,8 @@ class SimBoard(Link):
             if letter == "D" and value == self.on["D"]:
                 raise LinkError("needle already " + ("set" if value else "cleared"))
             self.on[letter] = value
-            if letter in "PVWD":
-                self._run(0.15 if letter == "D" else args["Q"] / 1000 if letter in "VW" and "Q" in args else 0.25)
+            if letter in "PVWD" or letter in "LR" and value:
+                self._run(0.15 if letter == "D" else args["Q"] / 1000 if letter in "VWLR" and "Q" in args else 0.25)
         self._contact()
 
     # -- parts

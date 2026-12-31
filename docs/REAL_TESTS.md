@@ -625,3 +625,18 @@ display first, so it shows NeoDen's pages while ours are written. It writes the 
 **Second attempt, after a power cycle:** all ten files written and verified in about four minutes, with NeoDen's pages showing. Service, main board and
 screen all report 0.10. **The live line drawing works:** the HALO-90 appears
 in lines on the Job page, confirmed by the owner. Tapping a part in it, and the other buttons of this set, are not confirmed yet.
+
+## The Pi's own work for each part, 31 December
+
+Timed on the Zero W with a pretend board, so without any movement.
+
+| | Before | Now |
+|---|---|---|
+| Decide between one photo and the full check, with 5000 records | 49 ms | under 0.1 ms |
+| Look for worn nozzles and bad slots, with 5000 records | 115 ms | 13 ms |
+| Save the parts counts, two files | about 50 ms | in the background |
+| Save that a part is placed | about 20 ms | in the background |
+| Save that a part is about to be placed | about 20 ms | the same: the nozzle waits for it on purpose |
+| All sums and 16 commands for a pick and a put back | 7 ms | not changed |
+
+With a full history that is about 0.12 s per part, or 11 s for the 96 parts of a HALO-90. Calculated from these, not timed in a real job.

@@ -12,7 +12,8 @@ from fw import FIRMWARE, H1, H2, OUT, X, YL, Z, Firmware
 from yy1.config import Config
 from yy1.jobs import JobRunner
 from yy1.link import Link
-from yy1.machine import Machine, MachineError
+from yy1.core import MachineError
+from yy1.machine import Machine
 from yy1.setup import RELEASE
 from yy1.sim import SimBoard, SimCamera, SimWorld
 
@@ -70,7 +71,7 @@ def test_whole_job_through_the_firmware(tmp_path, stock_camera):
     machine = Machine(cfg, Twin(fw.link, board), None if stock_camera else SimCamera(board),
                       codes.append)
     try:
-        assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "view", "holder", "checksum", "health", "screen", "back", "guard", "valve", "ask"}
+        assert machine.caps == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "view", "holder", "checksum", "health", "screen", "back", "guard", "valve", "ask", "peel"}
         machine.arm(codes[-1])
         machine.home()
         machine.screen_version = RELEASE  # simulated display, real M115

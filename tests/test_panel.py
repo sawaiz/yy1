@@ -223,7 +223,7 @@ def test_retry_save_while_disarmed(ui, tmp_path, monkeypatch):
         raise OSError("storage full")
 
     with monkeypatch.context() as patch:
-        patch.setattr("yy1.jobs.write_json", full)
+        patch.setattr("yy1.store.write_json", full)
         job = ui.jobs.load("demo.csv", EXAMPLE)
         assert ui.shown("retry") == 5 and ui.page() == "problem"
         assert "saved" in ui.shown("detail1")

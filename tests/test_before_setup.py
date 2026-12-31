@@ -6,7 +6,7 @@ import pytest
 from conftest import EXAMPLE, wait_for
 from yy1 import shake
 from yy1.jobs import JobRunner
-from yy1.machine import MachineError, NotArmed
+from yy1.core import MachineError, NotArmed
 from yy1.setup import RELEASE, Setup
 
 

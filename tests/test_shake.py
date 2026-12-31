@@ -6,7 +6,7 @@ from test_panel import ui  # noqa: F401
 
 from yy1 import shake
 from yy1.api import create_app
-from yy1.machine import MachineError
+from yy1.core import MachineError
 
 
 @pytest.fixture(autouse=True)

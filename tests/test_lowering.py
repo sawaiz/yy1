@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from yy1.api import create_app
-from yy1.machine import MachineError
+from yy1.core import MachineError
 
 
 

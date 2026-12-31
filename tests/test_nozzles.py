@@ -9,7 +9,7 @@ from yy1.config import Config, load
 from yy1.jobfile import JobFileError, parse
 from yy1.jobs import JobRunner
 from yy1.link import LinkError
-from yy1.machine import MachineError, NozzleError
+from yy1.core import MachineError, NozzleError
 from yy1.rack import Rack
 
 FITTED, PLACES = {1: "CN065", 2: "CN400"}, {1: "", 2: "CN100", 3: ""}

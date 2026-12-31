@@ -14,7 +14,8 @@ from conftest import EXAMPLE, wait_for
 from yy1.config import Config
 from yy1.jobs import Job, JobRunner
 from yy1.loading import Loading
-from yy1.machine import Machine, MachineError
+from yy1.core import MachineError
+from yy1.machine import Machine
 from yy1.sim import SimCamera
 
 IDLE = ("done", "paused", "stopped")
@@ -172,7 +173,7 @@ def test_full_card_pauses_a_job(make_rig, tmp_path, monkeypatch):
 
     def full(*a):
         raise OSError(28, "No space left on device")
-    monkeypatch.setattr("yy1.jobs.write_json", full)
+    monkeypatch.setattr("yy1.store.write_json", full)
     job = runner.load("board", EXAMPLE)
     assert job.problem == "save" and not rig.world.placed
     monkeypatch.undo()
@@ -222,3 +223,23 @@ def test_killing_the_real_service(tmp_path):
     finally:
         p.kill()
         p.wait(10)
+
+
+def test_a_finished_part_is_saved_late_and_until_then_in_doubt(make_rig, tmp_path, monkeypatch):
+    """A power cut after a part is down, but before that reached the card, has to end in a question, not a second part."""
+    import json
+    from yy1.jobs import JobRunner
+    rig = make_rig(speed=5000).ready()
+    runner = JobRunner(rig.machine, tmp_path / "jobs")
+    job = runner.load("board", EXAMPLE)
+    seen, real = [], rig.machine.place
+    monkeypatch.setattr(runner, "_save_later", lambda j: None)      # as if the power went before any of them was written
+
+    def place(*a, **k):
+        on_card = json.loads((tmp_path / "jobs" / ("%d.json" % job.id)).read_text())
+        seen.append((on_card["placing"], on_card["index"], job.index))
+        return real(*a, **k)
+    monkeypatch.setattr(rig.machine, "place", place)
+    runner.start(job.id)
+    assert wait_for(lambda: job.state not in ("running", "pausing")) and seen
+    assert all(placing and card == now for placing, card, now in seen)

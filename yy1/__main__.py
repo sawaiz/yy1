@@ -101,6 +101,9 @@ def main():
                       show_code=lambda code: print("ARMING CODE: " + code, flush=True),
                       rack_file=None if args.sim else Path.home() / ".config" / "yy1" / "nozzles.json")
     machine.armed = args.sim_armed
+    if folder:
+        from .store import LateLog
+        machine.on_log = LateLog(folder / "log.jsonl").add
     token, where = get_token()
     agent_token, agent_where = get_token("agent-token", "YY1_AGENT_TOKEN")
     print("Your token: %s\nToken for agents, which cannot arm: %s" % (where, agent_where), flush=True)

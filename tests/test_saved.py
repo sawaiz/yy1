@@ -8,7 +8,7 @@ from test_panel import ui  # noqa: F401
 from yy1.jobs import JobRunner
 from yy1.kicad import Library
 from yy1.loading import Loading
-from yy1.machine import MachineError
+from yy1.core import MachineError
 from yy1.saved import title
 
 POSITIONS = "Ref,Val,Package,PosX,PosY,Rot,Side\nR1,10k,0402,10,10,0,top\nR2,10k,0402,20,10,0,top\n"

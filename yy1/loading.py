@@ -6,9 +6,9 @@ import threading
 from pathlib import Path
 
 from . import tapes
-from .machine import MachineError
+from .core import MachineError
 from .stock import Stock, suits
-from .store import read_json, write_json
+from .store import LateFile, read_json
 
 
 class Loading:
@@ -21,6 +21,8 @@ class Loading:
         self.wanted = []                      # {"part", "footprint", "count", "note"}: to load, whether or not a job needs it yet
         self.tapes = {}                       # "part|footprint": tape details a person gave, for the next reel
         self.ready = lambda slot: True        # whether a slot's position is known
+        self.log = lambda kind, message: None
+        self._file = LateFile(self.path, self._late) if self.path else None
         self.stock = Stock(self.path and self.path.with_name("stock.json"))
         if self.path:
             saved = read_json(self.path, {})
@@ -32,6 +34,7 @@ class Loading:
     def attach(self, machine):
         """Count what the machine takes, and tell it which tray pockets were already empty."""
         machine.used.update({slot: n for slot, n in self.used.items() if slot in self.cfg.feeders})
+        self.log = self.stock.log = machine.log
         machine.on_stock, machine.pitch = self.taken, self.pitch
         machine.shifted, machine.on_shift = self.shifted, self.save
         if machine.setup:
@@ -39,7 +42,17 @@ class Loading:
         if machine.setup and not machine.link.simulated:
             self.ready = machine.setup.slot_ready
 
+    def _late(self, error):
+        self.log("error", "the parts count could not be saved: %s" % error)      # a full card must not stop a job
+
+    def flush(self):
+        """Wait until every count is on the card."""
+        for file in (self._file, self.stock.file):
+            if file:
+                file.flush()
+
     def taken(self, slot, count, used):
+        """The machine took parts. Saved a moment later, so that the head doesn't wait for the card."""
         with self._lock:
             entry = self.loaded.get(slot)
             if entry:
@@ -50,7 +63,8 @@ class Loading:
                 entry["left"] = max(0, entry["left"] - count)
             else:
                 return
-            self._save()
+            if self._file:
+                self._file.save_later(self._data())
 
     def left(self, slot):
         """Parts still in a slot, or None if unknown."""
@@ -82,8 +96,11 @@ class Loading:
             self._save()
 
     def _save(self):
-        if self.path:
-            write_json(self.path, {"slots": self.loaded, "used": self.used, "shifted": sorted(self.shifted), "wanted": self.wanted, "tapes": self.tapes})
+        if self._file:
+            self._file.save(self._data())
+
+    def _data(self):
+        return {"slots": self.loaded, "used": self.used, "shifted": sorted(self.shifted), "wanted": self.wanted, "tapes": self.tapes}
 
     def set(self, slot, part, footprint="", left=None, note=None, tape=None, stock=None):
         """Say what is in a slot. Without a count or note, the old ones stay if the part is the same."""
@@ -210,6 +227,17 @@ class Loading:
 
     def needs(self, job):
         """One entry per slot the job uses, in slot order."""
+        entries = self._counts(job)
+        for entry in entries:
+            there = self.loaded.get(entry["slot"], {})
+            entry["note"] = there.get("note", "") if entry["loaded"] else ""
+            entry["tape"] = tapes.describe(entry["part"], entry["footprint"], entry["note"],
+                                           there.get("tape") if entry["loaded"] else self.known_tape(entry["part"], entry["footprint"]))
+            entry["holds"] = None if entry["loaded"] or not there else {"part": there["part"], "footprint": there["footprint"]}
+        return entries
+
+    def _counts(self, job):
+        """The quick half of `needs`: how many parts each slot still has to give, and has. Asked for after every part."""
         slots = {}
         for i, p in enumerate(job.file.placements if job else ()):
             if p.skip:
@@ -222,19 +250,14 @@ class Loading:
             entry["to_go"] += i >= job.index
             entry["conflict"] |= (p.comment, p.footprint) != (entry["part"], entry["footprint"])
         for entry in slots.values():
-            there = self.loaded.get(entry["slot"], {})
             entry["loaded"] = self.holds(entry["slot"], entry["part"], entry["footprint"])
             entry["left"] = self.left(entry["slot"]) if entry["loaded"] else None
-            entry["note"] = there.get("note", "") if entry["loaded"] else ""
-            entry["tape"] = tapes.describe(entry["part"], entry["footprint"], entry["note"],
-                                           there.get("tape") if entry["loaded"] else self.known_tape(entry["part"], entry["footprint"]))
-            entry["holds"] = None if entry["loaded"] or not there else {"part": there["part"], "footprint": there["footprint"]}
         return [slots[k] for k in sorted(slots)]
 
     def warnings(self, job):
         """Slots that will run out, or nearly, before the job ends. Missed picks use up more than this knows."""
         out = []
-        for n in self.needs(job) if job and job.state not in ("done", "stopped", "cancelled") else ():
+        for n in self._counts(job) if job and job.state not in ("done", "stopped", "cancelled") else ():
             if n["left"] is None or not n["to_go"]:
                 continue
             spare = n["left"] - n["to_go"]

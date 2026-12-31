@@ -289,8 +289,8 @@ do_actuate(const struct words *w)
         const char *error;
         if (!has(w, map[i].letter))
             continue;
-        bool valve = map[i].output == OUT_VAC1 || map[i].output == OUT_VAC2;
-        error = machine_output(map[i].output, get(w, map[i].letter) != 0, valve && !has(w, 'Q') ? VALVE_MS : ms);
+        bool shakes = map[i].output == OUT_VIBRATOR;    /* without a time it runs until it is switched off */
+        error = machine_output(map[i].output, get(w, map[i].letter) != 0, !shakes && !has(w, 'Q') ? VALVE_MS : ms);
         if (error)
             return error;
     }
@@ -658,7 +658,7 @@ execute(char *line)
         case 105: return do_sensor(&w);
         case 114: do_position(); return NULL;
         case 115:
-            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,shapes,view,holder,checksum,health,screen,back,guard,valve,ask RESET:");
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,shapes,view,holder,checksum,health,screen,back,guard,valve,ask,peel RESET:");
             put(hal_reset_cause());
             put("\n");
             return NULL;

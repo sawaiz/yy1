@@ -10,7 +10,7 @@ from yy1.api import create_app
 from yy1.config import Config
 from yy1.import_stock import fill, read
 from yy1.jobs import JobRunner
-from yy1.machine import MachineError
+from yy1.core import MachineError
 from yy1.setup import RELEASE, Setup
 
 FLASH = (Path(__file__).parent.parent / "backup/stock-20261225-114907/yy1-stock-a.bin").read_bytes()

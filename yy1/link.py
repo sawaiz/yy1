@@ -23,7 +23,7 @@ HEARTBEAT = b"\x05"
 
 
 # What our main-board firmware can do. The service needs all of it: the two are installed together.
-FEATURES = frozenset("stop watchdog shaper upcam downcam shapes view holder checksum health screen back guard valve ask".split())
+FEATURES = frozenset("stop watchdog shaper upcam downcam shapes view holder checksum health screen back guard valve ask peel".split())
 
 
 class LinkError(Exception):
