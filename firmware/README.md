@@ -24,6 +24,7 @@ protocol the Pi service uses.
 - A home switch counts only after three equal readings in a row.
 - The last events survive a crash, and `M122` lists them.
 - Both Y motors get every pulse.
+- A move towards a home switch stops if that switch closes more than 3 mm too early: steps were lost, and the frame is near.
 - Nothing moves at power-up. The first `G28` has to be asked for.
 
 After a stop the motors stay powered so the head does not drop, vacuum stays on so a part is not lost,
@@ -46,9 +47,10 @@ A line may end in `*HH`, the exclusive-or of all characters before it. A wrong o
 | `M105 N1` / `N2` | Is a part on the nozzle? |
 | `M114`, `M115`, `M119` | Position, version, raw switch inputs |
 | `M122` | Health: time since start, last reset, screen, pump, valves, nozzle motors, and the last 16 events |
-| `M203`, `M204` | Show or set top speed (mm/min) and acceleration (mm/s²). Lost at reset |
+| `M203`, `M204` | Show or set top speed (mm/min, up to 45000 on X and Y) and acceleration (mm/s², up to 30000). Z, I and J are in motor degrees. Lost at reset |
+| `M836` | Longest step interrupt since start, in ns. At 120,000 steps a second there are 8300 |
 | `M593 X Y D` | Input shaping: frequency per axis in Hz (5 to 200, 0 = off) and damping (0 to 0.5). Lost at reset |
-| `M906 X Y Z E` | Show or set motor current in percent, E for both nozzle motors. 30 to NeoDen's highest (X85 Y90 Z85 E70). Starts at 85, 90, 85, 55. Lost at reset |
+| `M906 X Y Z E` | Show or set motor current in percent, E for both nozzle motors. 30 to 100. Above NeoDen's highest (X85 Y90 Z85 E70) for short tests only: nothing measures how hot a motor or its driver gets. Starts at 85, 90, 85, 55. Lost at reset |
 | `M810 A S` | Turn one motor by up to 160 steps. A: 0 X, 1 Y left, 2 Y right, 3 Z, 4 and 5 nozzles |
 | `M820 S W` | One look by the stock up-camera. S: threshold 1 to 255. W: 1 wide, 0 close. Replies `X Y W H A` in camera counts, or `NONE`, `GARBLED`, `RESTARTED` |
 | `M821` | Up-camera light off, the head's back on |

@@ -61,6 +61,8 @@ class Config:
     park: tuple = (0.0, 360.0)    # where the head waits after homing: at the back, clear of the board
     z_max: float = 20.3
     fastest: tuple = (15000.0, 15000.0)   # mm/min for X and Y at 100 %: our firmware's cap. NeoDen: 17800 and 11900
+    accel: tuple = (1500.0, 800.0)        # mm/s2 for X and Y
+    turning: tuple = (351.5, 1125.0)      # nozzles: degrees/s and degrees/s2
     homing: tuple = (10000.0, 4000.0)     # the firmware's own limits; homing runs at the switches with them
     feed_turn: float = 3000.0     # degrees/min, turning a nozzle on the spot
     feed_z: float = 1500.0        # mm/min near contact

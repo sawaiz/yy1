@@ -48,15 +48,15 @@ static const char *const ABORTED = "stopped";   /* the protocol names the real c
  * Motor current, in percent of the pin's full voltage. It starts at the most
  * NeoDen's firmware uses for moves (its fastest setting, stock 0x800b910).
  * 100 % would be 1.8 times that for the nozzle motors, which sit in the head.
+ * M906 may go there for tests; nothing here can feel how hot a motor gets.
  */
 static uint8_t current[POWER_GROUPS] = { [PWR_X] = 85, [PWR_Y] = 90, [PWR_Z] = 85, [PWR_H] = 55 };
-static const uint8_t most_current[POWER_GROUPS] = { [PWR_X] = 85, [PWR_Y] = 90, [PWR_Z] = 85, [PWR_H] = 70 };
 static bool group_on[POWER_GROUPS];
 
 bool
 machine_current(int group, unsigned percent, unsigned *now)
 {
-    if (percent && (percent < 30 || percent > most_current[group]))
+    if (percent && (percent < 30 || percent > 100))
         return false;
     if (percent) {
         current[group] = (uint8_t)percent;
@@ -281,7 +281,8 @@ machine_move(const struct move *m)
         "X out of range", "Y out of range", "Z out of range", "I out of range", "J out of range" };
     int32_t delta[AXES] = { 0 }, z = 0, most = 0;
     float feed = m->feed > 0 ? m->feed : DEFAULT_FEED;
-    float rate = 12500;
+    float rate = 1e9f;                          /* turning alone: the motor's own limit */
+    bool arrived;
     float dx, dy, length;
 
     if (!machine_homed)
@@ -331,8 +332,14 @@ machine_move(const struct move *m)
         rate = (float)most * feed / 60.0f / length;
     if (m->set[A_I] || m->set[A_J])
         hold(HOLD_MOVED, 0);
-    if (!motion_run(delta, rate, -1, false))
+    motion_guard = true;
+    arrived = motion_run(delta, rate, -1, false);
+    motion_guard = false;
+    if (!arrived) {
+        if (motion_aborted == ABORT_LOST)
+            machine_homed = false;
         return ABORTED;
+    }
     /* Z last, once the head has arrived. */
     if (z && !travel(A_Z, z, feed / 60.0f * Z_STEPS_PER_MM, -1, false))
         return ABORTED;

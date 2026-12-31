@@ -192,3 +192,15 @@ one-move-at-a-time design is simple for that reason, so 4 comes after a whole jo
 2. Learn camera settings per part (4). The job's place and each part's measurements are [saved already](JOBS.md)
 3. Rough current, speed and acceleration limits, then the movement calibration, then the final acceleration (6, 3)
 4. Two parts per trip and shorter routes; overlapping moves after a whole job has run (7)
+
+### Finding the limits
+
+The caps were lifted on 31 December: X and Y up to 750 mm/s and 30000 mm/s2, current up to 100 %. Nothing uses that by itself. `POST /api/tune` sets an axis until the
+service restarts, and `POST /api/tune/try` tries it:
+
+1. It finds where the home switches close, to 0.01 mm. Y has one on each side, so both motors are checked.
+2. Fast away from the switch, slowly back, and the switches again. Then slowly away, fast back, and again. A stall in either direction is found while the way back is slow.
+3. Then back and forth at full speed, and once more.
+
+More than 0.06 mm off counts as lost steps: the axis goes back to its old speed and the YY1 has to home. **If only one Y motor stalls, the gantry twists.** Homing refuses
+when its sides differ by over 3 mm, and a person has to straighten it with the motors off. So raise Y in small steps.

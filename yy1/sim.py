@@ -46,6 +46,7 @@ class SimWorld:
         self.held = {1: None, 2: None}
         self.placed, self.wasted, self.dropped, self.crashes = [], [], [], []
         self.returned = []            # put back in a tray
+        self.lost = {}                # mm by home switch: how much further away the head is than the counts say
         self.z_lost = 0               # motor steps the height motor has lost
         self.fail_picks = 0           # injected faults
         self.fail_vision = 0
@@ -152,7 +153,9 @@ class SimBoard(Link):
         """The height switch is closed within 50 motor steps of level."""
         z = self.pos["Z"]
         steps = math.copysign(math.acos(1 - min(abs(z), 20) / 15.3) * 6400 / math.pi, z) + self.world.z_lost
-        return ["ok X:0 YL:0 YR:0 Z:%d NEEDLE:0 S1:0 S2:0" % (-150 <= round(steps) < 50)]
+        far = {"X": self.pos["X"], "YL": self.world.cfg.y_max - self.pos["Y"], "YR": self.world.cfg.y_max - self.pos["Y"]}
+        shut = tuple(round(far[n] + self.world.lost.get(n, 0), 4) <= 1 for n in ("X", "YL", "YR"))
+        return ["ok X:%d YL:%d YR:%d Z:%d NEEDLE:0 S1:0 S2:0" % (*shut, -150 <= round(steps) < 50)]
 
     def _off(self, _):
         self.homed = False

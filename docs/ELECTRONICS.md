@@ -58,7 +58,7 @@ The higher the share, the stronger and hotter the motor. What 100 % is in amps c
 | **Ours before 0.7** | **100 %** | **100 %** | **100 %** | **100 %** |
 | **Ours from 0.7** | 55 % | 85 % | 85 % | 90 % |
 
-NeoDen raises the nozzles to 70 % for a third of a second in one routine. Ours never goes above NeoDen's highest value for each motor.
+NeoDen raises the nozzles to 70 % for a third of a second in one routine. Ours starts at NeoDen's highest value for moves; `M906` can go to 100 % for tests.
 
 Before this, a nozzle motor got 1.8 times its stock current, which is about 3.3 times the heat. The community firmware does the same, and
 that may be why its author warns that the nozzle motors overheat the head. Our earlier [tests on the real machine](REAL_TESTS.md) also ran

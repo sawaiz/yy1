@@ -3,7 +3,7 @@
 #include "hal.h"
 
 #define DIR_SETUP_TICKS (TIMER_HZ / 50000)          /* 20 us from direction to first step */
-#define MIN_TICKS       (TIMER_HZ / 60000)
+#define MIN_TICKS       (TIMER_HZ / 120000)         /* 750 mm/s on X and Y */
 
 #define CAM_RADIUS_MM   15.3f                       /* fits NeoDen's height table to 0.004 mm */
 #define CAM_STEPS_REV   12800
@@ -12,11 +12,14 @@
 #define PI_F            3.14159265f
 
 #define MAX_SKEW_STEPS  480                         /* 3 mm between the Y sides while homing */
+#define GUARD_STEPS     640                         /* 4 mm: a home switch closes at 1 mm */
+#define GUARD_LOOKS     16                          /* 0.1 mm of steps in a row, so that noise does not count */
 #define MAX_COPIES      4
 #define MAX_PIECES      (4 * MAX_COPIES)
 
 volatile int32_t axis_steps[AXES];
 volatile uint8_t motion_aborted;
+bool motion_guard;
 
 /* Cautious defaults; M203 and M204 change them until the next reset. */
 struct limits axis_limits[AXES] = {
@@ -40,7 +43,8 @@ static struct {
     int32_t total, done;
     float start2, accel2, rate2;                    /* squared speeds, 2 x acceleration */
     int until, jog_motor;
-    bool level, shaped;
+    bool level, shaped, guard_x, guard_y;
+    unsigned early;                                 /* looks in a row at a switch that closed too soon */
     unsigned held;                                  /* Y motors that reached their switch */
     int32_t skew;
     volatile bool hit, running;
@@ -238,6 +242,21 @@ motion_isr(void)
         mv.running = false;
         return;
     }
+    /*
+     * Going home with counts that say there is far to go: a closed switch
+     * means that steps were lost on the way out, and the frame is near.
+     */
+    if (mv.guard_x || mv.guard_y) {
+        if ((mv.guard_x && axis_steps[A_X] > GUARD_STEPS && hal_in(IN_HOME_X))
+            || (mv.guard_y && axis_steps[A_Y] > GUARD_STEPS && (hal_in(IN_HOME_YL) || hal_in(IN_HOME_YR)))) {
+            if (++mv.early >= GUARD_LOOKS) {
+                motion_abort(ABORT_LOST);
+                return;
+            }
+        } else {
+            mv.early = 0;
+        }
+    }
     if (mv.until >= 0 && steady(mv.until, mv.level)) {
         hal_timer_stop();
         mv.hit = true;
@@ -359,6 +378,9 @@ motion_run(const int32_t delta[AXES], float rate, int until, bool level)
     mv.until = until;
     mv.level = level;
     mv.jog_motor = -1;
+    mv.early = 0;
+    mv.guard_x = motion_guard && until < 0 && delta[A_X] < 0;
+    mv.guard_y = motion_guard && until < 0 && delta[A_Y] < 0;
     mv.shaped = until == -1 && mv.total
         && ((mv.delta[A_X] && axis_shaper[A_X].hz > 0) || (mv.delta[A_Y] && axis_shaper[A_Y].hz > 0));
     if (mv.shaped)
@@ -387,6 +409,7 @@ motion_jog(int motor, int32_t steps)
     mv.accel2 = 0;
     mv.until = -1;
     mv.jog_motor = motor;
+    mv.guard_x = mv.guard_y = false;
     mv.shaped = false;
     return run();
 }

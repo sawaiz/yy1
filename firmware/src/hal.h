@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #define TIMER_HZ 84000000u      /* step timer ticks per second */
+unsigned hal_step_ns(void);             /* longest step interrupt since start, in nanoseconds */
 
 enum { M_X, M_YL, M_YR, M_Z, M_H1, M_H2, MOTORS };
 enum { OUT_PUMP, OUT_VAC1, OUT_VAC2, OUT_NEEDLE, OUT_PEEL_L, OUT_PEEL_R, OUT_VIBRATOR, OUTPUTS };

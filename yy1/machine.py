@@ -158,6 +158,9 @@ class Machine:
         self.actuators = dict.fromkeys(ACTUATORS, False)
         self.held = {1: None, 2: None}
         self.used = collections.Counter()     # parts taken per tray feeder
+        self.motion = self._usual_motion()    # axis: [top speed, acceleration], mm/s or degrees/s
+        self._tuned = False                   # have the board's accelerations been changed since it started?
+        self.edges = {}                       # where the home switches closed after homing, in mm from zero
         self.lowering = {"speed": cfg.lower_speed, "accel": cfg.lower_accel}
         self.z_edge = None                    # motor steps from level to the height switch's edge, since homing
         self.pitch = lambda slot: None        # mm between the parts on the tape in a slot, if someone said
@@ -491,7 +494,7 @@ class Machine:
         self._level()
         way = abs(x - self.position["X"]), abs(y - self.position["Y"])
         length = math.hypot(*way)
-        feed = min(top * length / w for top, w in zip(self.cfg.fastest, way) if w > 1e-6) if length > 1e-3 else self.cfg.feed_turn
+        feed = min(top * length / w for top, w in zip((60 * self.motion["X"][0], 60 * self.motion["Y"][0]), way) if w > 1e-6) if length > 1e-3 else self.cfg.feed_turn
         self._go(feed * self._speed(speed), X=x, Y=y, **turn)
 
     def _nozzle_to(self, nozzle, x, y, speed=100, angle=None):
@@ -564,7 +567,8 @@ class Machine:
         if self.rack and self.rack.moving:
             with nozzle_errors():
                 self.rack.require_known()
-        self._top_speed(self.cfg.homing)
+        self._limits({"X": [self.cfg.homing[0] / 60, 1500.0], "Y": [self.cfg.homing[1] / 60, 800.0]})
+        self.edges = {}
         self._z_limits(94, 300)
         self.z_edge = None
         self.board_marks = None               # two homings differ by up to 0.08 mm
@@ -572,22 +576,189 @@ class Machine:
         self._send("G28 B1" if at_back else "G28", timeout=120)
         self.position = {**dict.fromkeys("XYZIJ", 0.0), "Y": self.cfg.y_max if at_back else 0.0}
         self.homed = True
-        self._top_speed(self.cfg.fastest)
+        self._limits(self.motion)
         self._z_limits(**self.lowering)
         self._travel(*self.cfg.park)
         self.log("home", "homed, head parked at the back")
         return self.status()
 
-    def _top_speed(self, limits):
-        if "shaper" in self.caps:             # our firmware; others have their own limits
-            self._send("M203 X%.0f Y%.0f" % tuple(limits))
+    def _usual_motion(self):
+        cfg = self.cfg
+        return {"X": [cfg.fastest[0] / 60, cfg.accel[0]], "Y": [cfg.fastest[1] / 60, cfg.accel[1]], "I": list(cfg.turning), "J": list(cfg.turning)}
+
+    def _limits(self, motion):
+        if "shaper" not in self.caps:         # not our firmware: it has its own limits
+            return
+        self._send("M203 X%.0f Y%.0f" % (motion["X"][0] * 60, motion["Y"][0] * 60))
+        usual = {"X": [0, 1500], "Y": [0, 800], "I": [351.5, 1125], "J": [351.5, 1125]}
+        if self._tuned or any(motion[a][1] != usual[a][1] for a in motion) or any(motion.get(a, usual[a]) != usual[a] for a in "IJ"):
+            self._tuned = True
+            both = {**usual, **motion}
+            self._send("M204 " + " ".join("%s%.0f" % (a, both[a][1]) for a in "XYIJ"))
+            self._send("M203 " + " ".join("%s%.0f" % (a, both[a][0] * 60) for a in "IJ"))
+
+    # -- finding the limits. Stop, arming and the ends of travel stay as they are.
+    def _need_guard(self):
+        if "guard" not in self.caps:
+            raise MachineError("this needs newer main-board firmware, which stops when a home switch closes too early")
+
+    @operation
+    def set_motion(self, axis, speed, accel):
+        """Top speed and acceleration of X or Y in mm, or of a nozzle's turning (I, J) in degrees, until the service restarts."""
+        self._need_guard()
+        finite(speed=speed, accel=accel)
+        if axis not in self.motion:
+            raise MachineError("axis must be X, Y, I or J")
+        top, most = (750, 30000) if axis in "XY" else (2800, 60000)
+        if not (10 <= speed <= top and 100 <= accel <= most):
+            raise MachineError("%s takes 10 to %d per second and 100 to %d per second squared" % (axis, top, most))
+        self.motion = {**self.motion, axis: [float(speed), float(accel)]}
+        self._limits(self.motion)
+        return dict(self.motion)
+
+    @operation
+    def set_current(self, axis, percent):
+        """Motor current: X, Y, Z, or E for both nozzle motors, 30 to 100 percent. Forgotten when the main board restarts."""
+        finite(percent=percent)
+        if axis not in ("X", "Y", "Z", "E") or not 30 <= percent <= 100:
+            raise MachineError("current is X, Y, Z or E, 30 to 100 percent")
+        reply = self._send("M906 %s%d" % (axis, percent))
+        self.log("speed", "motor current %s: %d %%" % (axis, percent))
+        return {"reply": reply}
+
+    @operation
+    def set_shaper(self, x=0.0, y=0.0, damping=0.1):
+        """Input shaping: the frequencies to cancel, in Hz. 0 switches an axis off."""
+        finite(x=x, y=y, damping=damping)
+        return {"reply": self._send("M593 X%.2f Y%.2f D%.3f" % (x, y, damping))}
+
+    @contextlib.contextmanager
+    def _gently(self):
+        """Moves inside run at a speed that has never lost a step."""
+        was, self.motion = self.motion, {**self.motion, "X": [100.0, 800.0], "Y": [66.0, 800.0]}
+        self._limits(self.motion)
+        try:
+            yield
+        finally:
+            self.motion = was
+            if self.homed:
+                self._limits(was)
+
+    def _away(self, axis, distance):
+        """To a distance from an axis's home switch end; the other axis stays."""
+        self._travel(*((distance, self.position["Y"]) if axis == "X" else (self.position["X"], self.cfg.y_max - distance)))
+
+    def _find_edges(self, axis):
+        """Where this axis's home switches close, always coming from the open side. Y has one on each side of the gantry."""
+        names = ("X",) if axis == "X" else ("YL", "YR")
+
+        def closed(distance):
+            self._go(600, **({"X": distance} if axis == "X" else {"Y": self.cfg.y_max - distance}))
+            for line in self._send("M119"):
+                found = dict(re.findall(r"\b(X|YL|YR):([01])", line))
+                if found:
+                    return {n for n in names if found[n] == "1"}
+            raise MachineError("no reading from the home switches")
+
+        self._away(axis, 5)
+        if closed(2.0):
+            return {}
+        near = next((n / 10 for n in range(19, -1, -1) if closed(n / 10)), None)
+        if near is None:
+            return {}
+        closed(near + .3)
+        found = {}
+        for n in range(round(near * 100) + 12, -1, -1):
+            for name in closed(n / 100):
+                found.setdefault(name, n / 100)
+            if len(found) == len(names):
+                return found
+        return {}
+
+    def _check_edges(self, axis, step):
+        """Compare the home switches with where they were after homing. Raises if an axis lost steps."""
+        found = self._find_edges(axis)
+        if axis not in self.edges:
+            if not found:
+                self.homed = False
+                raise MachineError("the %s home switch isn't where it should be: home again" % axis)
+            self.edges[axis] = found
+        off = {n: round(found[n] - self.edges[axis][n], 3) for n in found}
+        if not found or any(abs(v) > .06 for v in off.values()):
+            self.homed = False
+            raise MachineError("%s lost steps %s: %s" % (axis, step, ", ".join("%s %+.2f mm" % i for i in off.items()) or "more than 1 mm"))
+        return off
+
+    @operation
+    def check_edges(self, axis):
+        if axis not in ("X", "Y"):
+            raise MachineError("axis must be X or Y")
+        with self._gently():
+            return self._check_edges(axis, "since homing")
+
+    @operation
+    def try_axis(self, axis, stroke=300.0, repeats=2):
+        """Find out whether an axis keeps its place at the speed and acceleration it is set to.
+
+        Each direction is tried on its own, with the way back slow, so that a stalled motor can't send the head into the frame.
+        """
+        self._need_guard()
+        finite(stroke=stroke)
+        if axis not in ("X", "Y") or not 10 <= stroke <= 325 or type(repeats) is not int or not 0 <= repeats <= 10:
+            raise MachineError("axis X or Y, stroke 10 to 325 mm, 0 to 10 repeats")
+        near, far, seconds = 15, 15 + stroke, []
+
+        def fast(distance):
+            begin = time.monotonic()
+            self._away(axis, distance)
+            seconds.append(round(time.monotonic() - begin, 3))
+
+        try:
+            with self._gently():
+                self._check_edges(axis, "before the trial")
+                self._away(axis, near)
+            fast(far)
+            with self._gently():
+                off = self._check_edges(axis, "going away from the switch")
+                self._away(axis, far)
+            fast(near)
+            with self._gently():
+                off = self._check_edges(axis, "going towards the switch")
+                self._away(axis, near)
+            for _ in range(repeats):
+                fast(far)
+                fast(near)
+            if repeats:
+                with self._gently():
+                    off = self._check_edges(axis, "going back and forth")
+        except MachineError:
+            failed, self.motion = self.motion[axis], {**self.motion, axis: self._usual_motion()[axis]}
+            self.log("speed", "%s failed at %g mm/s, %g mm/s2" % (axis, *failed))
+            raise
+        self.log("speed", "%s held at %g mm/s, %g mm/s2" % (axis, *self.motion[axis]))
+        return {"axis": axis, "speed": self.motion[axis][0], "accel": self.motion[axis][1], "seconds": seconds, "off": off}
+
+    @operation
+    def try_turning(self, nozzle, repeats=5):
+        """Turn a nozzle back and forth, ending where it began. Only a held part under the up-camera shows whether it kept its angle."""
+        self._need_guard()
+        self._check_nozzle(nozzle)
+        if type(repeats) is not int or not 1 <= repeats <= 20:
+            raise MachineError("1 to 20 repeats")
+        axis, begin = self._turn_axis(nozzle), time.monotonic()
+        for _ in range(repeats):
+            self._go(self.cfg.feed_turn, **{axis: 170})
+            self._go(self.cfg.feed_turn, **{axis: -170})
+        self._go(self.cfg.feed_turn, **{axis: 0})
+        return {"seconds": round(time.monotonic() - begin, 3)}
 
     @operation
     def set_lowering(self, speed, accel=300.0):
         """How fast nozzles go up and down away from contact, in mm/s and mm/s2, until the service restarts."""
         finite(speed=speed, accel=accel)
-        if not (25 <= speed <= 150 and 300 <= accel <= 1200):
-            raise MachineError("lowering takes 25 to 150 mm/s and 300 to 1200 mm/s2")
+        top, most = (700, 16000) if "guard" in self.caps else (150, 1200)      # what the board takes
+        if not (25 <= speed <= top and 300 <= accel <= most):
+            raise MachineError("lowering takes 25 to %d mm/s and 300 to %d mm/s2" % (top, most))
         if "shaper" not in self.caps:
             raise MachineError("this needs our own main-board firmware")
         self._level()

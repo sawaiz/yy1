@@ -41,11 +41,13 @@ class Screen:
 
 
 class Firmware:
-    def __init__(self, tmp_path, speed=200, start="8000,8000,0", fault=None, camera=None, screen=False, abandon=None, marks=()):
+    def __init__(self, tmp_path, speed=200, start="8000,8000,0", fault=None, camera=None, screen=False, abandon=None, marks=(), stall=None):
         self.trace_path = tmp_path / "trace.bin"
         args = [str(HOST), "--speed", str(speed), "--trace", str(self.trace_path), "--start", start]
         if fault:
             args += ["--fault", fault]
+        if stall:
+            args += ["--stall", stall]
         if camera:
             args += ["--camera", camera]
         if marks:

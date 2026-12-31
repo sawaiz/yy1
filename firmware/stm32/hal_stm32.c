@@ -201,14 +201,22 @@ hal_timer_stop(void)
 }
 #endif
 
+static volatile uint32_t step_cycles;
+
 static void
 tim2_handler(void)
 {
     if (!(TIM2(0x10) & 1))
         return;
     TIM2(0x10) = 0;
+    uint32_t begin = REG(0xE0001004u);              /* the core's cycle counter */
     motion_isr();
+    begin = REG(0xE0001004u) - begin;
+    if (begin > step_cycles)
+        step_cycles = begin;
 }
+
+unsigned hal_step_ns(void) { return (unsigned)(step_cycles * 125 / 21); }        /* 168 MHz */
 
 /* ---- time, serial, the rest ---- */
 
@@ -498,6 +506,8 @@ hal_init(void)
     TIM2(0x14) = 1;                             /* load the prescaler */
     TIM2(0x10) = 0;
 
+    REG(0xE000EDFCu) |= 1u << 24;               /* cycle counter on */
+    REG(0xE0001000u) |= 1;
     NVIC_IPR(TIM2_IRQ) = 0x10;
     NVIC_IPR(USART1_IRQ) = 0x20;
     NVIC_IPR(USART2_IRQ) = 0x20;

@@ -345,8 +345,8 @@ static const char *
 do_tune(const struct words *w, bool accel)
 {
     static const float unit[AXES] = { 160, 160, 12800 / 360.0f, 12800 / 360.0f, 12800 / 360.0f };
-    static const float top_rate[AXES] = { 15000, 15000, 36000, 36000, 36000 };
-    static const float top_accel[AXES] = { 5000, 5000, 5000, 5000, 5000 };
+    static const float top_rate[AXES] = { 45000, 45000, 168000, 168000, 168000 };
+    static const float top_accel[AXES] = { 30000, 30000, 60000, 60000, 60000 };
 
     if (!only(w, "XYZIJ"))
         return "bad gcode";
@@ -415,7 +415,7 @@ do_current(const struct words *w)
             && machine_current(group[i], (unsigned)get(w, name[i]), &now))) {
             while (i--)
                 machine_current(group[i], was[i], &now);
-            return "current must be 30 to NeoDen's highest: X85 Y90 Z85 E70";
+            return "current must be 30 to 100";
         }
     put("ok");
     for (int i = 0; i < 4; i++) {
@@ -628,7 +628,7 @@ execute(char *line)
     if (code == 0)
         return NULL;                            /* blank line or comment */
     journal_doing(code, n);
-    only_asked = code == 'M' && (n == 105 || n == 114 || n == 115 || n == 119 || n == 122 || n == 850 || n == 851);
+    only_asked = code == 'M' && (n == 105 || n == 114 || n == 115 || n == 119 || n == 122 || n == 836 || n == 850 || n == 851);
     if (code == 'G' && (n == 0 || n == 1))
         return do_move(&w, n == 1);
     if (code == 'G' && n == 28)
@@ -639,11 +639,16 @@ execute(char *line)
         case 105: return do_sensor(&w);
         case 114: do_position(); return NULL;
         case 115:
-            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,shapes,view,holder,checksum,health,screen,back RESET:");
+            put("ok FIRMWARE:yy1fw-" FW_VERSION " CAPS:stop,watchdog,shaper,upcam,downcam,shapes,view,holder,checksum,health,screen,back,guard RESET:");
             put(hal_reset_cause());
             put("\n");
             return NULL;
         case 119: do_inputs(); return NULL;
+        case 836:                               /* longest step interrupt so far */
+            put("ok NS:");
+            put_int((int32_t)hal_step_ns());
+            put("\n");
+            return NULL;
         case 122: do_health(); return NULL;
         case 203: return do_tune(&w, false);
         case 204: return do_tune(&w, true);
@@ -744,8 +749,11 @@ proto_poll(void)
         motion_aborted = ABORT_NONE;
     hal_unlock(lock);
 
+    if (cause == ABORT_LOST)
+        journal_note(EV_STOP, 2);
     if (cause)
-        error = cause == ABORT_TIMEOUT ? "host timeout" : "stopped";
+        error = cause == ABORT_TIMEOUT ? "host timeout"
+            : cause == ABORT_LOST ? "home switch closed too early: steps were lost" : "stopped";
     if (error) {
         put("error: ");
         put(error);

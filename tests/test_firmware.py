@@ -421,7 +421,7 @@ def test_jog_moves_one_motor_and_forgets_home(fw):
 
 def test_reports(fw):
     f = fw()
-    assert f.link.capabilities() == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "view", "holder", "checksum", "health", "screen", "back"}
+    assert f.link.capabilities() == {"stop", "watchdog", "shaper", "upcam", "downcam", "shapes", "view", "holder", "checksum", "health", "screen", "back", "guard"}
     assert f.values("M203")["Y"] == 4000
     f("M203 Y5000")
     assert f.values("M203")["Y"] == pytest.approx(5000, abs=0.1)
@@ -494,10 +494,11 @@ def test_the_shake_pattern_is_accepted_and_stays_inside(fw):
 def test_motor_current(fw):
     f = fw()
     assert f.values("M906") == {"X": 85, "Y": 90, "Z": 85, "E": 55}        # NeoDen's fastest setting
-    fails(f, "M906 X60 E71", "current must be")                            # more than NeoDen ever uses
+    fails(f, "M906 X60 E101", "current must be")
     fails(f, "M906 Y29", "current must be")
     assert f.values("M906")["X"] == 85                                     # a refused line changes nothing
     assert f.values("M906 X60 E40") == {"X": 60, "Y": 90, "Z": 85, "E": 40}
+    assert f.values("M906 E100")["E"] == 100                               # for tests, further than NeoDen
 
 
 def test_full_speed_moves_arrive_and_homing_keeps_its_own_speed(fw):
@@ -512,3 +513,40 @@ def test_full_speed_moves_arrive_and_homing_keeps_its_own_speed(fw):
     f("M203 X10000 Y4000")
     f("G28", 120)
     assert f.values("M203")["Y"] == pytest.approx(4000, abs=.1)
+
+
+@pytest.mark.parametrize("stall,out,back", [
+    ("0,1,60000", "G0 X330", "G0 X15 F3000"),            # X slips on the way out
+    ("1,1,60000", "G0 Y38", "G0 Y353 F3000"),            # one side of the gantry slips on the way out
+])
+def test_lost_steps_on_the_way_out_stop_the_way_back(fw, stall, out, back):
+    """The home switch closes while the counts say there is far to go."""
+    f = fw(speed=500, stall=stall)
+    f("G28 B1", 120)
+    f("G0 X15 Y353")
+    f("M203 X30000 Y30000")
+    f("M204 X6000 Y6000")
+    f(out + " F30000")
+    fails(f, back, "steps were lost")
+    fails(f, "G0 X50 Y300", "not homed")
+    f("M203 X10000 Y4000")
+    if stall.startswith("1"):
+        fails(f, "G28 B1", "disagree")                   # the gantry is twisted, so a person has to look
+        return
+    f("G28 B1", 120)
+    f("G0 X330 Y38 F3000")
+    f("G0 X0 Y368 F3000")                                # and right up to the switches is still allowed
+
+
+def test_high_speeds_arrive_exactly(fw):
+    f = fw(speed=500)
+    f("G28 B1", 120)
+    f("M203 X36000 Y36000 I160000 J160000")
+    f("M204 X20000 Y20000 I50000 J50000")
+    for hz in (0, 40):
+        f("M593 X%d Y%d" % (hz, hz))
+        for x, y, j in ((350, 10, 170), (10, 350, -170), (200, 200, 0)):
+            f("G0 X%d Y%d J%d F60000" % (x, y, j))
+            at = f.values("M114")
+            assert at["X"] == pytest.approx(x, abs=.01) and at["Y"] == pytest.approx(y, abs=.01) and at["J"] == pytest.approx(j, abs=.03)
+    assert f.values("M836")["NS"] > 0

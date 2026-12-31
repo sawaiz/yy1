@@ -190,6 +190,34 @@ class Lowering(BaseModel):
     accel: float = 300.0
 
 
+class Tune(BaseModel):
+    axis: Literal["X", "Y", "I", "J"]
+    speed: float
+    accel: float
+
+
+class Current(BaseModel):
+    axis: Literal["X", "Y", "Z", "E"]
+    percent: float
+
+
+class Shaper(BaseModel):
+    x: float = 0
+    y: float = 0
+    damping: float = 0.1
+
+
+class TryAxis(BaseModel):
+    axis: Literal["X", "Y"]
+    stroke: float = 300
+    repeats: int = 2
+
+
+class TryTurning(BaseModel):
+    nozzle: int
+    repeats: int = 5
+
+
 class TryLowering(BaseModel):
     slot: int
     nozzle: int
@@ -720,6 +748,26 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/look_up")
     def look_up(b: LookUp):
         return machine.look_up(b.nozzle, b.thresholds, b.wide, b.turn, b.off_x, b.off_y, b.pause)
+
+    @app.post("/api/tune")
+    def tune(b: Tune):
+        return machine.set_motion(b.axis, b.speed, b.accel)
+
+    @app.post("/api/tune/current")
+    def tune_current(b: Current):
+        return machine.set_current(b.axis, b.percent)
+
+    @app.post("/api/tune/shaper")
+    def tune_shaper(b: Shaper):
+        return machine.set_shaper(b.x, b.y, b.damping)
+
+    @app.post("/api/tune/try")
+    def try_axis(b: TryAxis):
+        return machine.try_axis(b.axis, b.stroke, b.repeats)
+
+    @app.post("/api/tune/turning")
+    def try_turning(b: TryTurning):
+        return machine.try_turning(b.nozzle, b.repeats)
 
     @app.post("/api/lowering")
     def lowering(b: Lowering):

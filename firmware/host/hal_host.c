@@ -76,12 +76,22 @@ group(int motor)
     return g[motor];
 }
 
+static uint64_t stepped[MOTORS], stall_gap;    /* --stall MOTOR,LEVEL,STEPS_PER_S */
+static int stall_motor = -1, stall_level;
+unsigned hal_step_ns(void) { return 3000; }
+
 void
 hal_step(unsigned mask)
 {
     note(T_STEP, (int)mask, 0);
     for (int m = 0; m < MOTORS; m++) {
         bool away = m == M_YR ? !level[m] : level[m];
+        if (mask >> m & 1) {
+            uint64_t gap = now - stepped[m];
+            stepped[m] = now;
+            if (m == stall_motor && level[m] == stall_level && gap < stall_gap)
+                continue;                       /* too fast: the motor does not follow */
+        }
         if (mask >> m & 1 && vref[group(m)] && enabled[group(m)])
             at[m] += away ? 1 : -1;
     }
@@ -476,6 +486,11 @@ main(int argc, char **argv)
             trace = fopen(argv[i + 1], "wb");
         } else if (!strcmp(argv[i], "--fault")) {
             fault = argv[i + 1];
+        } else if (!strcmp(argv[i], "--stall")) {
+            double most;
+            if (sscanf(argv[i + 1], "%d,%d,%lf", &stall_motor, &stall_level, &most) != 3)
+                return 2;
+            stall_gap = (uint64_t)(TIMER_HZ / most);
         } else if (!strcmp(argv[i], "--camera")) {
             camera = argv[i + 1];
         } else if (!strcmp(argv[i], "--marks")) {

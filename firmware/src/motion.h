@@ -8,11 +8,12 @@ enum { A_X, A_Y, A_Z, A_I, A_J, AXES };
 /* Position of an axis in motor steps, counted away from its home switch. */
 struct limits { float rate, accel, start; };        /* steps/s, steps/s^2, steps/s */
 
-enum abort_cause { ABORT_NONE, ABORT_STOP, ABORT_TIMEOUT };
+enum abort_cause { ABORT_NONE, ABORT_STOP, ABORT_TIMEOUT, ABORT_LOST };
 
 extern volatile int32_t axis_steps[AXES];
 extern volatile uint8_t motion_aborted;             /* enum abort_cause, cleared by the protocol */
 extern struct limits axis_limits[AXES];
+extern bool motion_guard;                          /* stop if a home switch closes where none should be */
 
 /*
  * Input shaping: each X/Y move is split into delayed copies whose vibrations
