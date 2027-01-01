@@ -75,7 +75,7 @@ def limits():
         v, a = stock[axis]
         x, y = X(v), Y(a)
         c.add(f'<path d="M{x:.1f},{y - 7:.1f}l7,7l-7,7l-7,-7z" fill="{ORANGE}" stroke="#fff" stroke-width="1.5"/>')
-        c.text(x + 2, y + 22, "NeoDen", 12)
+        c.text(x, y + 22 if axis == "X" else y - 13, "NeoDen", 12, anchor="middle")
     c.text(24, 84, "mm/s² of acceleration", 12, SOFT)
     c.text(78 + 175, 402, "mm/s", 12, SOFT, "middle")
     c.text(498 + 175, 402, "mm/s", 12, SOFT, "middle")
