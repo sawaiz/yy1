@@ -13,6 +13,7 @@ rsync -a --delete --exclude .git --exclude .venv --exclude backup --exclude mode
 /opt/yy1/.venv/bin/pip install --prefer-binary -r /opt/yy1/requirements.txt
 [ -f /etc/yy1.toml ] || echo '# Configure feeders here and enter measurements on Machine / Setup.' > /etc/yy1.toml
 cp /opt/yy1/tools/pi/*.service /etc/systemd/system/
+install -m 755 /opt/yy1/tools/pi/yy1-update /usr/local/sbin/yy1-update
 systemctl daemon-reload
 systemctl enable yy1-link yy1
 systemctl restart yy1-link yy1

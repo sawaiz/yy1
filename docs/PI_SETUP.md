@@ -58,7 +58,11 @@ It ends with `SETUP FINISHED`. Then sign in to Raspberry Pi Connect, which needs
     ssh -t sawaiz@yy1.local 'rpi-connect on && rpi-connect signin && rpi-connect ota on; rpi-connect status'
 
 Automatic updates cover Raspbian's packages and never restart the Pi. Raspberry Pi's own packages, such as the kernel, wait for a
-`sudo apt full-upgrade`. To update only the control service later: `cd ~/yy1 && git pull && sudo tools/pi/install.sh`.
+`sudo apt full-upgrade`. To update only the control service later: `sudo yy1-update`. It installs GitHub's `master`, and refuses while the YY1 is armed or working.
+
+**Updates without a password (optional):** run `sudo tools/pi/allow_updates.sh` once in `~/yy1`. Your account may then run `yy1-update` and its
+`check`, `pause` and `resume` without a password; everything else still asks. Anyone who gets into your account on the Pi can do the same, and
+anyone who can push to `master` decides what gets installed, as root. Undo it with `sudo rm /etc/sudoers.d/yy1-update`.
 
 ## 4. Install the control service
 

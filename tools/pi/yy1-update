@@ -1,0 +1,54 @@
+#!/bin/sh
+# Updates the control service from GitHub's master. It lives in /usr/local/sbin and belongs to root, so that one account may be allowed
+# to run it without a password (tools/pi/allow_updates.sh) without getting any other admin right.
+#
+#   sudo yy1-update            fetch master and install it; the service restarts
+#   sudo yy1-update check      say whether the YY1 is disarmed and idle
+#   sudo yy1-update pause      stop the service, for writing the main board with flash_board.py
+#   sudo yy1-update resume     start the service again
+#
+# Nothing here uses files that the calling account can change. All but `resume` refuse while the YY1 is armed or working.
+set -eu
+export HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin
+home=/var/lib/yy1-update
+from=https://github.com/sawaiz/yy1.git
+
+idle() {
+    systemctl is-active -q yy1 || { echo "the service is not running, so nothing can be armed"; return 0; }
+    python3 -I - <<'P'
+import json, sys, urllib.request
+token = open("/home/yy1/.config/yy1/agent-token").read().strip()
+ask = urllib.request.Request("http://127.0.0.1/api/status", headers={"Authorization": "Bearer " + token})
+try:
+    state = json.load(urllib.request.urlopen(ask, timeout=30))
+    armed, busy = state["armed"], state["busy"]
+except (OSError, ValueError, KeyError) as problem:
+    sys.exit("can't tell whether the YY1 is armed (%s): nothing was changed" % type(problem).__name__)
+if armed or busy:
+    sys.exit("the YY1 is armed or working: disarm it first. Nothing was changed.")
+print("disarmed and idle")
+P
+}
+
+[ "$(id -u)" = 0 ] || { echo "run it with sudo"; exit 1; }
+[ $# -le 1 ] || { echo "too many words"; exit 2; }
+case "${1-}" in
+check) idle ;;
+pause) idle; systemctl stop yy1; echo "service stopped" ;;
+resume) systemctl start yy1; echo "service started" ;;
+"")
+    idle
+    ! systemctl is-active -q yy1-update || { echo "an update is already running"; exit 1; }
+    install -d -m 700 "$home"
+    [ -d "$home/repo/.git" ] || git clone -q --depth 1 --branch master "$from" "$home/repo"
+    cd "$home/repo"
+    git fetch -q --depth 1 "$from" master
+    git reset -q --hard FETCH_HEAD
+    git clean -qfdx
+    idle                                                     # the download took a while: look again
+    echo "installing $(git log -1 --format='%h %s')"
+    systemd-run -q --unit yy1-update --collect "$home/repo/tools/pi/install.sh"     # carries on if the connection drops
+    echo "started. Follow it with:  journalctl -fu yy1-update"
+    ;;
+*) echo "use: yy1-update [check|pause|resume]"; exit 2 ;;
+esac
