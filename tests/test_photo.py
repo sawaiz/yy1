@@ -92,7 +92,7 @@ def test_a_job_drives_on_after_one_photo(make_rig):
     right_places(rig, job)
     doubts = [r["doubt"] for r in runner.records.latest() if r["x"] is not None]
     assert doubts[0] is None and doubts[1:] and not any(doubts[1:])      # the first look after the light comes on isn't risked
-    at = next(i for i, line in enumerate(sent) if line.startswith("M820") and "Q50" in line)
+    at = next(i for i, line in enumerate(sent) if line.startswith("M820") and "Q120" in line)
     assert sent[at + 1].startswith("G0 X") and "M825" in sent[at + 2:at + 5]
     assert not any(line.startswith("G0 Z") for line in sent[at:sent.index("M825", at)])
 
@@ -157,8 +157,8 @@ def test_one_photo_can_stand_still_longer(make_rig):
     m.pick(53, 2, pocket=2, footprint=chip)
     m.inspect(2, chip, 0)
     sent.clear()
-    assert m.photo(2, chip, 0, 10, 10) and m.photo(2, chip, 0, 10, 10, stand_s=.12)
-    assert [line.split("Q")[1] for line in sent if line.startswith("M820") and "Q" in line] == ["50", "120"]
+    assert m.photo(2, chip, 0, 10, 10) and m.photo(2, chip, 0, 10, 10, stand_s=.2)
+    assert [line.split("Q")[1] for line in sent if line.startswith("M820") and "Q" in line] == ["120", "200"]
     with pytest.raises(MachineError, match="0.5 s"):
         m.photo(2, chip, 0, 10, 10, stand_s=2)
     assert m.held[2]

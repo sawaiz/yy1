@@ -46,14 +46,14 @@ ran against a pretend machine.
 | Pulling tape with the needle | ✅ one slot | ✅ |
 | Picking a small part from tape | 🟡 one 0603 LED, which then stuck to the nozzle | ✅ |
 | Our touchscreen pages | 🟡 they load and draw the board; not every button is confirmed | ✅ |
-| Checking a part while already driving to the board | 🟡 12 of 12 photos accepted, one of them 0.16 mm out | ✅ |
+| Checking a part while already driving to the board | 🟡 60 photos of one chip, nothing placed yet | ✅ |
 | Film peeler without a wait | ❌ | ✅ |
 | **Placing a part, whole jobs** | ❌ | ✅ |
 | Automatic nozzle change | ❌ | ✅ |
 | Input shaping against vibration | ❌ | ✅ |
 | Pausing safely when the Pi goes quiet | ❌ | ✅ |
 
-**Next:** find out how long the head has to stand still for a photo, then place the first part on sticky tape, then three resistors on a real board ([the steps](docs/FIRST_BOARD.md)).
+**Next:** place the first part on sticky tape, then three resistors on a real board ([the steps](docs/FIRST_BOARD.md)).
 
 ## The chip that started it
 
@@ -129,7 +129,7 @@ sequenceDiagram
 ```
 
 Driving on after one photo is how NeoDen does it too, but NeoDen never checks the size. Kinds of parts that need a second look more than about 20 % of the time get several looks from the start.
-*Tried on the real machine with one chip and nothing placed: all 12 quick photos were accepted, but one was 0.16 mm out. The head probably leaves slightly too early, which the [next test](docs/REAL_TESTS.md#photos-taken-just-before-driving-on) checks.*
+*Tried on the real machine with one chip and nothing placed: standing still for 0.05 s gave 2 wrong photos in 24, up to 0.18 mm out. From 0.08 s, [all 36 were within 0.04 mm](docs/REAL_TESTS.md#photos-taken-just-before-driving-on), so it now waits 0.12 s.*
 
 ### The added wiring
 

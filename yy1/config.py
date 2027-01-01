@@ -98,7 +98,7 @@ class Config:
     size_tolerance_mm: float = 0.6
     # Photo, then go: one photo, judged while the head drives to the board. In doubt it comes back for the full check.
     photo_then_go: bool = True
-    exposure_s: float = 0.05      # stand still this long after asking; NeoDen: 0.03
+    exposure_s: float = 0.12      # stand still this long after asking; 0.05 gave 2 wrong photos in 24. NeoDen: 0.03
     doubt_share: float = 0.2      # a part that needs the full check more often than this gets it by default
     doubt_least: int = 10         # photos before that is judged
     agree_looks: int = 3

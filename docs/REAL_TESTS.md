@@ -406,6 +406,25 @@ with 0.05 s of standing after the request and then straight to a place over the 
 - **Time:** 1.5 to 2.1 s with the drive to the board, against 3.3 to 3.9 s for the whole check without that drive.
 - The chip did not slip: the last standing check was within 0.01 mm of the first. The vacuum sensor saw it after the 0.05 s grip, read over a second later.
 
+### How long to stand still for a photo
+
+The same day and the same chip at angle 0: 48 photos at four standing times, taken in turn, each followed by a drive over the board. Compared with a whole
+standing check just before:
+
+| Standing still | Accepted | Worst offset | Mean offset |
+|---|---|---|---|
+| 0.05 s | 12 of 12 | **0.181 mm** | 0.038 mm |
+| 0.08 s | 12 of 12 | 0.036 mm | 0.030 mm |
+| 0.12 s | 12 of 12 | 0.036 mm | 0.032 mm |
+| 0.20 s | 12 of 12 | 0.036 mm | 0.032 mm |
+
+- **At 0.05 s, 2 of 24 photos were wrong** over both tests (0.16 and 0.18 mm), and both were accepted. From 0.08 s, none of 36 were. So leaving too early is
+  very likely the cause; if it were not, 36 good ones in a row would happen about 1 time in 20.
+- **Now 0.12 s** (`exposure_s`): 0.07 s more per part, with some margin over 0.08 s.
+- The size check cannot catch this fault: the wrong photos were only about 0.1 mm larger than the others.
+- The two standing checks differed by 0.033 mm in Y, so most of the remaining offset is the camera's own spread.
+- **Vacuum sensor:** read straight after the 0.05 s grip, it saw the chip on 6 of 6 picks. Empty picks were not part of this test.
+
 ## Live text on the touchscreen
 
 Done on NeoDen's own job list (page 2), with the main board held still and its motors off. No screen files were loaded.
