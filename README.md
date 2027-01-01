@@ -30,7 +30,7 @@ written down here for other owners. It hasn't built a complete board yet: that i
 | Camera reading of a real board | 191 of 193 shapes match the design, 0.04 mm off on average |
 | Added hardware | one Raspberry Pi Zero W, three wires, two resistors |
 | Bugs found in NeoDen's firmware | 26 |
-| Automated tests | 630 |
+| Automated tests | 632 |
 
 ## What works today
 
@@ -46,14 +46,14 @@ ran against a pretend machine.
 | Pulling tape with the needle | ✅ one slot | ✅ |
 | Picking a small part from tape | 🟡 one 0603 LED, which then stuck to the nozzle | ✅ |
 | Our touchscreen pages | 🟡 they load and draw the board; not every button is confirmed | ✅ |
-| Checking a part while already driving to the board | ❌ | ✅ |
+| Checking a part while already driving to the board | 🟡 12 of 12 photos accepted, one of them 0.16 mm out | ✅ |
 | Film peeler without a wait | ❌ | ✅ |
 | **Placing a part, whole jobs** | ❌ | ✅ |
 | Automatic nozzle change | ❌ | ✅ |
 | Input shaping against vibration | ❌ | ✅ |
 | Pausing safely when the Pi goes quiet | ❌ | ✅ |
 
-**Next:** try the camera check on the move, then place the first part on sticky tape, then three resistors on a real board ([the steps](docs/FIRST_BOARD.md)).
+**Next:** find out how long the head has to stand still for a photo, then place the first part on sticky tape, then three resistors on a real board ([the steps](docs/FIRST_BOARD.md)).
 
 ## The chip that started it
 
@@ -129,7 +129,7 @@ sequenceDiagram
 ```
 
 Driving on after one photo is how NeoDen does it too, but NeoDen never checks the size. Kinds of parts that need a second look more than about 20 % of the time get several looks from the start.
-*This quicker order has run in simulation only; on the real machine the head has always waited for its looks.*
+*Tried on the real machine with one chip and nothing placed: all 12 quick photos were accepted, but one was 0.16 mm out. The head probably leaves slightly too early, which the [next test](docs/REAL_TESTS.md#photos-taken-just-before-driving-on) checks.*
 
 ### The added wiring
 
@@ -389,7 +389,7 @@ The simulator needs Python 3.11 or later:
 | `--sim-camera stock` | Imitates the real cameras |
 | `--host 0.0.0.0` | Opens it to the network. Traffic is not encrypted, so only use a network you trust |
 
-**Tests:** `.venv/bin/python -m pytest` runs all 630. The firmware tests need `make` and a C compiler. Two more run the ARM build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
+**Tests:** `.venv/bin/python -m pytest` runs all 632. The firmware tests need `make` and a C compiler. Two more run the ARM build if `arm-none-eabi-gcc` and `qemu-system-arm` are installed.
 
 ## Put it on a real YY1
 

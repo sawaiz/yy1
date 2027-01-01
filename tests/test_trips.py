@@ -153,3 +153,15 @@ def test_the_film_peeler_starts_with_the_pull(make_rig):
     on = next(i for i, line in enumerate(sent) if line in ("M800 L1 Q0", "M800 R1 Q0"))
     assert sent[on - 1] == "M800 D1" and sent[on + 1].startswith("G0 X")
     assert any(line in ("M800 L0", "M800 R0") for line in sent[on + 2:]) and not m.actuators["peel_left"] and not m.actuators["peel_right"]
+
+
+def test_a_pick_can_report_the_sensor_without_acting_on_it(make_rig):
+    rig = make_rig(speed=1000).ready()
+    m = rig.machine
+    assert m.pick(53, 2, 1.4, check_vacuum=False, pocket=1)["vacuum"] is None
+    m.put_back(2)
+    assert m.pick(53, 2, 1.4, check_vacuum=False, pocket=1, sense=True)["vacuum"] is True
+    m.put_back(2)
+    m._has_part = lambda nozzle: False
+    assert m.pick(53, 2, 1.4, check_vacuum=False, pocket=1, sense=True)["vacuum"] is False
+    assert m.held[2] and m.actuators["vacuum2"]          # a wrong reading must not drop the part

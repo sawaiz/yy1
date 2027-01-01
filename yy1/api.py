@@ -184,6 +184,7 @@ class Pick(BaseModel):
     check_vacuum: bool = True
     pocket: int | None = None
     footprint: str | None = None
+    sense: bool = False
 
 
 class Photo(BaseModel):
@@ -193,6 +194,7 @@ class Photo(BaseModel):
     x: float
     y: float
     speed: float = 100
+    stand_s: float | None = None
 
 
 class PartKind(BaseModel):
@@ -845,7 +847,7 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
 
     @app.post("/api/pick")
     def pick(b: Pick):
-        return machine.pick(b.feeder, b.nozzle, b.height, b.speed, b.check_vacuum, b.pocket, b.footprint)
+        return machine.pick(b.feeder, b.nozzle, b.height, b.speed, b.check_vacuum, b.pocket, b.footprint, b.sense)
 
     @app.post("/api/inspect")
     def inspect(b: Inspect):
@@ -854,7 +856,7 @@ def create_app(machine, token, agent_token=None, loading=None, folder=None):
     @app.post("/api/photo")
     def photo(b: Photo):
         """One camera photo, then on to x, y on the board. Never lowers. result: true good, false in doubt, null not possible."""
-        return {"result": machine.photo(b.nozzle, b.footprint, b.angle, b.x, b.y, b.speed), "look": machine.last_look}
+        return {"result": machine.photo(b.nozzle, b.footprint, b.angle, b.x, b.y, b.speed, stand_s=b.stand_s), "look": machine.last_look}
 
     @app.post("/api/looks/again")
     def looks_again(b: PartKind):

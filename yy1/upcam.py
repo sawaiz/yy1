@@ -75,11 +75,11 @@ class StockUpCamera:
             time.sleep(max(0, self.answered + (self.pause() if pause is None else pause) - time.monotonic()))
             self.answered = None
 
-    def ask(self, size, taught=None):
+    def ask(self, size, taught=None, stand_s=None):
         """Take one photo. The head may leave as soon as this returns; `answer` judges it."""
         wide, _, thresholds, _ = self._expect(size, taught)
         self._rest_first()
-        self.send("M820 S%d W%d Q%d" % (thresholds[0], wide, round(1000 * self.cfg.exposure_s)))
+        self.send("M820 S%d W%d Q%d" % (thresholds[0], wide, round(1000 * (self.cfg.exposure_s if stand_s is None else stand_s))))
         self.asked = thresholds[0], wide
 
     def answer(self, size, angle, taught=None):

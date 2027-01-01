@@ -6,6 +6,7 @@ from conftest import EXAMPLE, wait_for
 from fw import Firmware
 
 from yy1.config import Config
+from yy1.core import MachineError
 from yy1.jobs import JobRunner
 from yy1.link import LinkError
 from yy1.records import Records
@@ -147,3 +148,17 @@ def test_a_job_obeys_that(make_rig):
             records.add(part=part, footprint=footprint, result="placed", doubt=True, misses=0)
     rig, _, job, sent = run(make_rig, records)
     assert job.state == "done" and "M825" not in sent
+
+
+def test_one_photo_can_stand_still_longer(make_rig):
+    rig, _, job, sent = run(make_rig)
+    m, chip = rig.machine, "LGA-NRF9151"
+    m.keep_up_light(True)
+    m.pick(53, 2, pocket=2, footprint=chip)
+    m.inspect(2, chip, 0)
+    sent.clear()
+    assert m.photo(2, chip, 0, 10, 10) and m.photo(2, chip, 0, 10, 10, stand_s=.12)
+    assert [line.split("Q")[1] for line in sent if line.startswith("M820") and "Q" in line] == ["50", "120"]
+    with pytest.raises(MachineError, match="0.5 s"):
+        m.photo(2, chip, 0, 10, 10, stand_s=2)
+    assert m.held[2]

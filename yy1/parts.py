@@ -77,9 +77,9 @@ class Parts:
         return index, f.x + (index % f.columns) * f.pitch_x, f.y + (index // f.columns) * f.pitch_y
 
     @operation
-    def pick(self, slot, nozzle, height=0.0, speed=100, check_vacuum=True, pocket=None, footprint=None):
+    def pick(self, slot, nozzle, height=0.0, speed=100, check_vacuum=True, pocket=None, footprint=None, sense=False):
         """Pick the next part, or the one in a numbered tray pocket. A pick by number is tried once and does not
-        change which pocket a job takes next."""
+        change which pocket a job takes next. `sense` reports what the vacuum sensor says at that moment, without acting on it."""
         self._check_nozzle(nozzle)
         finite(height=height)
         if not 0 <= height <= 12:
@@ -113,7 +113,8 @@ class Parts:
             if f.kind != "tape" and pocket is None:
                 self.used[slot] += 1
                 self._taken(slot, 1)
-            if not check_vacuum or self._has_part(nozzle):
+            felt = self._has_part(nozzle) if check_vacuum or sense else None
+            if not check_vacuum or felt:
                 self.held[nozzle] = {"feeder": slot, "feeder_angle": f.angle, "measured": None,
                                      "check_vacuum": check_vacuum, "big": False, "footprint": footprint,
                                      "tray": None if index is None else {"index": index, "x": x, "y": y, "height": height, "counted": pocket is None}}
@@ -121,7 +122,7 @@ class Parts:
                     self._taken(slot, 1)
                 self.log("pick", "picked from feeder %d%s with nozzle %d" % (slot, "" if pocket is None else " pocket %d" % pocket, nozzle))
                 return {"nozzle": nozzle, "feeder": slot, "attempts": attempt,
-                        "vacuum_checked": check_vacuum}
+                        "vacuum_checked": check_vacuum, "vacuum": felt}
             self._switch("vacuum%d" % nozzle, False)
             self.log("retry", "nothing picked from feeder %d (attempt %d)" % (slot, attempt))
         raise PickFailed("feeder %d: no part after %d attempts" % (slot, attempts))
@@ -239,14 +240,17 @@ class Parts:
         return self.cfg.board_origin[0] + bx - dx, self.cfg.board_origin[1] + by - dy, turn
 
     @operation
-    def photo(self, nozzle, footprint, angle, x, y, speed=100, identity=None):
+    def photo(self, nozzle, footprint, angle, x, y, speed=100, identity=None, stand_s=None):
         """One up-camera photo, then straight on to the part's place on the board, judging the answer there.
 
         Never lowers anything. True: measured, ready to place. False: in doubt, so `inspect` has to look again.
         None: no photo taken, because this part or camera can't do it yet.
+        `stand_s` tries another time to stand still after asking, for this photo only.
         """
         self._check_nozzle(nozzle)
-        finite(angle=angle, x=x, y=y)
+        finite(angle=angle, x=x, y=y, stand_s=stand_s or 0)
+        if not 0 <= (stand_s or 0) <= 0.5:
+            raise MachineError("stand still for 0 to 0.5 s")
         part, camera, cfg = self.held[nozzle], self.camera, self.cfg
         if not part:
             raise MachineError("nozzle %d holds nothing" % nozzle)
@@ -264,7 +268,7 @@ class Parts:
         self._wait(cfg.settle_s)
         self.last_look, camera.samples = look, look["samples"]
         try:
-            camera.ask(size, taught)
+            camera.ask(size, taught, stand_s)
             mx, my, there = self._spot(part, x, y, angle)
             self._nozzle_to(nozzle, mx, my, speed, angle=there)
             seen = camera.answer(size, angle, taught)

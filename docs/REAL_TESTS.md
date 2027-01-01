@@ -388,6 +388,24 @@ own step. This was one run with one chip and one nozzle; other parts and nozzles
 **The normal settings have not changed yet.** Not tested: small parts and other nozzles at these speeds, warm motors, nozzle 1, and
 shaking. More motor current wasn't tried.
 
+### Photos taken just before driving on
+
+1 January 2027. The nRF9151 on nozzle 2, picked from pocket 1 with the 0.05 s grip. At each angle one whole check standing still, then three photos, each
+with 0.05 s of standing after the request and then straight to a place over the board. Nothing was lowered there. Offsets in mm, turn in degrees:
+
+| Angle | Standing: X, Y, turn | To 10, 10 | To 60, 60 | To 60, 10 |
+|---|---|---|---|---|
+| 0 | -0.035, 0.081, 0.74 | -0.032, 0.076, 0.80 | -0.035, 0.078, 0.80 | **0.106, 0.014**, 0.92 |
+| 90 | -0.086, 0.004, 0.00 | -0.076, 0.019, 0.40 | -0.071, 0.036, 0.00 | -0.074, 0.019, 0.40 |
+| 180 | 0.029, -0.040, 1.60 | 0.023, -0.040, 1.60 | 0.023, -0.040, 1.60 | 0.031, -0.048, 1.55 |
+| -90 | 0.044, 0.039, 0.86 | 0.011, 0.036, 0.80 | 0.044, 0.036, 0.86 | 0.014, 0.032, 0.86 |
+
+- **All 12 photos were accepted.** Eleven were within 0.04 mm of the standing check. **One was 0.16 mm out and still passed,** because the size was right.
+- The photos read up to 0.13 mm larger than the standing check, most of all the bad one. That fits a head that leaves before the picture is finished. Not proven yet:
+  the time standing still can now be set for one photo (`stand_s` in `/api/photo`), to compare several.
+- **Time:** 1.5 to 2.1 s with the drive to the board, against 3.3 to 3.9 s for the whole check without that drive.
+- The chip did not slip: the last standing check was within 0.01 mm of the first. The vacuum sensor saw it after the 0.05 s grip, read over a second later.
+
 ## Live text on the touchscreen
 
 Done on NeoDen's own job list (page 2), with the main board held still and its motors off. No screen files were loaded.
