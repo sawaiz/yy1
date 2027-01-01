@@ -3,7 +3,7 @@
 New firmware for the STM32F407VET6 on the NeoDen YY1 main board (`TY309 v1.4`). It answers the serial
 protocol the Pi service uses.
 
-**It has run on a YY1 from RAM only** ([results](../docs/REAL_TESTS.md)); it was never flashed. There is no flash target on purpose; go through the [bring-up guide](../docs/BRINGUP.md) first.
+**It is written to the flash of one real YY1** and runs there every day ([results](../docs/REAL_TESTS.md)). `make` has no flash target on purpose: go through the [bring-up guide](../docs/BRINGUP.md) and make your own backup first.
 
     make          # build/yy1fw.bin for the board, build/yy1host for this computer
     make host     # only the desktop build, which the tests use

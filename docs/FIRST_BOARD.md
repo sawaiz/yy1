@@ -1,7 +1,8 @@
 # First board: HALO-90 0v6
 
-**Status:** the whole board ran on the simulated machine. On the real one only homing has been done with our firmware. No real part has been
-picked, no real tape fed and no real mark found yet, so each step below proves one thing before the next depends on it.
+**Status:** the whole board ran on the simulated machine. On the real one the marks and pads were found, one LED was picked from tape, and a
+big chip was picked, checked and put back many times ([tests](REAL_TESTS.md)). Nothing has been placed on a board yet, so each step below proves one
+thing before the next depends on it.
 Keep a hand near the power switch whenever the machine is armed.
 
 **In 3D, step by step:** open the YY1's web page and press *First board: step by step in 3D*, or open `yy1/guide.html` from this repository.

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 388" width="880" height="388" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" role="img"><title>How exact is it?</title><rect x=".5" y=".5" width="879" height="387" rx="8" fill="#fff" stroke="#e6e6e6"/><text x="24.0" y="34.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">How exact is it?</text>
+<text x="24.0" y="56.0" font-size="13" fill="#666666" text-anchor="start" font-weight="400">Largest shift seen in each test, in mm. Smaller is better</text>
+<line x1="320.0" y1="80.0" x2="320.0" y2="352.0" stroke="#666666" stroke-width="1"/>
+<text x="320.0" y="372.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.00</text>
+<line x1="416.0" y1="80.0" x2="416.0" y2="352.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="416.0" y="372.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.02</text>
+<line x1="512.0" y1="80.0" x2="512.0" y2="352.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="512.0" y="372.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.04</text>
+<line x1="608.0" y1="80.0" x2="608.0" y2="352.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="608.0" y="372.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.06</text>
+<line x1="704.0" y1="80.0" x2="704.0" y2="352.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="704.0" y="372.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.08</text>
+<line x1="800.0" y1="80.0" x2="800.0" y2="352.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="800.0" y="372.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0.10</text>
+<text x="306.0" y="97.0" font-size="13" fill="#191919" text-anchor="end" font-weight="600">Turning the chip at up to 1500 °/s</text>
+<text x="306.0" y="113.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">25 turns</text>
+<path d="M320.0,91.0h39.2q4,0 4,4v10.0q0,4 -4,4h-39.2z" fill="#257de0"/>
+<text x="373.2" y="105.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">0.009</text>
+<text x="306.0" y="135.0" font-size="13" fill="#191919" text-anchor="end" font-weight="600">Four board marks, each read twice</text>
+<text x="306.0" y="151.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">same homing</text>
+<path d="M320.0,129.0h106.4q4,0 4,4v10.0q0,4 -4,4h-106.4z" fill="#257de0"/>
+<text x="440.4" y="143.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">0.023</text>
+<text x="306.0" y="173.0" font-size="13" fill="#191919" text-anchor="end" font-weight="600">48 fast trips to a board mark</text>
+<text x="306.0" y="189.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">X, Y, diagonal and zigzag</text>
+<path d="M320.0,167.0h135.2q4,0 4,4v10.0q0,4 -4,4h-135.2z" fill="#257de0"/>
+<text x="469.2" y="181.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">0.029</text>
+<text x="306.0" y="211.0" font-size="13" fill="#191919" text-anchor="end" font-weight="600">30 minutes without a break</text>
+<text x="306.0" y="227.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">1,488 moves</text>
+<path d="M320.0,205.0h140.0q4,0 4,4v10.0q0,4 -4,4h-140.0z" fill="#257de0"/>
+<text x="474.0" y="219.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">0.03</text>
+<text x="306.0" y="249.0" font-size="13" fill="#191919" text-anchor="end" font-weight="600">Carrying the chip at up to 450 mm/s</text>
+<text x="306.0" y="265.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">60 moves</text>
+<path d="M320.0,243.0h192.8q4,0 4,4v10.0q0,4 -4,4h-192.8z" fill="#257de0"/>
+<text x="526.8" y="257.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">0.041</text>
+<text x="306.0" y="287.0" font-size="13" fill="#191919" text-anchor="end" font-weight="600">Reading pads on a real board</text>
+<text x="306.0" y="303.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">191 pads; 0.04 mm on average</text>
+<path d="M320.0,281.0h380.0q4,0 4,4v10.0q0,4 -4,4h-380.0z" fill="#257de0"/>
+<text x="714.0" y="295.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">0.08</text>
+<text x="306.0" y="325.0" font-size="13" fill="#191919" text-anchor="end" font-weight="600">Same mark after homing again</text>
+<text x="306.0" y="341.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">why marks are read for every board</text>
+<path d="M320.0,319.0h380.0q4,0 4,4v10.0q0,4 -4,4h-380.0z" fill="#257de0"/>
+<text x="714.0" y="333.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">0.08</text></svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 316" width="880" height="316" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" role="img"><title>What the tuning saved</title><rect x=".5" y=".5" width="879" height="315" rx="8" fill="#fff" stroke="#e6e6e6"/><text x="24.0" y="34.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">What the tuning saved</text>
+<text x="24.0" y="56.0" font-size="13" fill="#666666" text-anchor="start" font-weight="400">Time now, as a share of the time before. Measured on the machine on 31 December 2026</text>
+<line x1="300.0" y1="84.0" x2="300.0" y2="276.0" stroke="#666666" stroke-width="1"/>
+<text x="300.0" y="296.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0 %</text>
+<line x1="425.0" y1="84.0" x2="425.0" y2="276.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="425.0" y="296.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">25 %</text>
+<line x1="550.0" y1="84.0" x2="550.0" y2="276.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="550.0" y="296.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">50 %</text>
+<line x1="675.0" y1="84.0" x2="675.0" y2="276.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="675.0" y="296.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">75 %</text>
+<line x1="800.0" y1="84.0" x2="800.0" y2="276.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="800.0" y="296.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">100 %</text>
+<text x="286.0" y="104.0" font-size="13" fill="#191919" text-anchor="end" font-weight="600">Nozzle down and up again</text>
+<text x="286.0" y="121.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">without a part, to 4 mm above the bed</text>
+<path d="M300.0,96.0h139.5q4,0 4,4v14.0q0,4 -4,4h-139.5z" fill="#257de0"/>
+<text x="453.5" y="112.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">2.09 s → 0.6 s</text>
+<text x="286.0" y="151.0" font-size="13" fill="#191919" text-anchor="end" font-weight="600">Camera check of the big chip</text>
+<text x="286.0" y="168.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">light left on, as in a job</text>
+<path d="M300.0,143.0h299.0q4,0 4,4v14.0q0,4 -4,4h-299.0z" fill="#257de0"/>
+<text x="613.0" y="159.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">6.6 s → 4 s</text>
+<text x="286.0" y="198.0" font-size="13" fill="#191919" text-anchor="end" font-weight="600">12 trips across the bed</text>
+<text x="286.0" y="215.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">carrying the chip</text>
+<path d="M300.0,190.0h324.8q4,0 4,4v14.0q0,4 -4,4h-324.8z" fill="#257de0"/>
+<text x="638.8" y="206.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">14.6 s → 9.6 s</text>
+<text x="286.0" y="245.0" font-size="13" fill="#191919" text-anchor="end" font-weight="600">Picking the chip</text>
+<text x="286.0" y="262.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">shorter wait for the vacuum</text>
+<path d="M300.0,237.0h392.6q4,0 4,4v14.0q0,4 -4,4h-392.6z" fill="#257de0"/>
+<text x="706.6" y="253.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">1.16 s → 0.92 s</text></svg>

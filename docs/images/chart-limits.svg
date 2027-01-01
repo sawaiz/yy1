@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 440" width="880" height="440" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" role="img"><title>How fast before the motors lose steps?</title><rect x=".5" y=".5" width="879" height="439" rx="8" fill="#fff" stroke="#e6e6e6"/><text x="24.0" y="34.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">How fast before the motors lose steps?</text>
+<text x="24.0" y="56.0" font-size="13" fill="#666666" text-anchor="start" font-weight="400">Each dot is one test: 300 mm strokes, nozzles raised, then the home switches checked to 0.01 mm</text>
+<text x="78.0" y="102.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">X, side to side</text>
+<line x1="78.0" y1="368.0" x2="428.0" y2="368.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70.0" y="372.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<line x1="78.0" y1="322.5" x2="428.0" y2="322.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70.0" y="326.5" font-size="12" fill="#666666" text-anchor="end" font-weight="400">2,000</text>
+<line x1="78.0" y1="277.1" x2="428.0" y2="277.1" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70.0" y="281.1" font-size="12" fill="#666666" text-anchor="end" font-weight="400">4,000</text>
+<line x1="78.0" y1="231.6" x2="428.0" y2="231.6" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70.0" y="235.6" font-size="12" fill="#666666" text-anchor="end" font-weight="400">6,000</text>
+<line x1="78.0" y1="186.2" x2="428.0" y2="186.2" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70.0" y="190.2" font-size="12" fill="#666666" text-anchor="end" font-weight="400">8,000</text>
+<line x1="78.0" y1="140.7" x2="428.0" y2="140.7" stroke="#e6e6e6" stroke-width="1"/>
+<text x="70.0" y="144.7" font-size="12" fill="#666666" text-anchor="end" font-weight="400">10,000</text>
+<text x="116.9" y="386.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">200</text>
+<text x="194.7" y="386.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">300</text>
+<text x="272.4" y="386.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">400</text>
+<text x="350.2" y="386.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">500</text>
+<text x="428.0" y="386.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">600</text>
+<circle cx="155.8" cy="333.9" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="155.8" cy="299.8" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="194.7" cy="299.8" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="233.6" cy="277.1" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="272.4" cy="254.4" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="311.3" cy="231.6" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="350.2" cy="186.2" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<line x1="384.1" y1="145.7" x2="394.1" y2="135.7" stroke="#dc3c3d" stroke-width="2.5"/>
+<line x1="384.1" y1="135.7" x2="394.1" y2="145.7" stroke="#dc3c3d" stroke-width="2.5"/>
+<text x="377.1" y="144.7" font-size="12" fill="#191919" text-anchor="end" font-weight="400">lost steps</text>
+<circle cx="233.6" cy="254.4" r="8" fill="none" stroke="#191919" stroke-width="2"/>
+<text x="219.6" y="248.4" font-size="12" fill="#191919" text-anchor="end" font-weight="600">ours now</text>
+<path d="M192.3,294.9l7,7l-7,7l-7,-7z" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<text x="194.3" y="323.9" font-size="12" fill="#191919" text-anchor="start" font-weight="400">NeoDen</text>
+<text x="498.0" y="102.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">Y, front to back</text>
+<line x1="498.0" y1="368.0" x2="848.0" y2="368.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="490.0" y="372.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<line x1="498.0" y1="322.5" x2="848.0" y2="322.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="490.0" y="326.5" font-size="12" fill="#666666" text-anchor="end" font-weight="400">2,000</text>
+<line x1="498.0" y1="277.1" x2="848.0" y2="277.1" stroke="#e6e6e6" stroke-width="1"/>
+<text x="490.0" y="281.1" font-size="12" fill="#666666" text-anchor="end" font-weight="400">4,000</text>
+<line x1="498.0" y1="231.6" x2="848.0" y2="231.6" stroke="#e6e6e6" stroke-width="1"/>
+<text x="490.0" y="235.6" font-size="12" fill="#666666" text-anchor="end" font-weight="400">6,000</text>
+<line x1="498.0" y1="186.2" x2="848.0" y2="186.2" stroke="#e6e6e6" stroke-width="1"/>
+<text x="490.0" y="190.2" font-size="12" fill="#666666" text-anchor="end" font-weight="400">8,000</text>
+<line x1="498.0" y1="140.7" x2="848.0" y2="140.7" stroke="#e6e6e6" stroke-width="1"/>
+<text x="490.0" y="144.7" font-size="12" fill="#666666" text-anchor="end" font-weight="400">10,000</text>
+<text x="536.9" y="386.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">200</text>
+<text x="614.7" y="386.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">300</text>
+<text x="692.4" y="386.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">400</text>
+<text x="770.2" y="386.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">500</text>
+<text x="848.0" y="386.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">600</text>
+<circle cx="575.8" cy="349.8" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="575.8" cy="340.7" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="575.8" cy="327.1" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="614.7" cy="313.5" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="614.7" cy="295.3" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="653.6" cy="277.1" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="692.4" cy="254.4" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="692.4" cy="231.6" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<circle cx="731.3" cy="231.6" r="5" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<line x1="726.3" y1="213.9" x2="736.3" y2="203.9" stroke="#dc3c3d" stroke-width="2.5"/>
+<line x1="726.3" y1="203.9" x2="736.3" y2="213.9" stroke="#dc3c3d" stroke-width="2.5"/>
+<text x="719.3" y="212.9" font-size="12" fill="#191919" text-anchor="end" font-weight="400">lost steps</text>
+<circle cx="614.7" cy="277.1" r="8" fill="none" stroke="#191919" stroke-width="2"/>
+<text x="600.7" y="271.1" font-size="12" fill="#191919" text-anchor="end" font-weight="600">ours now</text>
+<path d="M535.3,331.6l7,7l-7,7l-7,-7z" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<text x="537.3" y="360.6" font-size="12" fill="#191919" text-anchor="start" font-weight="400">NeoDen</text>
+<text x="24.0" y="84.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">mm/s² of acceleration</text>
+<text x="253.0" y="402.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">mm/s</text>
+<text x="673.0" y="402.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">mm/s</text>
+<circle cx="30" cy="421" r="5" fill="#257de0"/>
+<text x="42.0" y="425.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Held</text>
+<line x1="88.0" y1="417.0" x2="96.0" y2="425.0" stroke="#dc3c3d" stroke-width="2.5"/>
+<line x1="88.0" y1="425.0" x2="96.0" y2="417.0" stroke="#dc3c3d" stroke-width="2.5"/>
+<text x="104.0" y="425.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Lost more than 1 mm</text>
+<circle cx="252" cy="421" r="5" fill="none" stroke="#191919" stroke-width="2"/>
+<text x="264.0" y="425.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Our normal speed</text>
+<path d="M390,415l6,6l-6,6l-6,-6z" fill="#f47230"/>
+<text x="402.0" y="425.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">NeoDen's highest setting, read from its code, average acceleration</text></svg>
