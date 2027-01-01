@@ -102,6 +102,8 @@ flowchart TB
     F <-->|serial| U["Up-camera"]
     F <-->|serial| D["Down-camera"]
     F <-->|serial| T["Touchscreen"]
+    T ~~~ X["&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+    style X fill:none,stroke:none
 ```
 
 ### One part, from tape to board
@@ -145,7 +147,7 @@ Measured on SN 1645 on 31 December 2026, at NeoDen's motor current.
 
 ![Speed tests for X and Y, with the runs that lost steps](docs/images/chart-limits.svg)
 
-Normal use stays at about 70 % of where steps were lost. At those speeds the machine made **1,488 moves in 30 minutes without losing a step**, and afterwards the motors were barely warm to the hand.
+Normal use stays at about 70 % of the highest speed that held. At those speeds the machine made **1,488 moves in 30 minutes without losing a step**, and afterwards the motors were barely warm to the hand.
 
 ![What the tuning saved](docs/images/chart-faster.svg)
 
